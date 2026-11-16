@@ -13,20 +13,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### changed
 
 - **scripts** Make export script xlsx_IIASA.R execute in slurm instead of on the current node.
-    [[#2500](https://github.com/remindmodel/remind/pull/2526)]
+  [[#2526](https://github.com/remindmodel/remind/pull/2526)]
 - **scripts** Move results of most comparison scripts to output folder.
   [[#2500](https://github.com/remindmodel/remind/pull/2500)]
 - **scripts** compareScenarios2 now shows validation thresholds of the piamValidation config `AMT` in line plots by default
     . Use `--validationConfig=<name>` to choose another config or `--validationConfig=NULL`
     to switch them off.
-    [[#2527](https://github.com/remindmodel/remind/pull/2527)]
+  [[#2527](https://github.com/remindmodel/remind/pull/2527)]
 - **45_carbonprice** Refactoring of NDC emissions target calculation and implementation
   [[#2487](https://github.com/remindmodel/remind/pull/2487)]
 
 ### added
 
 - **tests** Add smoke test for Python climate assessment environment
-    [[2532]](https://github.com/remindmodel/remind/pull/2532)
+  [[2532]](https://github.com/remindmodel/remind/pull/2532)
 - **scripts** Introduce new optional argument to compare scenario scripts ``validationConfig`` to enable plotting validation thresholds from piamValidation directly
   into line plots of cs documents.
   [[#2493](https://github.com/remindmodel/remind/pull/2493)]
@@ -36,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### removed
 
+- **31_fossil** Delete realization `MOFEX` and`cm_MOFEX` switch
+  [[#2538](https://github.com/remindmodel/remind/pull/2538)]
 - **20_growth** Delete realization `spillover`
   [[#2536](https://github.com/remindmodel/remind/pull/2536)]
 - **scripts** Drop the `gdxrrw`/`gdx` R dependency from REMIND scripts; GDX writes now use `gamstransfer`-based `quitte::write.gdx`
