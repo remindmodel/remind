@@ -441,7 +441,7 @@ if (any(c("--reprepare", "--restart") %in% flags)) {
       
       # If a starting point was provided find out what it is and how to continue
       if ("continueFromHere" %in% names(scenarios_magpie) && !is.na(scenarios_magpie[scen, "continueFromHere"])) {
-        # Let magpie.R run in first Nash iteration
+        # In any case call the script magpie.R in first Nash iteration
         cfg$gms$c_magpieIter <- paste0("1,", cfg$gms$c_magpieIter) 
 
         # Find out what is in continueFromHere

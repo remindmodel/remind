@@ -131,7 +131,7 @@ if (sm_updateMagpieData eq 1,
   Execute_Loadpoint 'magpieData.gdx' pm_pebiolc_demandmag;
 );
 
-*** At the beginning of each Nash iteration reset pm_macBaseMagpie to start values (from lookup table or from MAgPIE),
+*** At the beginning of each Nash iteration reset pm_macBaseMagpie to initial values (either from lookup table or from MAgPIE),
 *** since it gets changed by calculations further down in each Nash iteration, regardless of whether MAgPIE runs or not.
 if (sm_magpieIter gt 0,
 *** MAgPIE has run once at least: the start values for pm_macBaseMagpie come from the last MAgPIE iteration
