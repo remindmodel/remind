@@ -81,7 +81,7 @@ create_input_for_techdata <- function(remindPath = ".", force = FALSE) {
   syncPostedVersion(remindPath)
   check <- techdataCheck(remindPath)
   if (check$status == 0L && ! force) {
-    message(check$message, " Use --force=TRUE to refetch.")
+    message(check$message, " Use --force to refetch.")
     return(invisible(datafile))
   }
   args <- c("run", "--project", "scripts/input/techdata", "--locked", "python", scriptfile,
