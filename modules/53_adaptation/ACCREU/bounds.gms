@@ -6,6 +6,8 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/53_adaptation/ACCREU/bounds.gms
 
+vm_damageFactorAdapt.fx(ttot,regi)$(ttot.val lt cm_startyear) = 1;
+
 v53_protectNonSLR.up(tall,regi) = 1;
 v53_protectSLR.up(tall,regi) = 1;
 

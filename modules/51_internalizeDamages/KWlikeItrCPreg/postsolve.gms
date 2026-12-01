@@ -20,8 +20,8 @@ p51_sccLastItr(tall,regi) = p51_scc(tall,regi);
 
 p51_sccParts(tall,tall2,regi)$((tall.val ge 2010) and (tall.val le 2150) and (tall2.val ge tall.val) and (tall2.val le 2250)) = 
 	sum(regi2,
-	 (1 + pm_prtp(regi2) )**(-(tall2.val - tall.val))
-	* (pm_consPC(tall,regi))**(1/pm_ies(regi))/(pm_consPC(tall2,regi2) + sm_eps))**(1/pm_ies(regi2))
+	 (1 + pm_SCCprtp(regi2) )**(-(tall2.val - tall.val))
+	* (pm_consPC(tall,regi))**(1/pm_SCCies(regi))/(pm_consPC(tall2,regi2) + sm_eps))**(1/pm_SCCies(regi2))
         * (1-pm_damage(tall2,regi2)) * pm_GDPGross(tall2,regi2) 
 	* p51_marginalDamageCumul(tall,tall2,regi2) 
 	* pm_sccIneq(tall2,regi2)
@@ -35,14 +35,15 @@ p51_scc(tall,regi)$((tall.val ge 2020) and (tall.val le 2150)) = 1000 *
 ;
 display p51_scc;
 
-*if(cm_iterative_target_adj eq 10 and cm_emiscen eq 9 and  mod(iteration.val,2) eq 1,   !! update only every uneven iteration to prevent zig-zagging
-*p51_scc(tall) = p51_sccLastItr(tall) * max(0, min(1.4,max(0.6, (p51_scc(tall)/max(p51_sccLastItr(tall),1e-8))**0.7 )));
 p51_scc(tall,regi) = p51_sccLastItr(tall,regi) *  min(max( (p51_scc(tall,regi)/max(p51_sccLastItr(tall,regi),1e-8)),1 - 0.5*0.95**iteration.val),1 + 0.95**iteration.val);
 
 pm_taxCO2eqSCC(ttot,regi) = 0;
-pm_taxCO2eqSCC(t,regi)$(t.val ge 2025) = max(0, p51_scc(t,regi) * sm_DptCO2_2_TDpGtC);
-
-*);
+*** SCC is only included after the start year given in the switch 
+*** normally this is set to cm_startyear
+loop(ttot$(ttot.val ge cm_SCCstartyear),
+	loop(tall$(pm_ttot_2_tall(ttot,tall)),
+		pm_taxCO2eqSCC(ttot,regi) = p51_scc(tall,regi) * sm_DptCO2_2_TDpGtC;
+));
 
 *optional: prevent drastic decline towards the final periods
 *pm_taxCO2eqSCC(ttot,regi)$(ttot.val gt 2100) = pm_taxCO2eqSCC("2100",regi); 

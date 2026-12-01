@@ -44,3 +44,5 @@ pm_nonSLRdamageMarginal,parameter,???
 pm_SLRdamageMarginal,parameter,???
 pm_laborBenefitMarginal,parameter,???
 pm_mortalityDamageMarginal,parameter,???
+p51_SCCies,parameter,???
+p51_SCCprtp,parameter,???

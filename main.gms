@@ -788,10 +788,11 @@ parameter
 *'
 
 parameter
-  cm_SCCstartyear	"year where SCC starts to be endogenized as carbon tax"
+  cm_SCCstartyear	"[51_internalizeDamages] year where SCC starts to be endogenized as carbon tax"
 ;
-  cm_SCCstartyear = 2030;	!! def = cm_startyear for policy runs
-*' * any year after the startyear is possible
+  cm_SCCstartyear = -1;	!! def = -1 !! regexp = -1|20|[0-9](0:5)
+*' * (-1): use cm_startyear
+*' * (any year >= cm_startyear): SCC is applied from this year on
 *'
 
 parameter
@@ -1159,6 +1160,7 @@ parameter
 ;
   cm_damages_BurkeLike_persistenceTime  = 30;    !! def = 30
 *'  Persistence time (half-time) in years. Highly uncertain, but may be in between 5 and 55 years.
+
 parameter
   cm_damages_SccHorizon                   "Horizon for SCC calculation. Damages cm_damagesSccHorizon years into the future are internalized."
 ;
@@ -2146,6 +2148,19 @@ $setGlobal cm_damage_COACCH_CIspec	p5  !! def = p5
 $setGlobal cm_SLR	off  !! def = off
 *' damage from heat/cold-related mortality loss on or off
 $setGlobal cm_mortality	off  !! def = off
+
+*** intertemporal elasticity of substitution for SCC calculation 
+*** by default the same as the macro ies, but can be set differently
+$setGlobal cm_SCCies off   !! def = off
+*' * (off): use pm_ies
+*' * (e.g. "GLO = 0.67, EUR_regi = 1.0"): region-specific values, specific regions override GLO
+
+*** pure rate of time preference for SCC calculation 
+*** by default the same as the macro prtp, but can be set differently
+$setglobal cm_SCCprtp off   !! def = off
+*' * (off): use pm_prtp
+*' * (e.g. "GLO = 0.03, EUR_regi = 0.015"): region-specific values, specific regions override GLO
+
 *' exogenous adaptation costs on or off
 $setGlobal cm_adaCostExogenous	off  !! def = off
 parameter

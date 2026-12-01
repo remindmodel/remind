@@ -23,10 +23,8 @@ pm_damageMarginalTC,input,questionnaire
 pm_damageImp,input,questionnaire
 cm_damages_BurkeLike_persistenceTime,input,questionnaire
 pm_sccIneq,input,questionnaire
-pm_ttot_2_tall,input,questionnaire
 pm_protectionLevelNonSLR,input,questionnaire
 pm_protectionLevelSLR,input,questionnaire
-cm_SCCstartyear,parameter,???
 pm_slrImpulseResponseCO2,parameter,???
 pm_nonSLRdamageMarginal,parameter,???
 pm_SLRdamageMarginal,parameter,???

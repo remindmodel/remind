@@ -10,8 +10,8 @@ p51_sccLastItr(tall) = p51_scc(tall);
 p51_scc(tall)$((tall.val ge 2025) and (tall.val le 2150)) = 1000 *
     sum(regi2,
     sum(tall2$( (tall2.val ge tall.val) and (tall2.val le (tall.val + cm_damages_SccHorizon)) ),   !! add this for limiting horizon of damage consideration: and (tall2.val le 2150)
-	 (1 + pm_prtp(regi2))**(-(tall2.val - tall.val))
-	* (pm_consPC(tall,regi2)/(pm_consPC(tall2,regi2) + sm_eps))**(1/pm_ies(regi2))
+	 (1 + pm_SCCprtp(regi2))**(-(tall2.val - tall.val))
+	* (pm_consPC(tall,regi2)/(pm_consPC(tall2,regi2) + sm_eps))**(1/pm_SCCies(regi2))
         * pm_GDPGross(tall2,regi2) 
 	* pm_temperatureImpulseResponseCO2(tall2,tall)
 	* pm_damageMarginal(tall2,"USA") !! USA stands as a dummy for a global value here
@@ -19,13 +19,12 @@ p51_scc(tall)$((tall.val ge 2025) and (tall.val le 2150)) = 1000 *
    )
 ;
 
-*if(cm_iterative_target_adj eq 10 and cm_emiscen eq 9 and  mod(iteration.val,2) eq 1,   !! update only every uneven iteration to prevent zig-zagging
-
 pm_taxCO2eqSCC(ttot,regi) = 0;
-pm_taxCO2eqSCC(t,regi)$(t.val ge 2025) = p51_scc(t) * sm_DptCO2_2_TDpGtC;
+loop(ttot$(ttot.val ge cm_SCCstartyear),
+	loop(tall$(pm_ttot_2_tall(ttot,tall)),
+		pm_taxCO2eqSCC(ttot,regi) = p51_scc(tall) * sm_DptCO2_2_TDpGtC;
+));
 	    
-*);
-
 * prevent drastic decline towards the final periods
 pm_taxCO2eqSCC(ttot,regi)$(ttot.val gt 2100) = pm_taxCO2eqSCC("2100",regi); 
 

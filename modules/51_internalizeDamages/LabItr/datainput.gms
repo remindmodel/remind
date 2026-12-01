@@ -10,6 +10,20 @@
 $ifi not %damages% == 'Labor' abort "module internalizeDamages=LabItr requires module damages=Labor";
 $ifi not %cm_magicc_temperatureImpulseResponse% == 'on' abort "module internalizeDamages=DiceLikeItr requires cm_magicc_temperatureImpulseResponse=on";
 
+p51_SCCies(regi) = pm_ies(regi);
+$ifthen not "%cm_SCCies%" == "off"
+loop(ext_regi$p51_extRegiSCCies(ext_regi),
+  p51_SCCies(regi)$(regi_group(ext_regi,regi)) = p51_extRegiSCCies(ext_regi);
+);
+$endif
+
+p51_SCCprtp(regi) = pm_prtp(regi);
+$ifthen not "%cm_SCCprtp%" == "off"
+loop(ext_regi$p51_extRegiSCCprtp(ext_regi),
+  p51_SCCprtp(regi)$(regi_group(ext_regi,regi)) = p51_extRegiSCCprtp(ext_regi);
+);
+$endif
+
 p51_lab(ttot,regi) = pm_lab(ttot,regi);
 p51_labXi(ttot,regi) = pm_cesdata(ttot,regi,"lab","xi");
 p51_labRho(ttot,regi) = pm_cesdata(ttot,regi,"inco","rho");

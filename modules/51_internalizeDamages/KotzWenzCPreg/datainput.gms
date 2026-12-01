@@ -10,6 +10,20 @@
 $ifi not %damages% == 'KotzWenz' abort "module internalizeDamages=KotzWenzItr requires module damages=KotzWenz";
 $ifi not %cm_magicc_temperatureImpulseResponse% == 'on' abort "module internalizeDamages=KotzWenzCPreg requires cm_magicc_temperatureImpulseResponse=on";
 
+p51_SCCies(regi) = pm_ies(regi);
+$ifthen not "%cm_SCCies%" == "off"
+loop(ext_regi$p51_extRegiSCCies(ext_regi),
+  p51_SCCies(regi)$(regi_group(ext_regi,regi)) = p51_extRegiSCCies(ext_regi);
+);
+$endif
+
+p51_SCCprtp(regi) = pm_prtp(regi);
+$ifthen not "%cm_SCCprtp%" == "off"
+loop(ext_regi$p51_extRegiSCCprtp(ext_regi),
+  p51_SCCprtp(regi)$(regi_group(ext_regi,regi)) = p51_extRegiSCCprtp(ext_regi);
+);
+$endif
+
 *init carbon tax for 1st iteration
 p51_scc(tall,regi) = 0;
 p51_scc("2025",regi) = 20;
