@@ -14,7 +14,7 @@
 #' scripts/output/comparison/validateScenarios.R:
 #' - this file only resolves settings and decides local vs. slurm, so it must
 #'   stay safe to run interactively on the login node.
-#' - scripts/output/export/run_xlsx_IIASA.R does the actual (non-interactive)
+#' - scripts/utils/run_xlsx_IIASA.R does the actual (non-interactive)
 #'   work and must be able to run unattended as a plain `Rscript ...` call.
 
 library(lucode2)
@@ -55,7 +55,7 @@ projects <- list(
     model = "REMIND-MAgPIE 3.7-4.14",
     mapping = c("ScenarioMIP", "NGFS6"),
     iiasatemplate = "https://files.ece.iiasa.ac.at/ngfs-phase-6/ngfs-phase-6-template.xlsx",
-    removeFromScen = "C_|_Pk[0-9]+|_nn[0-9]|_pp[0-9]",
+    removeFromScen = "C_|_Pk[0-9]+|_nn[0-9]+|_pp[0-9]+",
     checkSummation = "ScenarioMIP"),
   RIKEN = list(
     model = "REMIND-MAgPIE 3.4-4.8",
@@ -224,20 +224,26 @@ temporarydelete <- NULL # example: c("GDP|MER", "GDP|PPP")
 ## Submit the export job, with settings resolved above, either to slurm or
 ## directly by running run_xlsx_IIASA.R locally.
 startExport <- function(settings, jobName) {
+  # slurmConfig is set if started via output.R; read it if called via Rscript
+  if (!exists("slurmConfig")) {
+    lucode2::readArgs("slurmConfig")
+  }
   if (!exists("slurmConfig")) {
     slurmConfig <- "--qos=standby"
+  } else if (slurmConfig %in% c("priority", "short", "standby")) {
+    slurmConfig <- paste0("--qos=", slurmConfig)
   }
-  script <- "scripts/output/export/run_xlsx_IIASA.R"
+  script <- "scripts/utils/run_xlsx_IIASA.R"
   settingsFile <- paste0(jobName, "_settings.rds")
   saveRDS(settings, settingsFile)
   cat("Starting ", jobName, "\n")
   if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
     clcom <- paste0(
       "sbatch ", slurmConfig,
-      " --job-name=", jobName,
+      " --job-name=", shQuote(jobName),
       " --comment=xlsx_IIASA",
-      " --output=", jobName, ".out",
-      " --error=", jobName, ".out",
+      " --output=", shQuote(paste0(jobName, ".out")),
+      " --error=", shQuote(paste0(jobName, ".out")),
       " --mail-type=END,FAIL --time=200",
       if (!grepl("--mem", slurmConfig)) " --mem=8000",
       # Prefix RSCRIPT_SLURM_HOOK for piam-apptainer integration (empty if unset)
@@ -245,13 +251,13 @@ startExport <- function(settings, jobName) {
       " --settingsFile=", shQuote(settingsFile),
       "\"")
     cat(clcom, "\n")
-    system(clcom)
+    status <- system(clcom)
+    if (status != 0) stop("sbatch failed with exit status ", status, ", export was not submitted.")
   } else {
     tmpEnv <- new.env()
     tmpEnv$settingsFile <- settingsFile
-    tmpError <- try(sys.source(script, envir = tmpEnv))
-    if (!is.null(tmpError))
-      warning("Script ", script, " was stopped by an error and not executed properly!")
+    # errors are not caught here, so that output.R can detect them
+    sys.source(script, envir = tmpEnv)
     rm(tmpEnv)
   }
 }
