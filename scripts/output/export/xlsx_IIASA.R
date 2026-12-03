@@ -234,7 +234,8 @@ startExport <- function(settings, jobName) {
     slurmConfig <- paste0("--qos=", slurmConfig)
   }
   script <- "scripts/utils/run_xlsx_IIASA.R"
-  settingsFile <- paste0(jobName, "_settings.rds")
+  # unique name, so that exports started in the same second do not overwrite each other
+  settingsFile <- tempfile(pattern = paste0(jobName, "_settings_"), tmpdir = ".", fileext = ".rds")
   saveRDS(settings, settingsFile)
   cat("Starting ", jobName, "\n")
   if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
