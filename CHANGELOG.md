@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### input data/calibration
 
 ### changed
+- **scripts** Make export script xlsx_IIASA.R execute in slurm instead of on the current node.
+    [[#2500](https://github.com/remindmodel/remind/pull/2526)]
 - **scripts** Move results of most comparison scripts to output folder.
     [[#2500](https://github.com/remindmodel/remind/pull/2500)]
 - **core** Increase tolerance in equations `q_shbiofe_up` and `q_shbiofe_lo` from 2% to 2.5% after changes IEA input data.

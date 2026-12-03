@@ -223,70 +223,60 @@ if (! is.null(iiasatemplate) && grepl("^https:", iiasatemplate)) {
   iiasatemplate <- downloadedTemplate
 }
 
-# Variables to be deleted although part of the mapping
-temporaryDelete <- NULL # example: c("GDP|MER", "GDP|PPP")
+# Save settings for run_exportScenarioDatabase.R, which deletes the file once the export is finished
+jobName <- paste0("exportScenarioDatabase", if (filename_prefix != "") paste0("-", filename_prefix), "-", timestamp)
+settingsFile <- file.path(outputFolder, paste0(jobName, "_settings.rds"))
+saveRDS(list(
+  outputdirs = outputdirs,
+  scenNames = scenNames,
+  mifPath = mifPath,
+  outputFolder = outputFolder,
+  outputFilename = outputFilename,
+  model = model,
+  mapping = mapping,
+  removeFromScen = removeFromScen,
+  addToScen = addToScen,
+  renameScen = renameScen,
+  checkSummation = checkSummation,
+  timesteps = timesteps,
+  logFile = logFile,
+  iiasatemplate = iiasatemplate,
+  downloadedTemplate = downloadedTemplate,
+  temporaryDelete = NULL # Variables to be deleted although part of the mapping, for example: c("GDP|MER", "GDP|PPP")
+), settingsFile)
 
-# Start run_exportScenarioDatabase.R, as a slurm job or on the current node
-startExport <- function(settings, jobName) {
-  # slurmConfig is set if started via output.R; read it if called via Rscript
-  if (! exists("slurmConfig")) {
-    lucode2::readArgs("slurmConfig")
-  }
-  if (! exists("slurmConfig")) slurmConfig <- "standby"
-  if (slurmConfig %in% c("priority", "short", "standby")) slurmConfig <- paste0("--qos=", slurmConfig)
-
-  script <- "scripts/utils/run_exportScenarioDatabase.R"
-  # deleted by run_exportScenarioDatabase.R once the export is finished
-  settingsFile <- file.path(settings$outputFolder, paste0(jobName, "_settings.rds"))
-  saveRDS(settings, settingsFile)
-  message("\n### The export will be written to ", outputFilename, ".xlsx",
+message("\n### The export will be written to ", outputFilename, ".xlsx",
         "\n### Its log will be written to ", logFile)
 
-  if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
-    message("\n### Starting ", jobName)
-    slurmCommand <- paste0(
-      "sbatch ", slurmConfig,
-      " --job-name=", shQuote(jobName),
-      " --comment=exportScenarioDatabase",
-      " --output=", shQuote(file.path(settings$outputFolder, paste0(jobName, ".out"))),
-      " --error=", shQuote(file.path(settings$outputFolder, paste0(jobName, ".out"))),
-      " --mail-type=END,FAIL --time=200",
-      if (! grepl("--mem", slurmConfig)) " --mem=8000",
-      # Prefix RSCRIPT_SLURM_HOOK for piam-apptainer integration (empty if unset)
-      " --wrap=\"", trimws(paste(Sys.getenv("RSCRIPT_SLURM_HOOK", unset = ""), "Rscript")), " ", script,
-      " --settingsFile=", shQuote(settingsFile),
-      "\"")
-    message("### ", slurmCommand)
-    status <- system(slurmCommand)
-    if (status != 0) stop("sbatch failed with exit status ", status, ", export was not submitted.")
-    message("### Slurm job submitted, output is in ", file.path(settings$outputFolder, paste0(jobName, ".out")))
-  } else {
-    tmpEnv <- new.env()
-    tmpEnv$settingsFile <- settingsFile
-    # errors are not caught here, so that output.R can detect them
-    sys.source(script, envir = tmpEnv)
-    rm(tmpEnv)
-  }
-}
+# slurmConfig is set if started via output.R; read it if called via Rscript
+if (! exists("slurmConfig")) lucode2::readArgs("slurmConfig")
+if (! exists("slurmConfig")) slurmConfig <- "standby"
+slurmArgs <- if (slurmConfig %in% c("priority", "short", "standby")) paste0("--qos=", slurmConfig) else slurmConfig
 
-startExport(
-  settings = list(
-    outputdirs = outputdirs,
-    scenNames = scenNames,
-    mifPath = mifPath,
-    outputFolder = outputFolder,
-    outputFilename = outputFilename,
-    model = model,
-    mapping = mapping,
-    removeFromScen = removeFromScen,
-    addToScen = addToScen,
-    renameScen = renameScen,
-    checkSummation = checkSummation,
-    timesteps = timesteps,
-    logFile = logFile,
-    iiasatemplate = iiasatemplate,
-    downloadedTemplate = downloadedTemplate,
-    temporaryDelete = temporaryDelete
-  ),
-  jobName = paste0("exportScenarioDatabase", if (filename_prefix != "") paste0("-", filename_prefix), "-", timestamp)
-)
+# Run run_exportScenarioDatabase.R as a slurm job or on the current node
+exportScript <- "scripts/utils/run_exportScenarioDatabase.R"
+if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
+  message("\n### Starting ", jobName)
+  jobOutput <- file.path(outputFolder, paste0(jobName, ".out"))
+  slurmCommand <- paste0(
+    "sbatch ", slurmArgs,
+    " --job-name=", shQuote(jobName),
+    " --comment=exportScenarioDatabase",
+    " --output=", shQuote(jobOutput),
+    " --error=", shQuote(jobOutput),
+    " --mail-type=END,FAIL --time=200",
+    if (! grepl("--mem", slurmArgs)) " --mem=8000",
+    # Prefix RSCRIPT_SLURM_HOOK for piam-apptainer integration (empty if unset)
+    " --wrap=\"", trimws(paste(Sys.getenv("RSCRIPT_SLURM_HOOK", unset = ""), "Rscript")), " ", exportScript,
+    " --settingsFile=", shQuote(settingsFile),
+    "\"")
+  message("### ", slurmCommand)
+  status <- system(slurmCommand)
+  if (status != 0) stop("sbatch failed with exit status ", status, ", export was not submitted.")
+  message("### Slurm job submitted, output is in ", jobOutput)
+} else {
+  exportEnv <- new.env()
+  exportEnv$settingsFile <- settingsFile
+  # errors are not caught here, so that output.R can detect them
+  sys.source(exportScript, envir = exportEnv)
+}
