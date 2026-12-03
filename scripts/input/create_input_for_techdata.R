@@ -12,7 +12,7 @@
 # core/input/f_techdata.csv, which core/datainput.gms reads to replace
 # values from generisdata_tech.prn. Its header contains hashes on how it was produced.
 #
-# This script is called during a run from prepare.R and requires uv and Python
+# This script is called by start.R before runs are submitted and requires uv and Python
 #
 # The POSTED version is configured as cfg$postedVersion in config/default.cfg
 # and copied to scripts/input/techdata/pyproject.toml.

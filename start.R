@@ -112,6 +112,12 @@ if (   'TRUE' != Sys.getenv('ignoreRenvUpdates')
 # initialize madrat settings
 invisible(madrat::getConfig(verbose = FALSE))
 
+# core/input/f_techdata.csv is computed from POSTED via uv, which needs
+# internet access that cluster compute nodes do not have. Do it here, on the
+# machine start.R runs on, before submit() hands the runs over to slurm.
+source("scripts/input/create_input_for_techdata.R")
+create_input_for_techdata(".")
+
 # Define colors for output
 red   <- "\033[0;31m"
 green <- "\033[0;32m"
