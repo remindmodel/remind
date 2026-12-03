@@ -5,9 +5,10 @@
 # |  REMIND License Exception, version 1.0 (see LICENSE file).
 # |  Contact: remind@pik-potsdam.de
 
-# Does the actual xlsx_IIASA export work. Started either directly or via
-# slurm by scripts/output/export/xlsx_IIASA.R, which collects and resolves
-# all settings (interactively, if needed) and writes them to settingsFile.
+# Script to export a selection of scenarios with a given mapping or template
+# for project submission to the IIASA database. Started on slurm via
+# scripts/output/export/xlsx_IIASA.R, which collects and resolves all settings
+# (interactively, if needed) and writes them to settingsFile. 
 
 require(data.table)
 library(dplyr, warn.conflicts = FALSE)
@@ -55,7 +56,7 @@ withCallingHandlers({ # piping messages to logFile
         file = logFile, append = TRUE)
   mifdata <- droplevels(filter(mifdata, ! variable %in% temporarydelete))
 
-  generateIIASASubmission(mifdata, mapping = mapping, model = model,
+  piamInterfaces::generateIIASASubmission(mifdata, mapping = mapping, model = model,
                           removeFromScen = removeFromScen, addToScen = addToScen,
                           outputDirectory = outputFolder, checkSummation = checkSummation,
                           logFile = logFile, outputFilename = basename(outputXlsx),
@@ -69,3 +70,4 @@ withCallingHandlers({ # piping messages to logFile
 message("\n### See details log file: less ", logFile, "\n")
 
 unlink(settingsFile)
+if (! is.null(downloadedTemplate)) unlink(downloadedTemplate) # temporary copy made by xlsx_IIASA.R

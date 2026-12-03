@@ -6,16 +6,11 @@
 # |  Contact: remind@pik-potsdam.de
 
 #' @title xlsx_IIASA
-#' @description Resolves settings (interactively, if needed) for an export of
-#' REMIND runs to an IIASA-style xlsx submission, then starts the actual
-#' export: either as a slurm job, or directly if slurm is unavailable or
-#' --slurmConfig=direct was requested. This mirrors the wrapper/worker split
-#' used by scripts/output/comparison/compareScenarios2.R and
-#' scripts/output/comparison/validateScenarios.R:
-#' - this file only resolves settings and decides local vs. slurm, so it must
-#'   stay safe to run interactively on the login node.
-#' - scripts/utils/run_xlsx_IIASA.R does the actual (non-interactive)
-#'   work and must be able to run unattended as a plain `Rscript ...` call.
+#' @description Preparation for exporting a REMIND or REMIND-MAgPIE run to a IIAS database,
+#' using a specific mapping or template. Settings are resloved (interactively, if needed)
+#' and written to a temporary settings file.
+#' The actual export is then done by scripts/utils/run_exportScenarioDatabase.R, either
+#' as a slurm job or on the current node (if slurm is unavailable or --slurmConfig=direct).
 
 library(lucode2)
 library(piamInterfaces)
@@ -218,11 +213,20 @@ if (! exists("outputFilename")) {
 }
 if (! exists("logFile")) logFile <- paste0(outputFilename, ".log")
 
+# Download the template (in case slurm compute node lacks internet access)
+# The downloaded copy is deleted by run_exportScenarioDatabase.R once the export is finished.
+downloadedTemplate <- NULL
+if (! is.null(iiasatemplate) && grepl("^https:", iiasatemplate)) {
+  downloadedTemplate <- file.path(outputFolder, paste0(basename(outputFilename), "_", basename(iiasatemplate)))
+  message("\n### Downloading template ", iiasatemplate, " to ", downloadedTemplate)
+  utils::download.file(iiasatemplate, downloadedTemplate, mode = "wb")
+  iiasatemplate <- downloadedTemplate
+}
+
 # variables to be deleted although part of the mapping
 temporarydelete <- NULL # example: c("GDP|MER", "GDP|PPP")
 
-## Submit the export job, with settings resolved above, either to slurm or
-## directly by running run_xlsx_IIASA.R locally.
+## Run the export script run_exportScenarioDatabase.R locally or on slurm.
 startExport <- function(settings, jobName) {
   # slurmConfig is set if started via output.R; read it if called via Rscript
   if (!exists("slurmConfig")) {
@@ -233,9 +237,9 @@ startExport <- function(settings, jobName) {
   } else if (slurmConfig %in% c("priority", "short", "standby")) {
     slurmConfig <- paste0("--qos=", slurmConfig)
   }
-  script <- "scripts/utils/run_xlsx_IIASA.R"
+  script <- "scripts/utils/run_exportScenarioDatabase.R"
   # unique name, so that exports started in the same second do not overwrite each other
-  settingsFile <- tempfile(pattern = paste0(jobName, "_settings_"), tmpdir = ".", fileext = ".rds")
+  settingsFile <- tempfile(pattern = paste0(jobName, "_settings_"), tmpdir = settings$outputFolder, fileext = ".rds")
   saveRDS(settings, settingsFile)
   cat("Starting ", jobName, "\n")
   if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
@@ -243,8 +247,8 @@ startExport <- function(settings, jobName) {
       "sbatch ", slurmConfig,
       " --job-name=", shQuote(jobName),
       " --comment=xlsx_IIASA",
-      " --output=", shQuote(paste0(jobName, ".out")),
-      " --error=", shQuote(paste0(jobName, ".out")),
+      " --output=", shQuote(file.path(settings$outputFolder, paste0(jobName, ".out"))),
+      " --error=", shQuote(file.path(settings$outputFolder, paste0(jobName, ".out"))),
       " --mail-type=END,FAIL --time=200",
       if (!grepl("--mem", slurmConfig)) " --mem=8000",
       # Prefix RSCRIPT_SLURM_HOOK for piam-apptainer integration (empty if unset)
@@ -279,6 +283,7 @@ startExport(
     timesteps = timesteps,
     logFile = logFile,
     iiasatemplate = iiasatemplate,
+    downloadedTemplate = downloadedTemplate,
     temporarydelete = temporarydelete
   ),
   jobName = paste0("xlsxIIASA", ifelse(filename_prefix == "", "", paste0("-", filename_prefix)), "-", timestamp)
