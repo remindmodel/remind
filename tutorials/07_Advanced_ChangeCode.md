@@ -62,6 +62,14 @@ It creates all additional gams files for your new realization "new" of the exist
 
 After you have created all of your new files and lines for the new module or realization you have to add the description of this new feature in the `main.gms` by hand.
 
+Renaming variables
+=================
+Some variables are loaded with data from GDX files.
+If you rename these and get an error you probably need to rename them in the loaded GDX file as well.
+If you are commiting this change to REMIND, do this for all gdx files in the CES parameters repository and create a new revision.
+Go to the CES parameters repository and run `python3 renameGDXVars.py` which will guide you through its usage.
+
+
 Renaming switches
 =================
 Be careful when renaming switches or changing their behavior. Make sure you also update all scenario config files in the [`./config`](../config/) directory and all its subdirectories.
