@@ -127,6 +127,11 @@ The calibration can further be adjusted using the following switches:
 Instead of setting up and starting the above manually, you can run `Rscript start.R --startgroup=calibrate config/scenario_config.csv` to calibrate all scenarios we normally use.
 
 
+### Special case: renaming variables only
+
+If you changed variable names only you do not need to run a full calibration.
+Instead, you can rename the variables in the gdx files as well. To do this, run `python3 renameGDXVars.py` which will guide you through its usage.
+
 ### Results
 
 The CES calibration outputs a `.gdx` file and an `.inc` file containing all the CES parameters.
