@@ -88,6 +88,9 @@ or as a Windows user, type
 Rscript.exe .\start.R
 ```
 
+This step needs internet access on the first run to fetch POSTED and its required environment.
+Subsequently, internet access is only needed when the POSTED version is changed.
+
 ## Known Issues & Further Debugging
 
 ### `renv` Confuses Itself
