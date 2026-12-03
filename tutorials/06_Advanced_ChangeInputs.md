@@ -5,14 +5,16 @@ Miško Stevanović (<stevanovic@pik-potsdam.de>), Lavinia Baumstark (<baumstark@
 -   [Input data](#input-data)
     * [How to Update Input Data](#how-to-update-input-data)
     * [Enhancing Input Data using madrat](#adjusting-and-enhancing-input-data-using-madrat)
+-   [Technoeconomic data from POSTED](#technoeconomic-data-from-posted)
 -   [Initial parameter values](#initial-parameter-values)
     * [Different Regional Resolutions](#different-regional-resolutions)
 -   [CES Parameter Values](#ces-parameter-values)
 
 ## Introduction
 
-The data REMIND needs to run consists of three main parts:
-* the input data
+The data REMIND needs to run consists of four main parts:
+* the input data from mrremind/madrat
+* techno-economic parameters from POSTED
 * initial values for all optimization parameters
 * calibrated values for the parameters of the CES production functions.
 
@@ -103,6 +105,20 @@ The original sources can be found on the cluster in the madrat source folder `/p
 When you update a source with newer data, don't just replace the outdated source file, but create a new file (or a new subfolder) for each new version of the data. For example, if `tau_data_1995-2000.mz` is replaced by `tau_data_1995-2010.mz`, keep both files in the madrat source folder and update the reference in the code. By doing so, you ensure backwards compatibility.
 
 If both versions of the data are still used in your madrat package, use subtypes in your read function to manage the source version to be read in. 
+
+## Technoeconomic data from POSTED
+
+REMIND uses the technoeconomic database [POSTED](https://github.com/PhilippVerpoort/posted) to create some input files.
+For a given technology, the database comprises data from various sources which are aggregated into a single value.
+To change which sources, technologies, years etc. are taken from POSTED, change `scripts/input/techdata/content.py`.
+This script automatically runs before every REMIND run unless up-to-date data is already present.
+At the moment, only the file `core/input/f_techdata.csv` is generated from POSTED but this will likely change in the future.
+
+You may also want to send PRs to POSTED itself to add or change data.
+In this case you will need to update `cfg$postedVersion` in `config/default.cfg` afterwards and commit the resulting `scripts/input/techdata/uv.lock` with it.
+If you want to test changes from your own local POSTED version, uncomment the line in `scripts/input/techdata/pyproject.toml` after `[tool.uv.sources]` and point the path to your local POSTED folder.
+
+The data can also be created manually with `Rscript scripts/input/create_input_for_techdata.R --force`.
 
 ## Initial Parameter Values
 
