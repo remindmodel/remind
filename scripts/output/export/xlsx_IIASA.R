@@ -50,7 +50,7 @@ projects <- list(
     model = "REMIND-MAgPIE 3.7-4.14",
     mapping = c("ScenarioMIP", "NGFS6"),
     iiasatemplate = "https://files.ece.iiasa.ac.at/ngfs-phase-6/ngfs-phase-6-template.xlsx",
-    removeFromScen = "C_|_Pk[0-9]+|_nn[0-9]+|_pp[0-9]+",
+    removeFromScen = "C_|_Pk[0-9]+|_nn[0-9]+|_pp[0-9]+", # ensure selected variations are submitted with main name
     checkSummation = "ScenarioMIP"),
   RIKEN = list(
     model = "REMIND-MAgPIE 3.4-4.8",
@@ -267,7 +267,7 @@ if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
     " --mail-type=END,FAIL --time=200",
     if (! grepl("--mem", slurmArgs)) " --mem=8000",
     # Prefix RSCRIPT_SLURM_HOOK for piam-apptainer integration (empty if unset)
-    " --wrap=\"", trimws(paste(Sys.getenv("RSCRIPT_SLURM_HOOK", unset = ""), "Rscript")), " ", exportScript,
+    " --wrap=\"set -e; ", trimws(paste(Sys.getenv("RSCRIPT_SLURM_HOOK", unset = ""), "Rscript")), " ", exportScript,
     " --settingsFile=", shQuote(settingsFile),
     "\"")
   message("### ", slurmCommand)
