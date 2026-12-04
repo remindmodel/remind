@@ -251,18 +251,18 @@ variables
 v_adjFactor(tall,all_regi,all_te)                    "factor to multiply with investment costs for adjustment costs [unitless]"
 v_adjFactorGlob(tall,all_regi,all_te)                "factor to multiply with investment costs for adjustment costs - global scale [unitless]"
 
-vm_costInvTeDir(tall,all_regi,all_te)                "annual direct investments into a technology [T$]"
-vm_costInvTeAdj(tall,all_regi,all_te)                "annual investments into a technology due to adjustment costs [T$]"
+vm_costInvTeDir(tall,all_regi,all_te)                "annual direct investments into a technology [T$/a]"
+vm_costInvTeAdj(tall,all_regi,all_te)                "annual investments into a technology due to adjustment costs [T$/a]"
 
 *** CES mark-up costs with budget effect
-vm_costCESMkup(ttot,all_regi,all_in)                 "CES markup cost to represent demand-side technology cost of end-use transformation [T$/TWa]"
+vm_costCESMkup(ttot,all_regi,all_in)                 "CES markup cost to represent demand-side technology cost of end-use transformation [T$/a]"
 
 *** penalty cost implementation for cm_startyear to limit change in policy run relative to reference run
 v_changeProdStartyear(ttot,all_regi,all_te)          "absolute change of output with respect to the reference run for each te [TWa] for all energy-conversion tech, [GtC] for the CCS chain in ccs2te (pipelines/injection)"
 v_relChangeProdStartYear(ttot,all_regi,all_te)       "calculating the relative change of output with respect to the reference run for each te [Percent]"
 v_changeProdStartyearSlack(ttot,all_regi,all_te)     "slack variable to allow a minimum cost-free change with respect to the reference run [TWa] for all energy-conversion tech, [GtC] for the CCS chain in ccs2te (pipelines/injection)"
 
-v_costFu(ttot,all_regi)                              "costs of primary energy production/extraction (can be negative depending on vm_costFuBio) [T$]"
+v_costFu(ttot,all_regi)                              "costs of primary energy production/extraction (can be negative depending on vm_costFuBio) [T$/a]"
 
 vm_flexAdj(tall,all_regi,all_te)                     "flexibility mark-up cost or subsidy, used to emulate price changes of technologies which see lower-than-average or higher-than-average electricity prices due to more or less flexible operation[T$/TWa]"
 ;
@@ -285,25 +285,25 @@ vm_costTeCapital(ttot,all_regi,all_te)               "specific (per capacity) te
 
 *** energy supply and demand variables
 *** primary energy variables
-vm_fuExtr(ttot,all_regi,all_enty,rlf)                "production (extraction) of primary energy fossil fuels, biomass and uranium (before trade)  [TWa, Uranium: Mt Ur]"
+vm_fuExtr(ttot,all_regi,all_enty,rlf)                "production (extraction) of primary energy fossil fuels, biomass and uranium (before trade)  [TWa/a, Uranium: Mt Ur/a]"
 *** consider renaming vm_prodPe as production varibles should be before trade?
-vm_prodPe(ttot,all_regi,all_enty)                    "primary energy production (after trade but not including PE production for MAC curves, e.g. capturing methane leakage) [TWa, Uranium: Mt Ur]"
-vm_demPe(tall,all_regi,all_enty,all_enty,all_te)     "primary energy demand [TWa, Uranium: Mt Ur]"
+vm_prodPe(ttot,all_regi,all_enty)                    "primary energy production (after trade but not including PE production for MAC curves, e.g. capturing methane leakage) [TWa/a, Uranium: Mt Ur/a]"
+vm_demPe(tall,all_regi,all_enty,all_enty,all_te)     "primary energy demand [TWa/a, Uranium: Mt Ur/a]"
 *** secondary energy variables
-vm_prodSe(tall,all_regi,all_enty,all_enty,all_te)    "secondary energy production (including only production as first product, not production as second (coupled) product) [TWa]"
-vm_demSe(ttot,all_regi,all_enty,all_enty,all_te)     "secondary energy demand (including only demand as first input, not demand as second (coupled) input) [TWa]"
+vm_prodSe(tall,all_regi,all_enty,all_enty,all_te)    "secondary energy production (including only production as first product, not production as second (coupled) product) [TWa/a]"
+vm_demSe(ttot,all_regi,all_enty,all_enty,all_te)     "secondary energy demand (including only demand as first input, not demand as second (coupled) input) [TWa/a]"
 *** final energy variables
-vm_prodFe(ttot,all_regi,all_enty,all_enty,all_te)    "final energy production [TWa]"
-vm_demFeSector(ttot,all_regi,all_enty,all_enty,emi_sectors,all_emiMkt) "final energy demand per sector and emissions market, note: taxes should be applied to this variable or variables closer to the supply-side whenever possible so the marginal prices include the tax effects [TWa]"
-vm_demFeSector_afterTax(ttot,all_regi,all_enty,all_enty,emi_sectors,all_emiMkt) "final energy demand per sector and emissions market after taxation, demand sectors should use this variable in their final energy balance equations so demand-side marginals include taxes effects [TWa]"
+vm_prodFe(ttot,all_regi,all_enty,all_enty,all_te)    "final energy production [TWa/a]"
+vm_demFeSector(ttot,all_regi,all_enty,all_enty,emi_sectors,all_emiMkt) "final energy demand per sector and emissions market, note: taxes should be applied to this variable or variables closer to the supply-side whenever possible so the marginal prices include the tax effects [TWa/a]"
+vm_demFeSector_afterTax(ttot,all_regi,all_enty,all_enty,emi_sectors,all_emiMkt) "final energy demand per sector and emissions market after taxation, demand sectors should use this variable in their final energy balance equations so demand-side marginals include taxes effects [TWa/a]"
 
 *** energy system cost variables
-vm_costEnergySys(ttot,all_regi)                      "total energy system costs [T$]"
-vm_costFuEx(ttot,all_regi,all_enty)                  "costs of exhaustible primary energy production/extraction of fossil fuels and uranium [T$]"
-v_costOM(ttot,all_regi)                              "operation and maintenance costs of technologies [T$]"
-v_costInv(ttot,all_regi)                             "total technology investment costs (including adjustment costs) [T$]"
+vm_costEnergySys(ttot,all_regi)                      "total energy system costs [T$/a]"
+vm_costFuEx(ttot,all_regi,all_enty)                  "costs of exhaustible primary energy production/extraction of fossil fuels and uranium [T$/a]"
+v_costOM(ttot,all_regi)                              "operation and maintenance costs of technologies [T$/a]"
+v_costInv(ttot,all_regi)                             "total technology investment costs (including adjustment costs) [T$/a]"
 
-vm_costAddTeInv(tall,all_regi,all_te,emi_sectors)    "additional sector-specific investment cost of demand-side transformation, e.g. investment into initial hydrogen distribution infrastructure [T$]"
+vm_costAddTeInv(tall,all_regi,all_te,emi_sectors)    "additional sector-specific investment cost of demand-side transformation, e.g. investment into initial hydrogen distribution infrastructure [T$/a]"
 
 *** energy share variables
 v_shGreenH2(ttot,all_regi)                           "share of green hydrogen in total hydrogen production [share]"
@@ -532,6 +532,7 @@ scalars
 *** conversion between orders of magnitude
 sm_giga_2_non                "giga to non"                             /1e+9/,
 sm_trillion_2_non            "trillion to non"                         /1e+12/,
+sm_million_2_trillion        "million to trillion"                     /1e-6/,
 
 *** energy units
 sm_ZJ_2_TWa                  "convert from Zeta Joule to Tera Watt annum" /31.71/,
