@@ -5,41 +5,29 @@
 # |  REMIND License Exception, version 1.0 (see LICENSE file).
 # |  Contact: remind@pik-potsdam.de
 
-require(data.table)
-library(dplyr, warn.conflicts = FALSE)
-library(quitte)
+#' @title xlsx_IIASA
+#' @description Preparation for exporting a REMIND or REMIND-MAgPIE run to a IIASA database,
+#' using a specific mapping or template. Settings are resolved (interactively, if needed)
+#' and written to a temporary settings file.
+#' The actual export is then done by scripts/utils/run_exportScenarioDatabase.R, either
+#' as a slurm job or on the current node (if slurm is unavailable or --slurmConfig=direct).
+
 library(lucode2)
 library(piamInterfaces)
-library(stringr) # str_sub, str_split
-library(tibble)
-library(tidyr)
 
-options(warn = 1)
+source("./scripts/start/isSlurmAvailable.R")
 
-model <- paste("REMIND", paste0(strsplit(gms::readDefaultConfig(".")$model_version, "\\.")[[1]][1:2], collapse = "."))
-# model <- "REMIND 3.3"                        # modelname in final file, overwrite if necessary
-
-
-removeFromScen <- ""                           # you can use regex such as: "_diff|_expoLinear"
-renameScen <- NULL                             # c(oldname1 = "newname1", …), without the `C_` and `-rem-[0-9]` stuff
-addToScen <- NULL                              # is added at the beginning
-timesteps <- c(seq(2005, 2060, 5), seq(2070, 2100, 10))
-
-# filenames relative to REMIND main directory (or use absolute path) 
-mapping <- NULL                                # file obtained from piamInterfaces, or AR6/SHAPE/NAVIGATE or NULL to get asked
-iiasatemplate <- NULL                          # provided for each project, can be yaml or xlsx with a column 'Variable'
-checkSummation <- TRUE                         # if TRUE, tries to use the one from mapping. Or specify here
-
-# note: you can also pass all these options to output.R, so 'Rscript output.R --logFile=mylogfile.txt' works.
-lucode2::readArgs("project")
-
+# Project catalog -------------------------------------------------------------
+# Predefined settings per project. Add your own project here, or leave
+# `project` empty below to pick one interactively. Pure data, so it can be
+# defined before any packages are loaded.
 
 projects <- list(
   IKEA = list(
     model = "REMIND 3.5",
     mapping = "ScenarioMIP",
     iiasatemplate = "https://files.ece.iiasa.ac.at/common-definitions/common-definitions-template.xlsx",
-    checkSummation = "ScenarioMIP"), 
+    checkSummation = "ScenarioMIP"),
   ELEVATE = list(
     mapping = c("NAVIGATE", "ELEVATE"),
     iiasatemplate = "https://files.ece.iiasa.ac.at/elevate/elevate-template.xlsx",
@@ -62,7 +50,7 @@ projects <- list(
     model = "REMIND-MAgPIE 3.7-4.14",
     mapping = c("ScenarioMIP", "NGFS6"),
     iiasatemplate = "https://files.ece.iiasa.ac.at/ngfs-phase-6/ngfs-phase-6-template.xlsx",
-    removeFromScen = "C_|_Pk[0-9]+",
+    removeFromScen = "C_|_Pk[0-9]+|_nn[0-9]+|_pp[0-9]+", # ensure selected variations are submitted with main name
     checkSummation = "ScenarioMIP"),
   RIKEN = list(
     model = "REMIND-MAgPIE 3.4-4.8",
@@ -95,26 +83,26 @@ projects <- list(
       "SMIPv08-VLLO-SSP1-PkPrice500-var_yr2035" = "SSP1 - Very Low Emissions_c",
       "SMIPv08-VLLO-SSP2-PkPrice500-var_yr2035" = "SSP2 - Very Low Emissions_c",
       NULL),
-      checkSummation = "ScenarioMIP",
-      timesteps = seq(2005, 2100)),
-    JustMIP = list(
-      model = "REMIND-MAgPIE 3.5-4.10",
-      mapping = "ScenarioMIP",
-      iiasatemplate = "https://files.ece.iiasa.ac.at/justmip/justmip-template.xlsx",
-      removeFromScen = "C_|eoc",
-      renameScen = c("Reference_SSP1_800f" = "SSP1_800f", "Reference_SSP2_800f" = "SSP2_800f"),
-      checkSummation = "ScenarioMIP",
-      timesteps = seq(2005, 2100)),
+    checkSummation = "ScenarioMIP",
+    timesteps = seq(2005, 2100)),
+  JustMIP = list(
+    model = "REMIND-MAgPIE 3.5-4.10",
+    mapping = "ScenarioMIP",
+    iiasatemplate = "https://files.ece.iiasa.ac.at/justmip/justmip-template.xlsx",
+    removeFromScen = "C_|eoc",
+    renameScen = c("Reference_SSP1_800f" = "SSP1_800f", "Reference_SSP2_800f" = "SSP2_800f"),
+    checkSummation = "ScenarioMIP",
+    timesteps = seq(2005, 2100)),
   PRISMA = list(
     model = "REMIND-MAgPIE 3.4-4.8",
     mapping = c("ScenarioMIP", "PRISMA"),
-    iiasatemplate = "https://files.ece.iiasa.ac.at/prisma/prisma-template.xlsx",  
+    iiasatemplate = "https://files.ece.iiasa.ac.at/prisma/prisma-template.xlsx",
     renameScen = c("SMIPv04-M-SSP2-NPi2025-def" = "SSP2 - Medium Emissions", "SMIPv04-L-SSP2-PkBudg1000-def" = "SSP2 - Low Emissions"),
     checkSummation = "NAVIGATE"),
   PRISMA_WP6 = list(
     model = "REMIND-MAgPIE 3.7-4.14",
     mapping = c("ScenarioMIP", "PRISMA"),
-    iiasatemplate = "https://files.ece.iiasa.ac.at/prisma/prisma-template.xlsx",  
+    iiasatemplate = "https://files.ece.iiasa.ac.at/prisma/prisma-template.xlsx",
     removeFromScen = "C_",
     renameScen = c(
       "SSP2-MeetAspirations" = "SSP2 - Meet Aspirations",
@@ -130,116 +118,165 @@ projects <- list(
 projects$EC <- modifyList(projects$ScenarioMIP, list(
   mapping = c("ScenarioMIP", "EC"),
   iiasatemplate = "https://files.ece.iiasa.ac.at/earthcommission/earthcommission-template.xlsx"))
-  
 
-# add pure mapping from piamInterfaces
-mappings <- setdiff(names(piamInterfaces::mappingNames()), c(names(projects), "AR6_NGFS"))
+# Resolve settings -------------------------------------------------------------
+# Order of precedence: defaults < project settings < command-line arguments.
+# Everything that can fail is validated before a slurm job is started.
+# All options can also be passed to output.R, e.g. 'Rscript output.R --logFile=mylogfile.txt'.
+
+# Defaults, used if the project does not overwrite them.
+# Filenames are relative to the REMIND main directory (or absolute paths).
+model <- paste("REMIND", paste0(strsplit(gms::readDefaultConfig(".")$model_version, "\\.")[[1]][1:2], collapse = "."))
+removeFromScen <- ""              # regex such as "_diff|_expoLinear"
+renameScen <- NULL                # c(oldname1 = "newname1", ...), without the `C_` and `-rem-[0-9]` stuff
+addToScen <- NULL                 # added at the beginning of scenario names
+timesteps <- c(seq(2005, 2060, 5), seq(2070, 2100, 10))
+mapping <- NULL                   # file from piamInterfaces, or AR6/SHAPE/NAVIGATE; NULL to be asked
+iiasatemplate <- NULL             # yaml or xlsx with a column 'Variable', provided by most projects
+checkSummation <- TRUE            # if TRUE, uses the one from mapping; or specify here
+
+# Pick a project (interactively, or via --project=) and apply its settings
+lucode2::readArgs("project")
+
+# Cache the result, as piamInterfaces::mappingNames() is used several times and is slow
+availableMappings <- names(piamInterfaces::mappingNames())
+
+# Add each mapping from piamInterfaces as an additional, minimal "project"
+mappings <- setdiff(availableMappings, c(names(projects), "AR6_NGFS"))
 projects <- c(projects,
               do.call(c, lapply(mappings, function(x) stats::setNames(list(list(mapping = x)), x))))
 
-### Load project-specific settings
 if (! exists("project")) {
   project <- gms::chooseFromList(sort(setdiff(names(projects), "TESTTHAT")), type = "project", multiple = FALSE,
                                  userinfo = paste0("Select project settings or leave empty.\n",
                                                    "You can adjust project settings by editing 'scripts/output/export/xlsx_IIASA.R'"))
 }
 projectdata <- projects[[project]]
-message("# Overwrite settings with project settings for '", project, "'.")
+message("\n### Applying settings of project '", project, "'.")
 varnames <- c("mapping", "iiasatemplate", "addToScen", "removeFromScen", "renameScen",
               "model", "outputFilename", "logFile", "checkSummation", "timesteps")
 for (p in intersect(varnames, names(projectdata))) {
   assign(p, projectdata[[p]])
 }
 
-# overwrite settings with those specified as command-line arguments
+# Command-line arguments take precedence over project settings
 lucode2::readArgs("outputdirs", "filename_prefix", "outputFilename", "model", "mapping",
                   "summationFile", "logFile", "removeFromScen", "addToScen", "iiasatemplate", "timesteps")
 
+# Validate settings: fail here, before a slurm job is started
 if (is.null(mapping)) {
-  mapping <- gms::chooseFromList(names(piamInterfaces::mappingNames()), type = "mapping")
+  mapping <- gms::chooseFromList(availableMappings, type = "mapping")
 }
-if (length(mapping) == 0 || ! all(file.exists(mapping) | mapping %in% names(mappingNames()))) {
+if (length(mapping) == 0 || ! all(file.exists(mapping) | mapping %in% availableMappings)) {
   stop("mapping='", paste(mapping, collapse = ", "), "' not found.")
 }
 if (exists("iiasatemplate") && ! is.null(iiasatemplate) && ! file.exists(iiasatemplate) &&
-    ! grepl("^https:\\/\\/files\\.ece\\.iiasa\\.ac\\.at\\/.*\\.xlsx$", iiasatemplate)) {
+    ! grepl(r"(^https://files\.ece\.iiasa\.ac\.at/.*\.xlsx$)", iiasatemplate)) {
   stop("iiasatemplate=", iiasatemplate, " not found.")
 }
+if (! is.null(renameScen) && (is.null(names(renameScen)) || any(names(renameScen) == ""))) {
+  stop("renameScen must be a named character vector, e.g. c(oldname = \"newname\"), got: ",
+       paste(renameScen, collapse = ", "))
+}
 
-# variables to be deleted although part of the mapping
-temporarydelete <- NULL # example: c("GDP|MER", "GDP|PPP")
+# Resolve outputdirs and mif file paths to avoid failure in the slurm job
+if (! exists("outputdirs")) outputdirs <- dirname(Sys.glob(file.path("output", "*", "fulldata.gdx")))
+if (length(outputdirs) == 0 || ! all(file.exists(file.path(outputdirs, "fulldata.gdx")))) {
+  stop("No valid outputdirs with fulldata.gdx found: ", paste(outputdirs, collapse = ", "))
+}
 
-### define filenames
+scenNames <- getScenNames(outputdirs)
+mifPathDefault <- file.path(outputdirs, paste0("REMIND_generic_", scenNames, ".mif"))
+mifPathPolCosts <- file.path(outputdirs, paste0("REMIND_generic_", scenNames, "_adjustedPolicyCosts.mif"))
+mifPath <- ifelse(file.exists(mifPathPolCosts), mifPathPolCosts, mifPathDefault)
+existingMif <- file.exists(mifPath)
+if (! any(existingMif)) {
+  stop("None of the expected mif files exist, cannot proceed:\n- ", paste(mifPath, collapse = "\n- "))
+}
+if (! all(existingMif)) {
+  message("\n### Skipping scenarios with missing mif file:\n- ", paste0(mifPath[! existingMif], collapse = "\n- "))
+  outputdirs <- outputdirs[existingMif]
+  scenNames <- scenNames[existingMif]
+  mifPath <- mifPath[existingMif]
+}
+message("\n### Using these mif files:\n- ", paste0(mifPath, collapse = "\n- "))
 
+# Resolve output filenames
 outputFolder <- file.path("output", "export")
 if (! dir.exists(outputFolder)) dir.create(outputFolder, recursive = TRUE)
-tstamp = format(Sys.time(), "%Y-%m-%d_%H.%M.%S")
+timestamp <- format(Sys.time(), "%Y-%m-%d_%H.%M.%S")
 if (! exists("filename_prefix")) filename_prefix <- ""
-if (! exists("outputdirs")) outputdirs <- dirname(Sys.glob(file.path("output", "*", "fulldata.gdx")))
 if (! exists("outputFilename")) {
-  outputFilename <- file.path(outputFolder, paste0(c(strsplit(model, " ")[[1]][[1]], filename_prefix, tstamp), collapse = "_"))
+  outputFilename <- file.path(outputFolder, paste0(c(strsplit(model, " ")[[1]][[1]], filename_prefix, timestamp), collapse = "_"))
 } else {
   outputFilename <- gsub("\\.mif$|\\.xlsx$", "", outputFilename)
 }
-OUTPUT_xlsx <- paste0(outputFilename, ".xlsx")
 if (! exists("logFile")) logFile <- paste0(outputFilename, ".log")
 
-message("### Find various logs in ", logFile)
-withCallingHandlers({ # piping messages to logFile
+# Download the template, as slurm compute nodes may lack internet access.
+# The copy is deleted by run_exportScenarioDatabase.R once the export is finished.
+downloadedTemplate <- NULL
+if (! is.null(iiasatemplate) && grepl("^https:", iiasatemplate)) {
+  downloadedTemplate <- file.path(outputFolder, paste0(basename(outputFilename), "_", basename(iiasatemplate)))
+  message("\n### Downloading template ", iiasatemplate, " to ", downloadedTemplate)
+  utils::download.file(iiasatemplate, downloadedTemplate, mode = "wb")
+  iiasatemplate <- downloadedTemplate
+}
 
-  message("\n### Generating ", OUTPUT_xlsx, ".")
-  ### define filenames
+# Save settings for run_exportScenarioDatabase.R, which deletes the file once the export is finished
+jobName <- paste0("exportScenarioDatabase", if (filename_prefix != "") paste0("-", filename_prefix), "-", timestamp)
+settingsFile <- file.path(outputFolder, paste0(jobName, "_settings.rds"))
+saveRDS(list(
+  outputdirs = outputdirs,
+  scenNames = scenNames,
+  mifPath = mifPath,
+  outputFolder = outputFolder,
+  outputFilename = outputFilename,
+  model = model,
+  mapping = mapping,
+  removeFromScen = removeFromScen,
+  addToScen = addToScen,
+  renameScen = renameScen,
+  checkSummation = checkSummation,
+  timesteps = timesteps,
+  logFile = logFile,
+  iiasatemplate = iiasatemplate,
+  downloadedTemplate = downloadedTemplate,
+  temporaryDelete = NULL # Variables to be deleted although part of the mapping, for example: c("GDP|MER", "GDP|PPP")
+), settingsFile)
 
-  gdxs <- file.path(outputdirs, "fulldata.gdx")
-  scenNames <- getScenNames(outputdirs)
-  mif_path <- file.path(outputdirs, paste0("REMIND_generic_", scenNames, ".mif"))
-  mif_path_polCosts <- file.path(outputdirs, paste0("REMIND_generic_", scenNames, "_adjustedPolicyCosts.mif"))
-  mif_path <- ifelse(file.exists(mif_path_polCosts), mif_path_polCosts, mif_path)
+message("\n### The export will be written to ", outputFilename, ".xlsx",
+        "\n### Its log will be written to ", logFile)
 
-  existingfiles <- file.exists(mif_path)
-  if (! all(existingfiles)) {
-    message("\n### These mif files cannot be found and will be skipped:\n- ",
-            paste0(mif_path[! existingfiles], collapse = "\n- "))
-    mif_path <- mif_path[existingfiles]
-    gdxs <- gdxs[existingfiles]
-    scenNames <- scenNames[existingfiles]
-  }
-  message("\n### These mif files are used:\n- ", paste0(mif_path, collapse = "\n- "))
+# slurmConfig is set if started via output.R; read it if called via Rscript
+if (! exists("slurmConfig")) lucode2::readArgs("slurmConfig")
+if (! exists("slurmConfig")) slurmConfig <- "standby"
+slurmArgs <- if (slurmConfig %in% c("priority", "short", "standby")) paste0("--qos=", slurmConfig) else slurmConfig
 
-  filename_remind2_mif <- paste0(outputFilename, "_remind2.mif")
-
-  message("\n### Load mif files...")
-  mifdata <- bind_rows(lapply(mif_path, read.quitte, factors = FALSE)) # combine all scenarios into one data frame
-  mifdata$scenario <- gsub("^C_|-(rem|mag)-[0-9]{1,2}$", "", mifdata$scenario) # remove C_, -rem-xx, mag-xx from scenario names
-
-  # rename scenarios
-  if (! is.null(renameScen)) {
-    message("Old names: ", paste(sort(unique(mifdata$scenario)), collapse = ", "))
-    for (i in names(renameScen)) {
-      message("Rename scenario: ", i, " -> ", renameScen[[i]])
-      mifdata$scenario[i == mifdata$scenario] <- renameScen[[i]]
-    }
-    message("New names: ", paste(sort(unique(mifdata$scenario)), collapse = ", "))
-  }
-
-  message("# ", length(temporarydelete), " variables are in the list to be temporarily deleted, ",
-          length(unique(mifdata$variable[mifdata$variable %in% temporarydelete])), " were deleted.")
-  write(paste0("  - ", paste(unique(mifdata$variable[mifdata$variable %in% temporarydelete]), collapse = "\n  - "), "\n\n"),
-        file = logFile, append = TRUE)
-  mifdata <- droplevels(filter(mifdata, ! variable %in% temporarydelete))
-
-  # message("\n### Generate joint mif, remind2 format: ", filename_remind2_mif)
-  # write.mif(mifdata, filename_remind2_mif)
-
-  generateIIASASubmission(mifdata, mapping = mapping, model = model,
-                          removeFromScen = removeFromScen, addToScen = addToScen,
-                          outputDirectory = outputFolder, checkSummation = checkSummation,
-                          logFile = logFile, outputFilename = basename(OUTPUT_xlsx),
-                          iiasatemplate = iiasatemplate, generatePlots = TRUE,
-                          timesteps = timesteps)
-
-}, message = function(x) {
-  cat(x$message, file = logFile, append = TRUE)
-}) # end of piping message to logfile
-
-message("\n### See details log file: less ", logFile, "\n")
+# Run run_exportScenarioDatabase.R as a slurm job or on the current node
+exportScript <- "scripts/utils/run_exportScenarioDatabase.R"
+if (isSlurmAvailable() && ! identical(slurmConfig, "direct")) {
+  message("\n### Starting ", jobName)
+  jobOutput <- file.path(outputFolder, paste0(jobName, ".out"))
+  slurmCommand <- paste0(
+    "sbatch ", slurmArgs,
+    " --job-name=", shQuote(jobName),
+    " --comment=exportScenarioDatabase",
+    " --output=", shQuote(jobOutput),
+    " --error=", shQuote(jobOutput),
+    " --mail-type=END,FAIL --time=200",
+    if (! grepl("--mem", slurmArgs)) " --mem=8000",
+    # Prefix RSCRIPT_SLURM_HOOK for piam-apptainer integration (empty if unset)
+    " --wrap=\"set -e; ", trimws(paste(Sys.getenv("RSCRIPT_SLURM_HOOK", unset = ""), "Rscript")), " ", exportScript,
+    " --settingsFile=", shQuote(settingsFile),
+    "\"")
+  message("### ", slurmCommand)
+  status <- system(slurmCommand)
+  if (status != 0) stop("sbatch failed with exit status ", status, ", export was not submitted.")
+  message("### Slurm job submitted, output is in ", jobOutput)
+} else {
+  exportEnv <- new.env()
+  exportEnv$settingsFile <- settingsFile
+  # errors are not caught here, so that output.R can detect them
+  sys.source(exportScript, envir = exportEnv)
+}
