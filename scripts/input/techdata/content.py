@@ -127,7 +127,7 @@ QUERIES = {
         "tedf": "Tech|Electrolysis",
         "input": "Electricity",
         "output": "Hydrogen",
-        "select": {"subtech": ["AEL", "PEM"], "size": ["1 MW", "100 MW"]},
+        "select": {"subtech": ["AEL", "PEM"], "size": ["1 MW", "100 MW"], "country": ["GLO"]},
         "properties": ["inco0", "eta", "omf"],
     },
     "ngcc": {
