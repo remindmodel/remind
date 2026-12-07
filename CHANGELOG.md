@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### changed
 
+- **core** Regionalize coalchp investment cost and decrease some Chinese investment cost
+  [[#2555](https://github.com/remindmodel/remind/pull/2555)]
 - **scripts** Make export script xlsx_IIASA.R execute in slurm instead of on the current node.
     [[#2500](https://github.com/remindmodel/remind/pull/2526)]
 - **scripts** Move results of most comparison scripts to output folder.

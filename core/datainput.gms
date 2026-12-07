@@ -181,6 +181,13 @@ fm_dataglob("learn", te)$(sameAs(te, "biopyronly") OR sameAs(te, "biopyrhe") OR
                           sameAs(te, "biopyrchp")) = %c_BCLearning%;
 
 ***---------------------------------------------------------------------------
+*** General overwrites of investment costs
+***---------------------------------------------------------------------------
+
+*** prepare coalchp for regionalization
+p_inco0(ttot, regi, "coalchp") = 1.3 * p_inco0(ttot, regi, "pc");
+
+***---------------------------------------------------------------------------
 *** SSP-dependent technology assumptions
 ***---------------------------------------------------------------------------
 
@@ -480,14 +487,20 @@ display pm_inco0_t;
 
 *** ============== Convergence of non-learning technologies costs ===================
 
+parameter p_chinaConvergence(all_te) "convergence level of investment costs for China [T$/TW]";
+
 *** for 2015-2020, use differentiated costs when available for a specific non-learning technology
 loop(te $ (teNoLearn(te) and teRegTechCosts(te)),
   pm_inco0_t(ttot,regi,te) $ (ttot.val >= 2015 and ttot.val <= 2020) = p_inco0(ttot,regi,te);
 
 *** from 2025 to c_teNoLearnConvEndYr, apply linear convergence of investment costs so that
-*** all regions converge and stabilise at the technology cost data given in generisdata.prn
+*** all regions converge and stabilise at the technology cost data given in generisdata_tech.prn
   pm_inco0_t(ttot,regi,te) $ (ttot.val > 2020)
       = macro_clamped_interpolate(ttot.val, 2020, c_teNoLearnConvEndYr, p_inco0("2020",regi,te), fm_dataglob("inco0",te));
+*** China likely continues to have lower costs in the future
+  p_chinaConvergence(te) = min(0.5 * (fm_dataglob("inco0",te) + p_inco0("2020","CHA",te)), fm_dataglob("inco0",te));
+  pm_inco0_t(ttot,"CHA",te) $ (ttot.val > 2020)
+      = macro_clamped_interpolate(ttot.val, 2020, c_teNoLearnConvEndYr, p_inco0("2020","CHA",te), p_chinaConvergence(te));
 );
 
 
