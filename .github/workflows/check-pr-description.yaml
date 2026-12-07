@@ -10,13 +10,14 @@ permissions: {}
 
 jobs:
   check-pr-template:
-    if: github.event.pull_request.draft == false && github.actor != 'dependabot[bot]'
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
     steps:
       - name: Check whether only documentation was changed
         id: docs
+        if: github.actor != 'dependabot[bot]'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -37,6 +38,7 @@ jobs:
           fi
 
       - name: Check PR description
+        if: github.actor != 'dependabot[bot]'
         env:
           PR_DESCRIPTION: ${{ github.event.pull_request.body }}
         run: |
@@ -65,7 +67,7 @@ jobs:
           echo "Success: All PR template requirements are fulfilled."
 
       - name: Check PR checklist
-        if: steps.docs.outputs.docs_only == 'false'
+        if: github.actor != 'dependabot[bot]' && steps.docs.outputs.docs_only == 'false'
         env:
           PR_DESCRIPTION: ${{ github.event.pull_request.body }}
         run: |
