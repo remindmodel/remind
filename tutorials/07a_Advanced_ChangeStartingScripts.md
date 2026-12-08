@@ -4,7 +4,7 @@ David Klein (<dklein@pik-potsdam.de>), Lavinia Baumstark (<baumstark@pik-potsdam
 
 ## Introduction
 
-Before GAMS can start solving the model, several steps are necessary. The input data needs to be acquired and put into the right places, the model needs to be compiled in the chosen configuration, and the model needs to be started. These preparatory tasks are done in R in the scripts `start.R`, `start_coupled.R`, `start_bundle_coupled.R` in the main folder using functions from the `scripts/start` folder.
+Before GAMS can start solving the model, several steps are necessary. The input data needs to be acquired and put into the right places, the model needs to be compiled in the chosen configuration, and the model needs to be started. These preparatory tasks are done in R in the script `start.R` in the main folder using functions from the `scripts/start` folder.
 
 ## The starting procedure
 
@@ -29,7 +29,7 @@ start.R -> submit(cfg) -------------------------> prepareAndRun()
 Rscript start.R
   -> choose_slurmConfig()               [scripts/start/choose_slurmConfig.R]
      configureCfg(cfg, scenario, ...)   [scripts/start/configureCfg.R]
-     save cfg to runtitle.RData (in REMIND's mainfolder)
+     save cfg to runtitle.RData in REMIND's mainfolder (including MAgPIE settings if coupled)
      submit(cfg)                        [scripts/start/submit.R]
        - create output folder
        - copy scripts/start/prepareAndRun.R into results folder
@@ -42,7 +42,6 @@ Rscript start.R
                    - cd mainfolder
                    - LOCK model
                    - prepare calibration
-                   - if coupled get MAgPIE data
                    - download and distribute input data
                    - put together single GAMS file
                    - UNLOCK
@@ -55,6 +54,8 @@ Rscript start.R
                    - reporting [output.R]
                    - cd resultsfolder
 ```
+
+For coupled REMIND-MAgPIE runs, panel 2 of the interactive diagram [Structure of the REMIND-MAgPIE coupling](https://remindmodel.github.io/docs/remind-magpie-coupling/v3.7.1) shows the coupling-relevant parts of this chain, and panels 3 to 5 show how MAgPIE is called from REMIND's Nash iterations.
 
 ## Coding etiquette, structuring
 

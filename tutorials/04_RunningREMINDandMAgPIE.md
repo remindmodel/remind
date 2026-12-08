@@ -32,6 +32,8 @@ Rscript start.R config/scenario_config_magpie*.csv
 ```
 The new coupling is mainly performed in `core/presolve.gms`, by calling the R script `scripts/input/magpie.R`, that transfers the data of the latest Nash solution to MAgPIE, runs MAgPIE, and transfers the MAgPIE data to a `magpieData.gdx`. Then REMIND GAMS continues, reads the `magpieData.gdx` and continues the Nash iterations.
 
+An interactive diagram of the call chain and the data flow of the coupling is available here: [Structure of the REMIND-MAgPIE coupling](https://remindmodel.github.io/docs/remind-magpie-coupling/v3.7.1). Code links in the diagram refer to REMIND v3.7.1 and MAgPIE v4.14.2.
+
 If you need to continue runs to yield a better convergence, paste the path to a previous REMIND or MAgPIE report into the column `continueFromHere`  in the `scenario_config_magpie.csv` and start the respective scenario. 
 
 Create convergence plots for individual runs with
@@ -97,6 +99,8 @@ The new coupling is mainly performed in `core/presolve.gms`, by calling an exter
 ### What happens during a single coupled run
 
 You can find a more technical explanation in the sections below, but the start script is essentially creating new runs of each model that use previous runs as input. These runs' names follow a specific pattern of suffixes and prefixes, and "communicate" through ".mif" reporting files.
+
+The steps of one coupling iteration are shown in detail in the interactive diagram [Structure of the REMIND-MAgPIE coupling](https://remindmodel.github.io/docs/remind-magpie-coupling/v3.7.1).
 
 <a href="figures/4-REMIND-MAgPIE-circle.png"><img src="figures/4-REMIND-MAgPIE-circle.png" align="right" style="margin-left:2em; width:400px; " /></a>
 
@@ -186,6 +190,8 @@ Rscript output.R
 # Technical concept
 
 There are two components of the REMIND-MAgPIE coupling: the prominent dynamic part (models solve iteratively and exchange data via coupling script), the more hidden static part (exogenous assumptions derived from the other model, updated manually from time to time via [`mrcommons`](https://github.com/pik-piam/mrcommons/blob/master/R/readMAgPIE.R)).
+
+The dynamic part is shown in the interactive diagram [Structure of the REMIND-MAgPIE coupling](https://remindmodel.github.io/docs/remind-magpie-coupling/v3.7.1): the coupling scripts, the files exchanged between the models, and the steps of one coupling iteration inside REMIND's Nash loop. Hover over code to preview it, click it to open it on GitHub (REMIND v3.7.1, MAgPIE v4.14.2).
 
 ### Dynamic part
 
