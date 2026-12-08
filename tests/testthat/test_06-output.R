@@ -49,7 +49,7 @@ test_that("output.R -> export -> xlsx_IIASA works", {
   exportfiles <- Sys.glob(file.path("..", "..", "output", "export", "*TESTTHAT*"))
   unlink(exportfiles)
   output <- localSystem2("Rscript", c("output.R", "--project=TESTTHAT", "--filename_prefix=TESTTHAT",
-                                      "--comp=export", "--output=xlsx_IIASA", "--outputdirs=output/testOneRegi"))
+                                      "--comp=export", "--output=xlsx_IIASA", "--outputdirs=output/testOneRegi", "--slurmConfig=direct"))
   printIfFailed(output)
   exportfiles <- Sys.glob(file.path("..", "..", "output", "export", "*TESTTHAT*"))
   expect_true(sum(grepl("REMIND_TESTTHAT.*xlsx$", exportfiles)) == 1)

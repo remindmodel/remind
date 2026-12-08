@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### changed
 
+- **scripts** Make export script xlsx_IIASA.R execute in slurm instead of on the current node.
+    [[#2500](https://github.com/remindmodel/remind/pull/2526)]
 - **scripts** Move results of most comparison scripts to output folder.
   [[#2500](https://github.com/remindmodel/remind/pull/2500)]
 - **scripts** compareScenarios2 now shows validation thresholds of the piamValidation config `AMT` in line plots by default
@@ -28,6 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **scripts** Introduce new optional argument to compare scenario scripts ``validationConfig`` to enable plotting validation thresholds from piamValidation directly
   into line plots of cs documents.
   [[#2493](https://github.com/remindmodel/remind/pull/2493)]
+- **10_emissions** introduce new emissions module and move all emissions-related equations and data to it as well as the handling of the MAC curves
+  [[#2512](https://github.com/remindmodel/remind/pull/2512)]
+
 
 ### removed
 
@@ -35,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   [[#2485](https://github.com/remindmodel/remind/pull/2485)]
 - **core** Remove switch cm_techcosts
   [[#2507](https://github.com/remindmodel/remind/pull/2507)]
+- **37_industry** Remove unused switch cm_steel_secondary_max_share_scenario
+  [[#2533](https://github.com/remindmodel/remind/pull/2533)]
 
 ### fixed
 

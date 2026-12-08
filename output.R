@@ -393,7 +393,8 @@ output <- function(args) {
     }
 
     # choose the slurm options. If you use command line arguments, use slurmConfig=priority or standby
-    modulesUsingSlurmConfig <- c("compareScenarios2", "validateScenarios")
+    modulesUsingSlurmConfig <- c("compareScenarios2", "validateScenarios", "xlsx_IIASA")
+    slurmConfig <- "direct" # used if slurm is unavailable or not needed
     if (isSlurmAvailable() && any(modulesUsingSlurmConfig %in% output)) {
       if (is.null(args[["slurmConfig"]])) {
         slurmConfig <- chooseSlurmConfigOutput(output = output)
