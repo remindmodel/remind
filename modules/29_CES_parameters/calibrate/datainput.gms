@@ -234,11 +234,10 @@ pm_cesdata(t,regi,in,"quantity")$p29_fedemandTransp(t,regi,"%cm_GDPpopScen%","%c
 pm_cesdata(t,regi,ppfKap,"quantity") = p29_capitalQuantity(t,regi,ppfKap);
 
 
-*** TODO: move to input data generation
 *** TODO: unify handling of offset_quantity accross all sectors?
 
 *** Assume fehe_otherInd at 0.1% of fega_otherInd for regions with zero
-*** fehe_otherInd in historic periods (2005-2015 and 2020) (IND, LAM, MEA, SSA) 
+*** fehe_otherInd in historic periods (2005-2015 and 2020) (IND, LAM, MEA, SSA, JPN) 
 loop ((t,regi_dyn29(regi))$(
                            (t_29hist(t) or t.val eq 2020)
                            and
@@ -249,6 +248,12 @@ loop ((t,regi_dyn29(regi))$(
 
   pm_cesdata(t,regi,"fehe_otherInd","offset_quantity")
   = -pm_cesdata(t,regi,"fehe_otherInd","quantity");
+);
+
+*** Set feh2 and feelhth in historic periods (2005-2015 and 2020) to 0.1% of fega and feelwlth
+loop (t,regi_dyn29(regi),pf_quantity_shares_37(in,in2))$(t_29hist(t) or t.val eq 2020),
+  pm_cesdata(t,regi,in,"quantity") = 1e-4 * pm_cesdata(t,regi,in2,"quantity");
+  pm_cesdata(t,regi,in,"offset_quantity") = -pm_cesdata(t,regi,in,"quantity");
 );
 
 *** Use offset quantity for regions with no production/energy use in certain
@@ -269,14 +274,6 @@ loop ((t,regi_dyn29(regi)),
   );
 );
 
-*** Use offset quantities for historic industry H2/HTH_el use, since it actually
-*** did not happen.
-loop (pf_quantity_shares_37(in,in2),
-  pm_cesdata(t_29hist(t),regi_dyn29(regi),in,"offset_quantity")$(
-                                  pm_cesdata(t,regi,in,"offset_quantity") eq 0 )
-  = -pm_cesdata(t,regi,in,"quantity");
-);
-
 
 
 *** RK: feh2b offset scaled from 1% in 2025 to 50% in 2050 of fegab quantity
@@ -287,9 +284,6 @@ pm_cesdata(t,regi,"feh2b","offset_quantity")$(t.val gt cm_H2InBuildOnlyAfter) =
 pm_cesdata(t,regi,"feh2b","quantity")$(t.val gt cm_H2InBuildOnlyAfter) = 
   (0.05 + 0.45 * min(1, max(0, (t.val - 2025) / (2050 - 2025))))
     * pm_cesdata(t,regi,"fegab","quantity");
-
-
-*** end TODO
 
 
 *** for the years that H2 buildings is fixed to zero, set offset to the exact value of the calibrated quantity to ignore it after calibration
@@ -304,9 +298,12 @@ loop((t,regi,in)$(    (ppf(in) OR ppf_29(in))
                   AND NOT ppfen_industry_dyn37(in)
                   AND NOT ppfKap_industry_dyn37(in)
                   AND NOT SAMEAS(in,"feh2b")        ),
-  pm_cesdata(t,regi,in,"offset_quantity")  = pm_cesdata(t,regi,in,"quantity")  - 1e-5;
+  pm_cesdata(t,regi,in,"offset_quantity")  = pm_cesdata(t,regi,in,"quantity") - 1e-5;
   pm_cesdata(t,regi,in,"quantity") = 1e-5;
 );
+
+*** end TODO
+
 
 *** Capital price assumption
 p29_capitalPrice(t,regi) = 0.12;
