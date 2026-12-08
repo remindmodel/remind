@@ -55,6 +55,8 @@ Rscript start.R
                    - cd resultsfolder
 ```
 
+For coupled REMIND-MAgPIE runs, panel 2 of the interactive diagram [Structure of the REMIND-MAgPIE coupling](https://remindmodel.github.io/docs/remind-magpie-coupling/v3.7.1) shows the coupling-relevant parts of this chain, and panels 3 to 5 show how MAgPIE is called from REMIND's Nash iterations.
+
 ## Coding etiquette, structuring
 
 Our goal is to move closer to R standard practice, so our vision for the starting scripts is:
