@@ -1,7 +1,7 @@
 [project]
 name = "techdata"
 version = "0.1"
-requires-python = ">=3.11"
+requires-python = "==3.12.*"
 dependencies = [
     # the posted version is edited in config/default.cfg (cfg$postedVersion), not here
     "posted @ git+https://github.com/PhilippVerpoort/posted.git@321ed7d497d98f422947589d535ca1e4a6155e67",
