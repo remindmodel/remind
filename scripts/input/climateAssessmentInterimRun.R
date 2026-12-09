@@ -113,14 +113,17 @@ runTimes <- c(runTimes, "write_gdx start" = Sys.time())
 
 climateAssessmentData <- read.quitte(cfg$climateAssessmentFile)
 
-# Map climate assessment variables to REMIND/GAMS
+# Map climate assessment variables to REMIND/GAMS, always passed on
 varmap <- c(
   'Surface Air Temperature Change'            = 'pm_globalMeanTemperature',
   'Effective Radiative Forcing|Anthropogenic' = 'p15_forc_magicc'
 )
-# Optional variables, only passed on to GAMS if MAGICC reported them (see climate_assessment_output_variables_file_iteration)
-optionalVarmap <- c('Sea Level Rise' = 'pm_globalMeanSLR')
-varmap <- c(varmap, optionalVarmap[names(optionalVarmap) %in% climateAssessmentData$variable])
+# Passed on only if MAGICC reported them (see climate_assessment_output_variables_file_iteration)
+optionalVarmap <- c(
+  'Sea Level Rise' = 'pm_globalMeanSLR'
+)
+isReported <- names(optionalVarmap) %in% climateAssessmentData$variable
+varmap <- c(varmap, optionalVarmap[isReported])
 
 # Postprocess by renaming IAMC-style `period` (year) column to REMIND compatible `tall` set & using this as sole index 
 # `dimCol`, No need to further rename variables since during iterative call to climate assessment the variables names 

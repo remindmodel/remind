@@ -150,8 +150,6 @@ runTimes <- c(runTimes, "emulation end" = Sys.time())
 
 runTimes <- c(runTimes, "postprocessing start" = Sys.time())
 # Actual runs done, read the output, already filtering what we need
-# temperatureVarName <- "AR6 climate diagnostics|Surface Temperature (GSAT)|MAGICCv7.5.3|50.0th Percentile"
-temperatureVarName <- "Surface Air Temperature Change"
 # Compute the impulse response function (IRF) of variable varName per GtCO2 emitted in year tall1, for each year tall
 impulseResponse <- function(climateAssessmentData, varName) {
   mifAllPulsesClimate <- climateAssessmentData %>%
@@ -239,11 +237,17 @@ impulseResponse <- function(climateAssessmentData, varName) {
 }
 
 climateAssessmentData <- read.quitte(cfg$climateAssessmentFile)
-# Map climate assessment variables to the REMIND/GAMS impulse response symbols. Temperature is always computed, optional
-# variables only if MAGICC reported them (see climate_assessment_output_variables_file_iteration)
-varmap <- setNames("pm_temperatureImpulseResponse", temperatureVarName)
-optionalVarmap <- c("Sea Level Rise" = "pm_slrImpulseResponse")
-varmap <- c(varmap, optionalVarmap[names(optionalVarmap) %in% climateAssessmentData$variable])
+# climate_assessment_output_variables_file_iteration only controls what MAGICC reports. Which variables become impulse
+# responses is fixed here: each one needs a GAMS counterpart used in the SCC. Always computed:
+varmap <- c(
+  "Surface Air Temperature Change" = "pm_temperatureImpulseResponse"
+)
+# Computed only if MAGICC reported them
+optionalVarmap <- c(
+  "Sea Level Rise" = "pm_slrImpulseResponse"
+)
+isReported <- names(optionalVarmap) %in% climateAssessmentData$variable
+varmap <- c(varmap, optionalVarmap[isReported])
 oupt <- map(names(varmap), function(varName) {
   impulseResponse(climateAssessmentData, varName) %>% mutate(variable = varName)
 }) %>%
