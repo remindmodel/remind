@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### changed
 
+- **scripts** Make export script xlsx_IIASA.R execute in slurm instead of on the current node.
+    [[#2500](https://github.com/remindmodel/remind/pull/2526)]
 - **scripts** Move results of most comparison scripts to output folder.
   [[#2500](https://github.com/remindmodel/remind/pull/2500)]
 - **scripts** compareScenarios2 now shows validation thresholds of the piamValidation config `AMT` in line plots by default
