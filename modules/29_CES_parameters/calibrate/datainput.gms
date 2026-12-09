@@ -244,11 +244,16 @@ loop ((t,regi_dyn29(regi))$(
   pm_cesdata(t,regi,"fehe_otherInd","offset_quantity") = -pm_cesdata(t,regi,"fehe_otherInd","quantity");
 );
 
-*** Set feh2 and feelhth in historic periods (2005-2015 and 2020) to 0.1% of fega and feelwlth
-loop ((t,regi_dyn29(regi),pf_quantity_shares_37(in,in2))$(
-  t_29hist(t) or t.val eq 2020),
-  pm_cesdata(t,regi,in,"quantity") = 1e-3 * pm_cesdata(t,regi,in2,"quantity");
-  pm_cesdata(t,regi,in,"offset_quantity") = -pm_cesdata(t,regi,in,"quantity");
+*** Set feh2 to 0.1% of fega and feelhth to 0.1% of solid/liquid/gas/heat/h2 in historic periods (2005-2015 and 2020)
+*** these values are assumed to be always zero in the input data, as IEA does not report them
+
+loop ((t,regi)$((t_29hist(t) or t.val eq 2020) and regi_dyn29(regi)),
+   loop(in$(sum(in2, pf_quantity_shares_37(in,in2))),
+      pm_cesdata(t,regi,in,"quantity") = 1e-3 * sum(in2$pf_quantity_shares_37(in,in2),
+                                                    pm_cesdata(t,regi,in2,"quantity"));
+      pm_cesdata(t,regi,in,"offset_quantity") = -pm_cesdata(t,regi,in,"quantity");
+   
+   );
 );
 
 *** Use offset quantity for regions with no production/energy use in certain
