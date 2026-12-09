@@ -5,7 +5,7 @@ requires-python = "==3.12.*"
 [[package]]
 name = "cet-units"
 version = "0.3.0"
-source = { git = "https://github.com/PhilippVerpoort/cet-units.git?rev=v0.3.0#6ed93beb93001faccde30c14bd9b84ca1d594239" }
+source = { git = "https://github.com/pik-piam/cet-units.git?rev=v0.3.0#6ed93beb93001faccde30c14bd9b84ca1d594239" }
 dependencies = [
     { name = "pint" },
 ]
@@ -101,7 +101,7 @@ wheels = [
 [[package]]
 name = "posted"
 version = "0.6.0"
-source = { git = "https://github.com/PhilippVerpoort/posted.git?rev=v0.6.0-14-g3729c87#3729c878be81f7e52008efa24d3727cc24315750" }
+source = { git = "https://github.com/pik-piam/posted.git?rev=v0.6.0-15-gb03c9b0#b03c9b074c91b390683933a913a428744f800fbf" }
 dependencies = [
     { name = "cet-units" },
     { name = "numpy" },
@@ -159,8 +159,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cet-units", git = "https://github.com/PhilippVerpoort/cet-units.git?rev=v0.3.0" },
-    { name = "posted", git = "https://github.com/PhilippVerpoort/posted.git?rev=v0.6.0-14-g3729c87" },
+    { name = "cet-units", git = "https://github.com/pik-piam/cet-units.git?rev=v0.3.0" },
+    { name = "posted", git = "https://github.com/pik-piam/posted.git?rev=v0.6.0-15-gb03c9b0" },
 ]
 
 [[package]]

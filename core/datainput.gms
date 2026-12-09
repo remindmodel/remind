@@ -142,7 +142,7 @@ fm_dataglob("floorcost",te)    = sm_D2015_2_D2017 * fm_dataglob("floorcost",te);
 fm_dataglob("omv",te)          = sm_D2015_2_D2017 * fm_dataglob("omv",te);
 
 ***---------------------------------------------------------------------------
-*** POSTED data (https://github.com/PhilippVerpoort/posted), written by
+*** POSTED data (https://github.com/pik-piam/posted), written by
 *** scripts/input/techdata/create_input.py. Every (char,te) in it replaces its generisdata_tech.prn
 *** value, in the units of that file (costs in USD[2017]). To add one, extend
 *** QUERIES in scripts/input/techdata/content.py and regenerate the csv.

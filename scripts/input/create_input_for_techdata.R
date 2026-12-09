@@ -5,7 +5,7 @@
 # |  REMIND License Exception, version 1.0 (see LICENSE file).
 # |  Contact: remind@pik-potsdam.de
 
-# Techno-economic data from POSTED (https://github.com/PhilippVerpoort/posted)
+# Techno-economic data from POSTED (https://github.com/pik-piam/posted)
 #
 # scripts/input/techdata/content.py fetches the values configured in its QUERIES from POSTED
 # scripts/input/techdata/create_input.py writes them into
@@ -39,7 +39,7 @@ syncPostedVersion <- function(remindPath = ".") {
   pyproject <- file.path(remindPath, "scripts", "input", "techdata", "pyproject.toml")
   want <- configPostedVersion(remindPath)
   lines <- readLines(pyproject)
-  isposted <- grepl("posted @ git\\+https://github\\.com/PhilippVerpoort/posted\\.git@", lines)
+  isposted <- grepl("posted @ git\\+https://github\\.com/pik-piam/posted\\.git@", lines)
   if (sum(isposted) != 1L) {
     stop("exactly one posted dependency expected in ", pyproject, ", found ", sum(isposted), ".")
   }

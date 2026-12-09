@@ -6,7 +6,7 @@
 # |  Contact: remind@pik-potsdam.de
 """Techno-economic values for REMIND, fetched from POSTED.
 
-POSTED (https://github.com/PhilippVerpoort/posted), the Potsdam open-source
+POSTED (https://github.com/pik-piam/posted), the Potsdam open-source
 techno-economic database, provides values for energy and climate-mitigation
 technologies. This module aggregates the TEDFs listed in QUERIES into the REMIND
 variables in PROPERTIES.

@@ -108,7 +108,7 @@ If both versions of the data are still used in your madrat package, use subtypes
 
 ## Technoeconomic data from POSTED
 
-REMIND uses the technoeconomic database [POSTED](https://github.com/PhilippVerpoort/posted) to create some input files.
+REMIND uses the technoeconomic database [POSTED](https://github.com/pik-piam/posted) to create some input files.
 For a given technology, the database comprises data from various sources which are aggregated into a single value.
 To change which sources, technologies, years etc. are taken from POSTED, change `scripts/input/techdata/content.py`.
 This script automatically runs before every REMIND run unless up-to-date data is already present.
