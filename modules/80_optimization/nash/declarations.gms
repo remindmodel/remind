@@ -46,6 +46,13 @@ p80_surplusMax2100(all_enty)                 "Worst residual market surplus unti
 p80_surplusMaxRel(all_enty,iteration,tall)   "Diagnostics for Nash: Worst residual market surplus until given year, in per cent."
 p80_surplusMaxTolerance(all_enty)            "maximum tolerable residual value of absolute market surplus in 2100."
 
+*** Parameters to track model results over iterations to help diagnose convergence problems
+*** Trade
+p80_Mport_iter(ttot,all_regi,all_enty,iteration)          "Imports over iterations"
+p80_Xport_iter(ttot,all_regi,all_enty,iteration)          "Exports over iterations"
+p80_prodPe_iter(ttot,all_regi,all_enty,iteration)         "PE production over iterations"
+p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration)     "Fuel extraction over iterations"
+
 p80_taxrev0(tall,all_regi)                   "vm_taxrev from last iteration"
 p80_taxrev_agg(tall,iteration)               "vm_taxrev globally from last iteration"
 
@@ -102,6 +109,7 @@ $ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"
 p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) "deviation of current iteration quantity target from target per iteration - relative for total targets, absolute (= share points) for share targets"
 $endif.cm_implicitQttyTarget
 p80_globalBudget_absDev_iter(iteration)           "absolute deviation of global cumulated CO2 emissions budget from target budget"
+p80_regionalBudget_absDev_iter(iteration,all_regi) "absolute deviation of regional cumulated CO2 emissions target budgets"
 p80_sccConvergenceMaxDeviation_iter(iteration)    "max deviation of SCC from last iteration per iteration [percent]"
 p80_gmt_conv_iter(iteration)                      "global mean temperature convergence per iteration"
 ;

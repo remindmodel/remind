@@ -14,7 +14,7 @@ solveinfo80	"Nash solution stats"
 
 convMessage80   "contains all convergence criteria"
 /
-  infes, surplus, nonopt, taxconv, anticip, globalbudget, peakbudgyr, peakbudget, regiTarget,
+  infes, surplus, nonopt, taxconv, anticip, globalbudget, peakbudgyr, peakbudget, regiTarget, regiBudget, NDC,
   implicitEnergyTarget, cm_implicitPriceTarget, cm_implicitPePriceTarget, damage, DevPriceAnticip, IterationNumber
 /
 

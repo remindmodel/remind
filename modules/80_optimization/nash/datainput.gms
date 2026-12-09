@@ -49,13 +49,13 @@ p80_shortTermFac(tradePe) = 0.3;
 p80_shortTermFac("pebiolc") = 0.8; !! AJS: bio market seems to like this
 p80_shortTermFac("peur") = 0.2; !! uranium market is more sensitive, so choose lower etaST
 p80_shortTermFac("good") = 0.25;
-p80_shortTermFac("perm") = 0.3;
+p80_shortTermFac("perm") = 0.8;
 $ifi %banking% == "banking"  p80_shortTermFac("perm") = 0.2;    !! in banking mode, the permit market reacts more sensitively.
 $ifi %emicapregi% == "budget"  p80_shortTermFac("perm") = 0.25; !! in budget mode, the permit market reacts more sensitively.
 
 *** long term price ajustment elasticity
 p80_longTermFac(trade) = 0;
-p80_longTermFac("perm") = 0.03;
+p80_longTermFac("perm") = 0.04;
 
 
 *** --------------- Initialise convergence process parameters ---------------

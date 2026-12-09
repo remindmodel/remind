@@ -16,7 +16,7 @@
 #' @author Oliver Richters
 #' @return list with scenario config content
 readCheckScenarioConfig <- function(filename, remindPath = ".", testmode = FALSE, fillWithDefault = FALSE) {
-  coupling <- if (grepl("scenario_config_coupled", filename)) "MAgPIE" else FALSE
+  coupling <- if (grepl("scenario_config_magpie", filename)) "MAgPIE" else FALSE
   if (testmode) {
     cfg <- suppressWarnings(gms::readDefaultConfig(remindPath))
   } else {
@@ -147,9 +147,9 @@ readCheckScenarioConfig <- function(filename, remindPath = ".", testmode = FALSE
   # check column names
   knownColumnNames <- c(names(path_gdx_list), "start", "model", "copyConfigFrom")
   if (coupling %in% "MAgPIE") {
-    knownColumnNames <- c(knownColumnNames, "cm_nash_autoconverge_lastrun", "oldrun", "path_report", "magpie_scen",
-                          "no_ghgprices_land_until", "qos", "sbatch", "path_mif_ghgprice_land", "max_iterations",
-                          "magpie_empty", "var_luc")
+    knownColumnNames <- c(knownColumnNames, "magpie_scen",
+                          "no_ghgprices_land_until", "sbatch", "path_mif_ghgprice_land", "max_iterations",
+                          "magpie_empty", "continueFromHere", "magpieIter")
     # identify MAgPIE switches by "cfg_mag" and "scenario_config"
     knownColumnNames <- c(knownColumnNames, grep("cfg_mag|scenario_config", names(scenConf), value = TRUE))
   } else { # not a coupling config
@@ -159,6 +159,8 @@ readCheckScenarioConfig <- function(filename, remindPath = ".", testmode = FALSE
   if (length(unknownColumnNames) > 0) {
     message("")
     forbiddenColumnNames <- list(   # specify forbidden column name and what should be done with it
+       "c_macscen" = "Rename to cm_macscen, see https://github.com/remindmodel/remind/pull/2512",
+       "c_nonco2_macc_version" = "Rename to cm_nonco2_macc_version, see https://github.com/remindmodel/remind/pull/2512",
        "c_budgetCO2" = "Rename to cm_budgetCO2from2020, adapt emission budgets, see https://github.com/remindmodel/remind/pull/640",
        "c_budgetCO2from2020" = "Rename to cm_budgetCO2from2020, see https://github.com/remindmodel/remind/pull/1874",
        "c_budgetCO2from2020FFI" = "Deleted, use cm_budgetCO2from2020 instead, and adapt emission budgets, see https://github.com/remindmodel/remind/pull/1874",
@@ -202,7 +204,19 @@ readCheckScenarioConfig <- function(filename, remindPath = ".", testmode = FALSE
        "cm_POPscen" = "Use cm_GDPpopScen instead, see https://github.com/remindmodel/remind/pull/1973",
        "cm_DiscRateScen" = "Deleted, not used anymore, see https://github.com/remindmodel/remind/pull/2001",
        "cm_transpGDPscale" = "Deleted, not used anymore, see https://github.com/remindmodel/remind/pull/2092",
-     NULL)
+       "var_luc" = "Deleted, not used anymore. Land-use CO2 emissions are always RAW now. See https://github.com/remindmodel/remind/pull/2255",
+       "cm_ccapturescen" = "Rename to c_co2captureEnergy + adjusted scope, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_IndCCSscen" = "Rename to cm_co2captureInd, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_CCS_cement" = "Rename to cm_co2captureCement, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_CCS_chemicals" = "Rename to cm_co2captureChemicals, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_CCS_steel" = "Rename to cm_co2captureSteel, see https://github.com/remindmodel/remind/pull/2424",
+       "c_regi_capturescen" = "Rename to c_regi_co2captureEnergy, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_CCS_markup" = "Rename to cm_co2captureEnergyMarkup, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_Industry_CCS_markup" = "Rename to cm_co2captureIndMarkup, see https://github.com/remindmodel/remind/pull/2424",
+       "cm_techcosts" = "Deleted, not used anymore, see https://github.com/remindmodel/remind/pull/2507",
+       "cm_steel_secondary_max_share_scenario" = "Deleted, not used anymore, provided only by input data, see https://github.com/remindmodel/remind/pull/2533"
+     )
+
     for (i in intersect(names(forbiddenColumnNames), unknownColumnNames)) {
       msg <- paste0("Column name ", i, " in remind settings is outdated. ", forbiddenColumnNames[i])
       if (testmode) warning(msg) else message(msg)

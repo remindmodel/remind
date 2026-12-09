@@ -6,7 +6,6 @@
 # |  Contact: remind@pik-potsdam.de
 # !/bin/bash
 library(dplyr)
-require(gdxrrw) # Needs an environmental variable to be set, see below
 library(lucode2)
 library(magrittr)
 library(piamInterfaces)
@@ -48,7 +47,7 @@ magiccEnv <- c(
 magiccInit <- condaInit(how = "pik-cluster", log = cfg$logFile, verbose = 1)
 
 runHarmoniseAndInfillCmd <- paste(
-  "python", file.path(cfg$scriptsDir, "run_harm_inf.py"), cfg$remindEmissionsFile, cfg$climateDir,
+  "ca-harmonize-infill", cfg$remindEmissionsFile, cfg$climateDir,
   "--infilling-database", cfg$infillingDatabase
 )
 
@@ -71,7 +70,7 @@ gdxFile <- normalizePath(file.path(outputDir, "fulldata_postsolve.gdx"), mustWor
 cat(date(), "climateAssessmentInterimRun.R: Using", gdxFile, "\n", file = cfg$logFile, append = TRUE)
 runTimes <- c(runTimes, "preprocessing start" = Sys.time())
 
-climateAssessmentInputData <- reportEmiForClimateAssessment(gdxFile) %>%
+climateAssessmentInputData <- reportEmiForClimateAssessment(gdxFile, extraData = cfg$reportsDir) %>%
   as.quitte() %>%
   emissionDataForClimateAssessment(cfg$scenario, mapping = "climateassessment", logFile = cfg$logFile) %>%
   write_csv(cfg$remindEmissionsFile, quote = "none")
@@ -106,27 +105,20 @@ cat(
   file = cfg$logFile, append = TRUE
 )
 
-runTimes <- c(runTimes, "postprocessing start" = Sys.time())
-
-gdxExportCfg <- file.path(system.file(package = "remindClimateAssessment"), "default.yaml")
-# The variable/file association determines which variables are extracted from the MAGICC7 output file
-# and dumped into which GDX file(s)
-associateVariablesAndFiles <- exportConfFromYaml(gdxExportCfg)
-thesePlease <- unique(associateVariablesAndFiles$magicc7Variable)
-climateAssessmentData <- read.quitte(cfg$climateAssessmentFile) %>%
-  filter(variable %in% thesePlease) %>%
-  pivot_wider(names_from = "period", values_from = "value") %>%
-  mutate(variable = vapply(.data$variable, renameVariableMagicc7ToRemind, USE.NAMES = FALSE, FUN.VALUE = character(1)))
-runTimes <- c(runTimes, "postprocessing end" = Sys.time())
-
-# Loop through each file name given in associateVariablesAndFiles and write the associated variables to GDX files
-# Note: This arrangement is capable of writing multiple variables to the same GDX file
 runTimes <- c(runTimes, "write_gdx start" = Sys.time())
 
-for (currentFn in unique(unlist(associateVariablesAndFiles$fileName))) {
-  cat(date(), "climateAssessmentInterimRun.R: Wrote", currentFn, "\n", file = cfg$logFile, append = TRUE)
-  dumpToGdx(climateAssessmentData, currentFn, associateVariablesAndFiles)
-}
+# Map climate assessment variables to REMIND/GAMS
+varmap <- c(
+  'Surface Air Temperature Change'            = 'pm_globalMeanTemperature',
+  'Effective Radiative Forcing|Anthropogenic' = 'p15_forc_magicc'
+)
+
+# Postprocess by renaming IAMC-style `period` (year) column to REMIND compatible `tall` set & using this as sole index 
+# `dimCol`, No need to further rename variables since during iterative call to climate assessment the variables names 
+# are not expanded as in `MAGICC7_AR6.Report`/the standard call to `run_climate` in `climate-assessment`
+read.quitte(cfg$climateAssessmentFile) %>% 
+  rename(tall = period) %>% 
+  write.gdx(file.path(outputDir, "p15_climate.gdx"), varmap = varmap, dimCols = c("tall"))
 
 runTimes <- c(runTimes, "write_gdx end" = Sys.time())
 

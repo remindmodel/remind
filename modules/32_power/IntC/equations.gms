@@ -18,10 +18,10 @@ q32_balSe(t,regi,enty2)$(sameas(enty2,"seel"))..
         pm_prodCouple(regi,enty,enty3,te,enty2) * vm_prodSe(t,regi,enty,enty3,te) )
   + sum(pc2te(enty4,entyFe(enty5),te,enty2), 
         pm_prodCouple(regi,enty4,enty5,te,enty2) * vm_prodFe(t,regi,enty4,enty5,te) )
-  + sum(pc2te(enty,enty3,te,enty2),
+  + sum(pc2te(enty,enty3,te,enty2), 
         sum(teCCS2rlf(te,rlf),
             pm_prodCouple(regi,enty,enty3,te,enty2) * vm_co2CCS(t,regi,enty,enty3,te,rlf) ) )
-    + vm_Mport(t,regi,enty2)
+  + vm_Mport(t,regi,enty2)
   =e=
     sum(se2fe(enty2,enty3,te), vm_demSe(t,regi,enty2,enty3,te) )
   + sum(se2se(enty2,enty3,te), vm_demSe(t,regi,enty2,enty3,te) )
@@ -98,13 +98,13 @@ q32_h2turbVREcapfromTestorUp(t,regi)..
 ;
 
 *** build additional electrolysis capacities with stored VRE electricity, phase-in from 2030 to 2040
-q32_elh2VREcapfromTestor(t,regi)..
+q32_elh2capfromTestor(t,regi)..
   vm_cap(t,regi,"elh2","1")
   =g=
   sum(teStor,
-    p32_storageCap(teStor,"elh2VREcapratio") * vm_cap(t,regi,teStor,"1")
+    p32_storageCap(teStor,"elh2capratio") * vm_cap(t,regi,teStor,"1")
   )
-  * p32_phaseInElh2VREcap(t)
+  * p32_phaseInElh2cap(t)
 ;
 
 

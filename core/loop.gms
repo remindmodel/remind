@@ -20,11 +20,9 @@ option solprint  = off;
 o_modelstat      = 100;
 
 $ifthen.calibrate "%CES_parameters%" == "calibrate"   !! CES_parameters
-$ifthen.subsectors "%industry%" == "subsectors"       !! industry
 *** Calibrating industry/subsectors lead to random infeasibilities on the order of 1e-15.
 *** Relaxing this attribute a little solves this problem.
 hybrid.tolinfeas = 1e-14;
-$endif.subsectors
 $endif.calibrate
 
 ***-------------------------------------------------------------------
@@ -75,6 +73,9 @@ $batinclude "./modules/include.gms" presolve
     ;
   );
 
+*** For each Nash iteration track runtime of solution (all regions and soliter)
+macro_runtimeLog("solve")
+
 o_modelstat = 100;
 loop(sol_itr $ (sol_itr.val <= cm_solver_try_max),
   if(o_modelstat ne 2,
@@ -82,11 +83,14 @@ $batinclude "./modules/include.gms" solve
   )
 );  !! end of sol_itr loop, when o_modelstat is not equal to 2
 
+*** Track runtime
+macro_runtimeLog("GAMS")
+
 ***-------------------------------------------------------------------
 ***         Track of changes between iterations
 ***-------------------------------------------------------------------
 o_negitr_cumulative_peprod(iteration,entyPe) =
-    ((1 / s_ZJ_2_TWa) $ (not sameas(entyPe,"peur")) + 0.4102 $ (sameas(entyPe,"peur"))) !! conversion from TWa (or Mt uranium) to ZJ
+    ((1 / sm_ZJ_2_TWa) $ (not sameas(entyPe,"peur")) + 0.4102 $ (sameas(entyPe,"peur"))) !! conversion from TWa (or Mt uranium) to ZJ
   * sum(regi,
       sum(ttot $ (ttot.val < 2100 and ttot.val > 2005), vm_prodPe.l(ttot,regi,entyPe) * pm_ts(ttot) )
     + sum(ttot $ (ttot.val = 2005), vm_prodPe.l(ttot,regi,entyPe) * pm_ts(ttot) * 0.5 )
@@ -115,9 +119,9 @@ o_negitr_cumulative_CO2_emieng_seq(iteration) = sm_c_2_co2 !! conversion from ca
   );
 
 o_negitr_disc_cons_dr5_reg(iteration,regi) =
-    sum(ttot $ ( (ttot.val < 2100) and (ttot.val > 2005)), vm_cons.l(ttot,regi) * (0.95 ** (pm_ttot_val(ttot) - s_t_start)) * pm_ts(ttot) )
-  + sum(ttot $ (ttot.val = 2005), vm_cons.l(ttot,regi) * (0.95 ** (pm_ttot_val(ttot) - s_t_start)) * pm_ts(ttot) * 0.5 )
-  + sum(ttot $ (ttot.val = 2100), vm_cons.l(ttot,regi) * (0.95 ** (pm_ttot_val(ttot) - s_t_start)) * ( pm_ttot_val(ttot) - pm_ttot_val(ttot-1) ) * 0.5 );
+    sum(ttot $ ( (ttot.val < 2100) and (ttot.val > 2005)), vm_cons.l(ttot,regi) * (0.95 ** (pm_ttot_val(ttot) - sm_t_start)) * pm_ts(ttot) )
+  + sum(ttot $ (ttot.val = 2005), vm_cons.l(ttot,regi) * (0.95 ** (pm_ttot_val(ttot) - sm_t_start)) * pm_ts(ttot) * 0.5 )
+  + sum(ttot $ (ttot.val = 2100), vm_cons.l(ttot,regi) * (0.95 ** (pm_ttot_val(ttot) - sm_t_start)) * ( pm_ttot_val(ttot) - pm_ttot_val(ttot-1) ) * 0.5 );
 
 o_negitr_disc_cons_drInt_reg(iteration,regi) =
     sum(ttot $ ( (ttot.val < 2100) and (ttot.val > 2005)), vm_cons.l(ttot,regi) * qm_budget.m(ttot,regi)/ (qm_budget.m("2005",regi) + sm_eps) * pm_ts(ttot) )

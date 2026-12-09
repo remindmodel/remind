@@ -45,11 +45,11 @@ loop(ttot $ (ttot.val >= 2005),
   );
 );
 
-*** AJS: starting policy runs from permit prices that are all zero does not work; start from 30$ price path instead
+*** Starting policy runs from permit prices that are all zero does not work; start from 49$/tCo2eq instead
 if(cm_emiscen ne 1 and cm_emiscen ne 9 and smax(t, pm_pvp(t,"perm")) = 0,
   pm_pvp("2005","perm") = 0;
   loop(ttot $ (ttot.val > 2005),
-    pm_pvp(ttot,"perm") = 0.11 * 1.05**(ttot.val - 2020) * pm_pvp(ttot,"good"); !! this is a 30$/tCo2eq in 2020 trajectory
+    pm_pvp(ttot,"perm") = 49 * sm_DptCO2_2_TDpGtC * 1.05**(ttot.val - 2020) * pm_pvp(ttot,"good"); !! convert $/tCo2eq to T$/GtC
   );
 );
 *** if there is no permit trade, set the price to zero

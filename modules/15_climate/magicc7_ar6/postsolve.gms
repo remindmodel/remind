@@ -15,13 +15,23 @@
 ***---------------------------------------------------------------------------
 *' @code
 
-* Run only on first iteration to avoid incomplete GDXs
+*run only after 1st iteration due to incomplete reporting otherwise
+
+if(iteration.val gt 1,
+
 Execute_unload 'fulldata_postsolve';
 * Run the climate assessment script. Takes around 2-3m for a single parameter set, including harmonization and infilling
-Execute "Rscript climateAssessmentInterimRun.R";
+
+*** Track runtime
+macro_runtimeLog("climateAssessmentInterimRun")
+execute.checkErrorLevel "Rscript climateAssessmentInterimRun.R";
+
+*** Track runtime
+macro_runtimeLog("GAMS")
+
 * Read in results
-Execute_Loadpoint 'p15_forc_magicc'  p15_forc_magicc;
-Execute_Loadpoint 'p15_magicc_temp' pm_globalMeanTemperature = pm_globalMeanTemperature;
+Execute_Loadpoint 'p15_climate' p15_forc_magicc;
+Execute_Loadpoint 'p15_climate' pm_globalMeanTemperature = pm_globalMeanTemperature;
 
 *** climate_assessment only reports until 2100:
 pm_globalMeanTemperature(tall)$(tall.val gt 2100) = pm_globalMeanTemperature("2100");
@@ -63,11 +73,13 @@ $ifthen.cm_magicc_tirf "%cm_magicc_temperatureImpulseResponse%" == "on"
 * thus only compute TIRF after each of the first 10 iterations, then only every fifth iteration. 
 * runtime is ca 30s, so switching on TIRF adds ca 10min to runtime
 if( ((iteration.val le 10) or ( mod(iteration.val,5 ) eq 0)) ,
-    execute "Rscript climateAssessmentImpulseResponse.R";
+    execute.checkErrorLevel "Rscript climateAssessmentImpulseResponse.R";
     execute_loadpoint 'pm_magicc_temperatureImpulseResponse'  pm_temperatureImpulseResponseCO2 = pm_temperatureImpulseResponse;
 );
 *NOTE the MAGICC results (*.OUT files) are from  the last pulse experiment now, so take care if reading them in after this point.
 $endif.cm_magicc_tirf
+
+)
 
 ***---------------------------------------------------------------------------
 *' __Iterative adjustment of budgets or carbon taxes to meet forcing target__

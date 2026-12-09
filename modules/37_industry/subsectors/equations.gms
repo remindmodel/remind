@@ -300,7 +300,7 @@ q37_incineratedPlastics(t,regi,sefe(entySe,entyFe),emiMkt)$(
   v37_incineratedPlastics(t,regi,entySe,entyFe,emiMkt)
   =e=
     v37_plasticWaste(t,regi,entySe,entyFe,emiMkt)
-  * pm_incinerationRate(t,regi)
+  * p37_incinerationRate(t,regi)
   ;
 
 *' emissions from plastics incineration as a share of total plastic waste,
@@ -343,7 +343,7 @@ q37_emiNonFosNonIncineratedPlastics(t,regi,emi,emiMkt)..
     - v37_plasticsCarbon(t,regi,entySe,entyFe,emiMkt2)
 *' add non-fossil incinerated plastics carbon
     + v37_plasticWaste(t,regi,entySe,entyFe,emiMkt2)
-      * pm_incinerationRate(t,regi)
+      * p37_incinerationRate(t,regi)
   )$( sameas(emi,"co2") AND sameas(emiMkt,"ES") )
 ;
 
@@ -380,7 +380,7 @@ q37_emiChemicalsProcess(t,regi,emi,emiMkt)..
   sum((entyFE2sector2emiMkt_NonEn(entyFe,sector,emiMkt),
          se2fe(entySe,entyFe,te)),
   vm_demFeNonEnergySector(t,regi,entySe,entyFe,sector,emiMkt)
-  * pm_emifacNonEnergy(t,regi,entySe,entyFe,sector,emi)
+  * p37_emifacNonEnergy(t,regi,entySe,entyFe,sector,emi)
   )
 ;
 
@@ -464,13 +464,31 @@ q37_mat2ue(t,regi,mat,in)$( ppfUePrc(in) ) ..
 ;
 
 ***------------------------------------------------------
-*' Definition of capacity constraints
+*' Definition of capacity constraints (historical and current)
 ***------------------------------------------------------
-q37_limitCapMat(t,regi,tePrc) ..
+*' historical capacity constraint allows for free adjustment of
+*' the capacity factor, as historical input data sometimes
+*' displays low capacity factors (below 0.8).
+q37_limitCapMatHist(t,regi,tePrc)$(t.val le 2020) ..
     sum(tePrc2opmoPrc(tePrc,opmoPrc),
       vm_outflowPrc(t,regi,tePrc,opmoPrc)
     )
     =l=
+    sum(teMat2rlf(tePrc,rlf),
+      vm_capFac(t,regi,tePrc)
+    * vm_cap(t,regi,tePrc,rlf)
+    )
+;
+
+*' from 2025 onwards, the constraint is binding,
+*' fixing the capacity factor to 0.8.
+*' this prevents the model from idling capacity at zero cost,
+*' which otherwise leads to unrealistically low utilizations
+q37_limitCapMat(t,regi,tePrc)$(t.val gt 2020) ..
+    sum(tePrc2opmoPrc(tePrc,opmoPrc),
+      vm_outflowPrc(t,regi,tePrc,opmoPrc)
+    )
+    =e=
     sum(teMat2rlf(tePrc,rlf),
       vm_capFac(t,regi,tePrc)
     * vm_cap(t,regi,tePrc,rlf)
@@ -527,6 +545,19 @@ q37_emiCCPrc(t,regi,emiInd37)$(
          tePrc2teCCPrc(tePrc,opmoPrc,teCCPrc,opmoCCPrc)),
       vm_outflowPrc(t,regi,teCCPrc,opmoCCPrc)
     )
+;
+
+***------------------------------------------------------
+*' Limit biosolids in industry (only for ETS - all sectors except otherInd)
+***------------------------------------------------------
+q37_limitBioSolidsIndst(t,regi,entyFe)$(sameas(entyFe,"fesos"))..
+  v37_shSolidsIndst(t,regi)
+  *
+  sum((entySe,te)$se2fe(entySe,entyFe,te),
+    vm_demFeSector_afterTax(t,regi,entySe,entyFe,"indst","ETS"))
+  =g=
+  sum((entySeBio,te)$se2fe(entySeBio,entyFe,te),
+    vm_demFeSector_afterTax(t,regi,entySeBio,entyFe,"indst","ETS"))
 ;
 
 *' @stop

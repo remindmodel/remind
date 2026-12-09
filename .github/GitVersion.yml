@@ -1,16 +1,19 @@
-mode: ContinuousDelivery
-assembly-versioning-format: '{Major}.{Minor}.{Patch}.dev{CommitsSinceVersionSource}'
-branches:
-  develop:
-    regex: ^dev(elop)?(ment)?$
-    mode: ContinuousDeployment
-    tag: dev
-    increment: None
-    prevent-increment-of-merged-branch-version: false
-    track-merge-target: true
-    source-branches: []
-    tracks-release-branches: true
-    is-release-branch: false
-    is-mainline: false
-    pre-release-weight: 0
-
+calculation:
+  branches:
+    develop:
+      increment: None
+      is-main-branch: false
+      is-release-branch: false
+      label: dev
+      mode: ContinuousDelivery
+      prevent-increment:
+        of-merged-branch: false
+      regex: ^dev(elop)?(ment)?$
+      source-branches: []
+      track-merge-target: true
+      tracks-release-branches: true
+  mode: ContinuousDelivery
+output:
+  branches:
+    develop:
+      pre-release-weight: 0

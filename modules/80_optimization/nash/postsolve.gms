@@ -254,8 +254,8 @@ loop(regi,
 *** If the objective value does not differ too much from the last known optimal solution, accept this solution as if it were optimal
   p80_convNashObjVal_iter(iteration,regi) = p80_repy(regi,'objval') - p80_repyLastOptim(regi,'objval');
   if(1 <= iteration.val, !! no last iteration if this is the first; NA value in p80_repyLastOptim is sticky, so test this separately
-    if(p80_repy(regi,'modelstat') = 7 and p80_convNashObjVal_iter(iteration,regi) < - 1e-4,
-      !! 1E-4 is quite arbitrary. One should do more research on how the solution differs over iteration when status 7 occurs. 
+    if(p80_repy(regi,'modelstat') = 7 and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance,
+      !! cm_nashObjVal_tolerance (def 1e-4) is rather arbitrary. More research needed on how the solution differs over iteration when status 7 occurs. 
       s80_bool = 0;
       p80_messageShow("nonopt") = YES;     
       display "Not all regions were status 2 in the last iteration. The deviation of the objective function from the last optimal solution is too large to be accepted:";
@@ -274,7 +274,7 @@ if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip,
 
 *' criterion "Deviation due to price anticipation": are the resulting deviations sufficiently small?
 *** compare to 1/10th of the cutoff for goods imbalance 
-if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > 0.1 * p80_surplusMaxTolerance("good"),
+if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFactor * p80_surplusMaxTolerance("good"),
   s80_bool = 0;                
   p80_messageShow("DevPriceAnticip") = YES;
 );
@@ -291,7 +291,7 @@ loop(regi,
   loop(t,
     p80_convNashTaxrev_iter(iteration,t,regi) = vm_taxrev.l(t,regi) / vm_cesIO.l(t,regi,"inco");
     if (cm_TaxConvCheck = 1,
-      if(abs(p80_convNashTaxrev_iter(iteration,t,regi)) > 0.001,
+      if(abs(p80_convNashTaxrev_iter(iteration,t,regi)) > cm_TaxConv_tolerance,
         s80_bool = 0;
         p80_messageShow("taxconv") = YES;
       );
@@ -308,6 +308,40 @@ loop((ttot,ttot2,ext_regi,emiMktExt) $ pm_emiMktTarget_dev(ttot,ttot2,ext_regi,e
   );
 );
 $endif.emiMkt
+
+
+$ifthen.NDC "%carbonprice%" == "NDC" 
+$ifthen.targetCheck  "%cm_NDC_TargetCheckConv%" == "on"
+*** additional criterion: Were NDC emissions targets reached?
+loop((t,regi)$pm_NDCEmiTargetDeviation(t,regi),
+*** pm_NDCEmiTargetDeviation gives the difference between actual model emissions and target emissions normalized to target emissions, 
+*** so a negative value means that actual emissions are below target, while a positive value means that actual emissions are above target.
+*** The convergence criterion is that actual emissions should at max up to cm_NDC_target_DevTol above the target. 
+*** However, if co2 price is already at co2 price limit, then the convergence criterion is not applied, as the model cannot increase co2 price anymore to reduce emissions.
+$ifthen not "%cm_CO2PriceLimit%" == "off"
+  if(   (      pm_CO2PriceLimit(t,regi) gt 0 
+*** If CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied, 
+*** as the model cannot increase CO2 price anymore to reduce emissions.
+          AND  pm_taxCO2eq(t,regi) lt 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC ),
+    if( (pm_NDCEmiTargetDeviation(t,regi)  le -cm_NDC_target_DevTol),
+      s80_bool = 0;
+      p80_messageShow("NDC") = YES;
+      pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
+    );
+  );
+$else
+  if( (pm_NDCEmiTargetDeviation(t,regi)  le -cm_NDC_target_DevTol),
+      s80_bool = 0;
+      p80_messageShow("NDC") = YES;
+      pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
+  );
+$endif
+
+);
+$endif.targetCheck
+$endif.NDC
+
+
 
 *' criterion: Were the quantity targets reached by implicit taxes and/or subsidies? 
 $ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"
@@ -346,19 +380,19 @@ loop((t,regi,entyPe) $ pm_implicitPePriceTarget(t,regi,entyPe),
 $endIf.cm_implicitPePriceTarget
 
 *' criterion: global budget target from core/postsolve must be within cm_budgetCO2_absDevTol (default 2Gt) of target value
+$ifthen.carbonprice %carbonprice% == "functionalForm"
+*** positive values of sm_globalBudget_absDev mean that target budget is exceeded
+*** if damages are not internalised, check positive and negative deviation from target budget
+*** if damages are internalised, only check positive deviation from target budget
 p80_globalBudget_absDev_iter(iteration) = sm_globalBudget_absDev;
-if (abs(p80_globalBudget_absDev_iter(iteration)) > cm_budgetCO2_absDevTol, !! check if CO2 budget met in tolerance range,
+if (
+$if "%internalizeDamages%" == "off"  abs
+    (p80_globalBudget_absDev_iter(iteration)) > cm_budgetCO2_absDevTol,
   s80_bool = 0;
   p80_messageShow("globalbudget") = YES;
 );
 
-*' criterion: is the peak budget year the same as the year of maximum cumulative CO2 emissions?
-$ifthen.carbonprice %carbonprice% == "functionalForm"
-*** check whether cm_peakBudgYr corresponds to year of maximum cumulative CO2 emissions
-if (cm_iterative_target_adj eq 9 and cm_peakBudgYr ne sm_peakBudgYr_check,
-  s80_bool = 0;
-  p80_messageShow("peakbudgyr") = YES;
-);
+
 
 *** check whether difference in cumulative emissions between both time steps is within sm_peakbudget_diff_tolerance
 if (cm_iterative_target_adj eq 9 and abs(sm_peakbudget_diff) > sm_peakbudget_diff_tolerance,
@@ -366,6 +400,28 @@ if (cm_iterative_target_adj eq 9 and abs(sm_peakbudget_diff) > sm_peakbudget_dif
   p80_messageShow("peakbudget") = YES;
 );
 $endIf.carbonprice
+
+$ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
+*** check regional budget target, must be within tolerance level of target value
+  p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
+  loop(regi,
+  !! If the deviation is positive, i.e. budget is too high and requires an increase in Carbon Price => always throw an error
+  if(p80_regionalBudget_absDev_iter(iteration,regi) ge 0,
+    if (abs(p80_regionalBudget_absDev_iter(iteration,regi)) gt pm_regionalBudget_absDevTol(regi), !! If the deviation is 
+      s80_bool = 0;
+      p80_messageShow("regiBudget") = YES;
+    );
+  !! If the deviation is negative, i.e. budget is too low and would require a decrease of the Carbon Price => only "not converged" if the carbon price is not already very low, 
+  !! "Very low" is for now <1 USD/t CO2 in 2100, tbd
+  else
+    if ((abs(p80_regionalBudget_absDev_iter(iteration,regi)) gt abs(cm_budgetCO2_absDevTol)) 
+         AND (pm_taxCO2eq("2100",regi) gt (1 * sm_DptCO2_2_TDpGtC)), 
+      s80_bool = 0;
+      p80_messageShow("regiBudget") = YES;
+    );
+  );
+  );  
+$endIf.carbonpriceRegi
 
 
 *' criterion: if damage internalization is on, is damage iteration converged?
@@ -437,12 +493,26 @@ loop(convMessage80$(p80_messageShow(convMessage80)),
     display "#### pm_taxCO2eq_anchor_iterationdiff (difference in global anchor carbon price to the last iteration [T$/GtC]) in diagnostics section below."; 
     display sm_globalBudget_absDev;
   );
+$ifthen.carbonprice %carbonprice% == "functionalForm"
+  if(sameas(convMessage80, "peakbudget"),
+    display "#### 6.) PeakBudget not reached: sm_peakbudget_diff is greater than sm_peakbudget_diff_tolerance.";
+    display sm_peakbudget_diff;
+  );
+$endIf.carbonprice
+$ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
+  if(sameas(convMessage80, "regiBudget"),
+    display "#### 7.) A regional budget target has not been reached yet.";
+    display "#### Convergence determined by pm_regionalBudget_absDevTol.";
+    display "#### Also check pm_taxCO2eq_iter (regional CO2 tax paths tracked over iterations [T$/GtC])";
+    display p80_regionalBudget_absDev_iter, pm_factorRescale_taxCO2Regi_Funneled2;
+  );
+$endIf.carbonpriceRegi
   if(sameas(convMessage80, "IterationNumber"),
     display "#### 0.) REMIND did not run sufficient iterations (currently set at 18, to allow for at least 4 iterations with EDGE-T)";
   );
 $ifthen.emiMkt not "%cm_emiMktTarget%" == "off"       
   if(sameas(convMessage80, "regiTarget"),
-    display "#### 7) A regional climate target has not been reached yet.";
+    display "#### 7.) A regional climate target has not been reached yet.";
     display "#### Check out the pm_emiMktTarget_dev parameter of 47_regipol module.";
     display "#### For budget targets, the parameter gives the percentage deviation of current emissions in relation to the target value.";
     display "#### For yearly targets, the parameter gives the current emissions minus the target value in relative terms to the 2005 emissions.";
@@ -452,6 +522,13 @@ $ifthen.emiMkt not "%cm_emiMktTarget%" == "off"
     display pm_taxemiMkt_iteration;
   );
 $endif.emiMkt  
+$ifthen.NDC "%carbonprice%" == "NDC"       
+        if(sameas(convMessage80, "NDC"),
+		      display "#### 8) Some regional NDC target has not been reached within the tolerance of cm_NDC_target_DevTol";
+          display "#### Check pm_NDCEmiTargetDeviation, which is the relative deviation of emissions from the target";
+          display pm_NDCEmiTargetDeviation;
+	      );
+$endif.NDC 
 $ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"    
   if(sameas(convMessage80, "implicitEnergyTarget"),
     display "#### 10) A quantity target has not been reached yet.";
@@ -556,10 +633,6 @@ if(s80_bool = 0 and iteration.val = cm_iteration_max,
       display sm_globalBudget_absDev;
     );
 $ifthen.carbonprice %carbonprice% == "functionalForm"
-    if(sameas(convMessage80, "peakbudgyr"),
-      display "#### 6.) Years are different: cm_peakBudgYr is not equal to sm_peakBudgYr_check.";
-      display cm_peakBudgYr;
-    );
     if(sameas(convMessage80, "peakbudget"),
       display "#### 6.) PeakBudget not reached: sm_peakbudget_diff is greater than sm_peakbudget_diff_tolerance.";
       display sm_peakbudget_diff;
@@ -621,31 +694,37 @@ $endIf.cm_implicitPePriceTarget
 
 *** if all conditions are met, stop optimization.
 if(s80_bool = 1,
-  s80_converged = 1;         !! set machine-readable status parameter
-  s80_numberIterations = iteration.val;
-  cm_iteration_max $ (cm_nash_autoconverge > 0) = iteration.val - 1; !! set iteration_max such that no next iteration takes place 
-  
-  option decimals = 3;
-  display "######################################################################################################";
-  display "Run converged!!";
-  display "#### Nash Solution Report";
-  display "#### Convergence threshold reached within ", s80_numberIterations, "iterations.";
-  display "############";
-  display "Model solution parameters of last iteration";
-  display p80_repy;
-  display "#### Residual market surpluses in 2100 are:";
-  display p80_surplusMax2100;
-  display "#### This meets the prescribed tolerance requirements of: ";
-  display p80_surplusMaxTolerance;
-  display "#### Info: These residual market surplusses in monetary are :";
-  display p80_defic_trade;
-  display "#### Info: And the sum of those (equivalent to Negishi's defic_sum):";
-  display p80_defic_sum;
-  display "#### This value in percent of the NPV of consumption is: ";
-  display p80_defic_sum_rel;
-  display "############";
-  display "######################################################################################################";
-  option decimals = 3;
+  if(sm_magpieIter < sm_magpieIterEnd and cm_MAgPIE_Nash = 1,
+    display "######################################################################################################";
+    display "Nash converged but MAgPIE hasn't run often enough yet. Continuing Nash.";
+    display "######################################################################################################";
+  else
+    s80_converged = 1;         !! set machine-readable status parameter
+    s80_numberIterations = iteration.val;
+    cm_iteration_max $ (cm_nash_autoconverge > 0) = iteration.val - 1; !! set iteration_max such that no next iteration takes place
+
+    option decimals = 3;
+    display "######################################################################################################";
+    display "Run converged!!";
+    display "#### Nash Solution Report";
+    display "#### Convergence threshold reached within ", s80_numberIterations, "iterations.";
+    display "############";
+    display "Model solution parameters of last iteration";
+    display p80_repy;
+    display "#### Residual market surpluses in 2100 are:";
+    display p80_surplusMax2100;
+    display "#### This meets the prescribed tolerance requirements of: ";
+    display p80_surplusMaxTolerance;
+    display "#### Info: These residual market surplusses in monetary are :";
+    display p80_defic_trade;
+    display "#### Info: And the sum of those (equivalent to Negishi's defic_sum):";
+    display p80_defic_sum;
+    display "#### This value in percent of the NPV of consumption is: ";
+    display p80_defic_sum_rel;
+    display "############";
+    display "######################################################################################################";
+    option decimals = 3;
+  );
 );
 
 *** check if any region has failed to solve consecutively for cm_abortOnConsecFail times
@@ -662,14 +741,9 @@ if (cm_abortOnConsecFail > 0,
 
   if (smax(regi, p80_trackConsecFail(regi)) >= cm_abortOnConsecFail,
     if (s80_runInDebug = 0 and cm_nash_mode ne 1, !! auto-start debug only if not already in debug mode
-      if (sum(regi, pm_SolNonInfes(regi) ne 0) = 0, !! if all regions are infeasible debug makes no sense
-        execute_unload "abort.gdx";
-        abort "Run was aborted because the maximum number of consecutive failures was reached in at least one region! No debug started since all regions are infeasible.";
-      else !! start debug mode only if at leat one region was feasible
-        s80_runInDebug = 1;
-        cm_nash_mode = 1;
-        display "Starting nash in debug mode after maximum number of consecutive failures was reached in at least one region.";
-      );
+      s80_runInDebug = 1;
+      cm_nash_mode = 1;
+      display "Starting nash in debug mode after maximum number of consecutive failures was reached in at least one region.";
     else !! s80_runInDebug = 1 and/or cm_nash_mode = 1
       execute_unload "abort.gdx";
       abort "After debug mode run was aborted because the maximum number of consecutive failures was still reached in at least one region!";

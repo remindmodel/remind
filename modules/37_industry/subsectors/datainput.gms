@@ -6,7 +6,9 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/37_industry/subsectors/datainput.gms
 
-vm_emiIndBase.l(ttot,regi,entyFe,secInd37) = 0;
+
+
+
 
 Parameters
 
@@ -71,8 +73,8 @@ loop ((ttot,steps)$( ttot.val ge 2005 ),
 
   sm_tmp = steps.val * sm_dmac / sm_c_2_co2;   !! CO2 price at MAC step [$/tCO2] 
 
-$ifthen NOT "%cm_Industry_CCS_markup%" == "off"
-  sm_tmp = sm_tmp / %cm_Industry_CCS_markup%;
+$ifthen NOT "%cm_co2captureIndMarkup%" == "off"
+  sm_tmp = sm_tmp / %cm_co2captureIndMarkup%;
 $endif
 
   !! short-term (until 2025)
@@ -120,8 +122,8 @@ $endif.cm_subsec_model_steel
 );
 
 
-if (cm_IndCCSscen eq 1,
-  if (cm_CCS_cement eq 1,
+if (cm_co2captureInd eq 1,
+  if (cm_co2captureCement eq 1,
 
     emiMac2mac("co2cement_process","co2cement") = YES;
      );
@@ -239,13 +241,16 @@ loop (industry_ue_calibration_target_dyn37(out),
 display p37_energy_limit_def, p37_energy_limit_slope;
 $endif.no_calibration
 
+*** initialize baseline industry emissions before CCS to 0
+vm_emiIndBase.l(ttot,regi,entyFe,secInd37) = 0;
+
 *** CCS for industry is off by default
 emiMacSector(emiInd37_fuel) = NO;
 pm_macSwitch(ttot,regi,emiInd37)      = NO;
 
 *** turn on CCS for industry emissions
-if (cm_IndCCSscen eq 1,
-  if (cm_CCS_cement eq 1,
+if (cm_co2captureInd eq 1,
+  if (cm_co2captureCement eq 1,
     emiMacSector("co2cement") = YES;
     pm_macSwitch(ttot,regi,"co2cement") = YES;
     pm_macSwitch(ttot,regi,"co2cement_process") = YES;
@@ -253,14 +258,14 @@ if (cm_IndCCSscen eq 1,
     emiMac2mac("co2cement_process","co2cement") = YES;
   );
 
-  if (cm_CCS_chemicals eq 1,
+  if (cm_co2captureChemicals eq 1,
     emiMacSector("co2chemicals") = YES;
     pm_macSwitch(ttot,regi,"co2chemicals") = YES;
     emiMac2mac("co2chemicals","co2chemicals") = YES;
   );
 
 $ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "ces"
-  if (cm_CCS_steel eq 1,
+  if (cm_co2captureSteel eq 1,
     emiMacSector("co2steel") = YES;
     pm_macSwitch(ttot,regi,"co2steel") = YES;
     emiMac2mac("co2steel","co2steel") = YES;
@@ -276,7 +281,7 @@ emiMac2mac("co2otherInd","co2otherInd") = NO;
 *** data on maximum secondary steel production
 *** The steel recycling rate limit is assumed to increase from 90 to 99 %.
   p37_cesIO_up_steel_secondary(tall,all_regi,all_GDPpopScen)
-  = pm_fedemand(tall,all_regi,"ue_steel_secondary")
+  = pm_fedemandInd(tall,all_regi,"ue_steel_secondary")
   / 0.9
   * 0.99;
 
@@ -528,28 +533,11 @@ $ifthen.CESMkup NOT "%cm_CESMkup_ind%" == "standard"
 *' and linearly interpolate between cm_startyear and 2050 to have smooth phase-in
 
 *' overwrite if CES mark-up cost implemented as cost with budget effect
-p37_CESMkup(ttot,regi,in)$(ppfen_MkupCost37(in) AND ttot.val ge 2050) = p37_CESMkup_input(in);
-loop(ttot2$(ttot2.val eq 2050),
-  loop(ttot3$(ttot3.val eq cm_startyear),
-    p37_CESMkup(ttot,regi,in)$(ppfen_MkupCost37(in) AND ttot.val lt 2050 AND ttot.val ge cm_startyear) =
-      p37_CESMkup(ttot3,regi,in)
-      + ( p37_CESMkup(ttot2,regi,in) - p37_CESMkup(ttot3,regi,in) )
-        * (ttot.val - cm_startyear)
-        / (2050 - cm_startyear);
-  );
-);
-
+p37_CESMkup(ttot,regi,in)$(ppfen_MkupCost37(in) AND ttot.val > cm_startyear) =
+  macro_clamped_interpolate(ttot.val, cm_startyear, 2050, sum(ttot2, p37_CESMkup(ttot2,regi,in)$(ttot2.val = cm_startyear)), p37_CESMkup_input(in));
 *' overwrite if CES mark-up cost implement as tax without budget effect
-pm_tau_ces_tax(ttot,regi,in)$(NOT ppfen_MkupCost37(in) AND ttot.val ge 2050) = p37_CESMkup_input(in);
-loop(ttot2$(ttot2.val eq 2050),
-  loop(ttot3$(ttot3.val eq cm_startyear),
-    pm_tau_ces_tax(ttot,regi,in)$(NOT ppfen_MkupCost37(in) AND ttot.val lt 2050 AND ttot.val ge cm_startyear) =
-      pm_tau_ces_tax(ttot3,regi,in)
-      + ( pm_tau_ces_tax(ttot2,regi,in) - pm_tau_ces_tax(ttot3,regi,in) )
-        * (ttot.val - cm_startyear)
-        / (2050 - cm_startyear);
-  );
-);
+pm_tau_ces_tax(ttot,regi,in)$(NOT ppfen_MkupCost37(in) AND ttot.val > cm_startyear) =
+  macro_clamped_interpolate(ttot.val, cm_startyear, 2050, sum(ttot2, pm_tau_ces_tax(ttot2,regi,in)$(ttot2.val = cm_startyear)), p37_CESMkup_input(in));
 
 $endif.CESMkup
 
@@ -595,49 +583,6 @@ if (smax((t,regi),
 putclose logfile, " " /;
 );
 
-$ifthen.sec_steel_scen NOT "%cm_steel_secondary_max_share_scenario%" == "off"   !! cm_steel_secondary_max_share_scenario
-* Modify secondary steel share limits by scenario assumptions
-
-$ifthen.calibrate "%CES_parameters%" == "calibrate"   !! CES_parameters
-* Abort if scenario limits are to be prescribed during calibration.
-$abort "cm_steel_secondary_max_share_scenario != off is incompatible with calibration"
-$endif.calibrate
-
-* Protect against the prescription of seconday steel shares in historic/fixed
-* time steps.
-if (smax((t,regi)$( t.val le max(cm_startyear, 2020) ),
-      p37_steel_secondary_max_share_scenario(t,regi)),
-  put logfile;
-  put "Error: cm_steel_secondary_max_share_scenario scaling before ",
-      "cm_startyear/2020" /;
-  loop ((t,regi)$(    t.val le max(cm_startyear, 2020)
-                  AND p37_steel_secondary_max_share_scenario(t,regi) ),
-    put p37_steel_secondary_max_share_scenario.tn(t,regi), " = ",
-        p37_steel_secondary_max_share_scenario(t,regi) /;
-  );
-  putclose logfile " " /;
-
-  execute_unload "abort.gdx";
-  abort "Faulty cm_steel_secondary_max_share_scenario scaling. See .log file for details.";
-);
-
-* Modify limits on secondary steel shares.  Linear fade from calibration limits
-* to scenario limits.
-loop ((regi,t2)$( p37_steel_secondary_max_share_scenario(t2,regi) ),
-  loop (t3$( t3.val eq max(cm_startyear, 2020) ),
-    loop (t,
-      sm_tmp = max(0, min(1, (t.val - t3.val) / (t2.val - t3.val)));
-
-      p37_steel_secondary_max_share(t,regi)
-      = (p37_steel_secondary_max_share(t,regi)           * (1 - sm_tmp))
-      + (p37_steel_secondary_max_share_scenario(t2,regi) * sm_tmp      );
-    );
-  );
-);
-
-display "scenario limits for maximum secondary steel share",
-        p37_steel_secondary_max_share;
-$endif.sec_steel_scen
 Parameter p37_chemicals_feedstock_share(ttot,all_regi)   "minimum share of feso/feli/fega in total chemicals FE input [0-1]"
   /
 $ondelim
@@ -645,15 +590,6 @@ $include "./modules/37_industry/subsectors/input/p37_chemicals_feedstock_share.c
 $offdelim
   /
 ;
-
-*' load baseline industry ETS solids demand
-if (cm_startyear ne 2005,   !! not a BAU scenario
-execute_load "input_ref.gdx", vm_demFeSector_afterTax;
-  p37_BAU_industry_ETS_solids(t,regi)
-  = sum(se2fe(entySe,"fesos",te),
-      vm_demFeSector_afterTax.l(t,regi,entySe,"fesos","indst","ETS")
-    );
-);
 
 * Define carbon capture and storage share in waste incineration emissions
 * capture rate increases linearly from zero in 2025 to value the set in the switch for the defined year, and it is kept constant for years afterwards
@@ -666,6 +602,35 @@ loop((ttot,ext_regi)$p37_wasteIncinerationCCSMaxShare(ttot,ext_regi),
 );
 $endIf.cm_wasteIncinerationCCSshare
 
+
+*** Feedstock Input Data -----------------------------------------------------
+
+*** Read non-energy emissions factors for the chemical industry.
+*** These factors are based on IEA feedstock flows and UNFCCC process
+*** emissions data and are converted from GtC/ZJ to GtC/TWa.
+parameter f37_nechem_emissionFactors(ttot,all_regi,*) "non-energy emission factors [GtC per ZJ]"
+/
+$ondelim
+$include "./modules/37_industry/subsectors/input/f_nechem_emissionFactors.cs4r"
+$offdelim
+/;
+
+p37_emifacNonEnergy(ttot,regi,"sesofos","fesos","indst","co2")
+  = f37_nechem_emissionFactors(ttot,regi,"solids") / sm_ZJ_2_TWa;
+p37_emifacNonEnergy(ttot,regi,"seliqfos","fehos","indst","co2")
+  = f37_nechem_emissionFactors(ttot,regi,"liquids") / sm_ZJ_2_TWa;
+p37_emifacNonEnergy(ttot,regi,"segafos","fegas","indst","co2")
+  = f37_nechem_emissionFactors(ttot,regi,"gases") / sm_ZJ_2_TWa;
+
+*** Read projections for the share of plastic waste that is incinerated.
+parameter f37_incinerationShares(ttot,all_regi) "incineration rate of plastic waste"
+/
+$ondelim
+$include "./modules/37_industry/subsectors/input/f_incinerationShares.cs4r"
+$offdelim
+/;
+p37_incinerationRate(ttot,all_regi) = f37_incinerationShares(ttot,all_regi);
+
 *** ---------------------------------------------------------------------------
 ***        2. Process-Based
 *** ---------------------------------------------------------------------------
@@ -675,7 +640,7 @@ $ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"
 p37_specMatDem("dripell","idr","ng")        = 1.44;                                           !! Source: POSTED / Average of Devlin2022, Otto2017, Volg2018, Rechberge2020
 p37_specMatDem("dripell","idr","h2")        = 1.44;                                           !! Source: POSTED / Copy from ng opMode
 
-p37_specMatDem("driron","eaf","pri")        = 1.065;                                          !! Source: POSTED / Average of Devlin et al 2022, Section 2.2.2 and Otto et al 2017, Figure 6
+p37_specMatDem("driron","eaf","prim")       = 1.065;                                          !! Source: POSTED / Average of Devlin et al 2022, Section 2.2.2 and Otto et al 2017, Figure 6
 p37_specMatDem("eafscrap","eaf","sec")      = 1.09;                                           !! Source: POSTED / Ecorys 2014, Table 3.1
 
 p37_specMatDem("ironore","bf","standard")   = 1.58;                                           !! Source: Sum of weighted average values for sinter, ore and pellets in JRC BAT, Table 6.1: 1.626 / tHM -> 1.58/tPI
@@ -705,7 +670,7 @@ p37_specFeDemTarget("feels","idr","ng")           = 0.08 / (sm_TWa_2_MWh/sm_giga
 !! Birat2010, p. 11: 0.97 MWh total, only 0.44 MWh of which is electrical
 !! EU JRC BAT says 0.404–0.748 (only EAF, elec) / Otto et al. say 0.92
 !! --> have declining curve?
-p37_specFeDemTarget("feels","eaf","pri")          = 0.67 / (sm_TWa_2_MWh/sm_giga_2_non);    !! Source: POSTED / Copy from secondary (Agora Energiewende, 2022 give similar values, between w and w/o reheating)
+p37_specFeDemTarget("feels","eaf","prim")         = 0.67 / (sm_TWa_2_MWh/sm_giga_2_non);    !! Source: POSTED / Copy from secondary (Agora Energiewende, 2022 give similar values, between w and w/o reheating)
 p37_specFeDemTarget("feels","eaf","sec")          = 0.67 / (sm_TWa_2_MWh/sm_giga_2_non);    !! Source: POSTED / Vogl et al 2018, Section 3.1
 
 !! Otto et al. Fig 3: 10.303 GJ coke (from 13.24 GJ coal, see Menendez2015 Fig 3) + 4.67 GJ coal dust -> 18 GJ
@@ -803,7 +768,7 @@ if (cm_startyear eq 2005,
 
     !! 2nd stage tech
     loop(mat2ue(mat,in),
-      p37_matFlowHist(ttot,regi,mat) = pm_fedemand(ttot,regi,in) / p37_mat2ue(mat,in) * p37_ue_share(mat,in);
+      p37_matFlowHist(ttot,regi,mat) = pm_fedemandInd(ttot,regi,in) / p37_mat2ue(mat,in) * p37_ue_share(mat,in);
       loop(tePrc2matOut(tePrc,opmoPrc,mat),
         pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc) = p37_matFlowHist(ttot,regi,mat) * p37_teMatShareHist(tePrc,opmoPrc,mat);
       );
@@ -824,7 +789,7 @@ if (cm_startyear eq 2005,
 
     loop((entyFe,ppfUePrc),
       p37_demFeTarget(ttot,regi,entyFe,ppfUePrc) = sum(tePrc2ue(tePrc,opmoPrc,ppfUePrc), pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc) * p37_specFeDemTarget(entyFe,tePrc,opmoPrc));
-      p37_demFeActual(ttot,regi,entyFe,ppfUePrc) = sum((fe2ppfen_no_ces_use(entyFe,all_in),ue2ppfenPrc(ppfUePrc,all_in)), pm_fedemand(ttot,regi,all_in) * sm_EJ_2_TWa);
+      p37_demFeActual(ttot,regi,entyFe,ppfUePrc) = sum((fe2ppfen_no_ces_use(entyFe,all_in),ue2ppfenPrc(ppfUePrc,all_in)), pm_fedemandInd(ttot,regi,all_in) * sm_EJ_2_TWa);
     );
 
     p37_demFeRatio(ttot,regi,ppfUePrc) = sum(entyFe,p37_demFeActual(ttot,regi,entyFe,ppfUePrc)) / sum(entyFe,p37_demFeTarget(ttot,regi,entyFe,ppfUePrc));
@@ -869,7 +834,7 @@ if (cm_startyear gt 2005,
 );
 
 if (cm_startyear gt 2005,
-  execute_load "input_ref.gdx" v37_plasticWaste.l = v37_plasticWaste.l;
+  Execute_Loadpoint "input_ref.gdx" v37_plasticWaste.l = v37_plasticWaste.l;
 );
 
 *** EOF ./modules/37_industry/subsectors/datainput.gms

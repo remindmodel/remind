@@ -1,5 +1,13 @@
 *** SOF ./modules/50_damages/KotzWenz/postsolve.gms
-execute "Rscript run_KotzWenz_damages.R"
+
+*** Track runtime
+macro_runtimeLog("run_KotzWenz_damages")
+
+execute.checkErrorLevel "Rscript run_KotzWenz_damages.R"
+
+*** Track runtime
+macro_runtimeLog("GAMS")
+
 execute_loadpoint 'pm_KotzWenz_damageIso' p50_damageIsoPerc=pm_damageIso;
 execute_loadpoint 'pm_KotzWenz_damageMarginalIso' p50_damageMarginalIsoPerc=pm_damageMarginalIso;
 

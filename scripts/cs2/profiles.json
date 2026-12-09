@@ -1,7 +1,8 @@
 {
 	"_TITLE_": "Profiles for compareScenarios2",
 	"_NOTE_": "Entries on the top level with a name starting with _ are ignored.",
-	"_DESCRIPTION_": "The top level entries identify the profiles for compareScenarios2 (cs2) when called via 'Rscript output.R'. The sub-entries define the arguments passed to piamPlotComparison::compareScenarios(). See the R help page of this function for the meaning of the arguments. The values of the sub-entries are strings, i.e., they start and end with a double quote. These strings will be evaluated as R-code. Use single quotes inside these expressions when quotes are needed. The expressions may contain a variable named '.'. It refers to the value of the variable before applying the profile, e.g., setting outputFile to paste0(., '-suffix') will add a suffix to the file name. For more details, see 'scripts/cs2/run_compareScenarios2.R' and 'output/comparison/compareScenarios2.R'.",
+	"_DESCRIPTION_": "The top level entries identify the profiles for compareScenarios2 (cs2) when called via 'Rscript output.R'. The sub-entries define the arguments passed to piamPlotComparison::compareScenarios(). See the R help page of this function for the meaning of the arguments. The values of the sub-entries are strings, i.e., they start and end with a double quote. These strings will be evaluated as R-code. Use single quotes inside these expressions when quotes are needed. The expressions may contain a variable named '.'. It refers to the value of the variable before applying the profile, e.g., setting outputFile to paste0(., '-suffix') will add a suffix to the file name. For more details, see 'scripts/cs2/run_compareScenarios2.R' and 'scripts/output/comparison/compareScenarios2.R'.",
+	"_VALIDATION_": "A profile may set validationConfig (name of or path to a piamValidation config, e.g. \"'default'\") to show validation thresholds as colored background bands in line plots. Alternatively, pass --validationConfig=<name> on the command line.",
 	"default": {
 		"projectLibrary": "'remind2'"
 	},
@@ -12,26 +13,33 @@
 	"H12": {
 		"projectLibrary": "'remind2'",
 		"reg": "c('CAZ', 'CHA', 'EUR', 'IND', 'JPN', 'LAM', 'MEA', 'NEU', 'OAS', 'REF', 'SSA', 'USA', 'World')",
-		"yearsHist": "c(seq(1990, 2024, 1), seq(2025, 2050, 5))"
+		"yearsHist": "union(seq(1990, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))"
 	},
-	"H12-short": {
+	"H12-to2050": {
 		"projectLibrary": "'remind2'",
 		"reg": "c('CAZ', 'CHA', 'EUR', 'IND', 'JPN', 'LAM', 'MEA', 'NEU', 'OAS', 'REF', 'SSA', 'USA', 'World')",
 		"yearsScen": "seq(2005, 2050, 5)",
-		"yearsHist": "c(seq(2000, 2024, 1), seq(2025, 2050, 5))",
-		"yearsBarPlot": "c(2020, 2030, 2040, 2050)"
+		"yearsHist": "union(seq(2005, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))",
+		"yearsBarPlot": "c(2025, 2030, 2040, 2050)"
+	},
+	"H12-to2060": {
+		"projectLibrary": "'remind2'",
+		"reg": "c('CAZ', 'CHA', 'EUR', 'IND', 'JPN', 'LAM', 'MEA', 'NEU', 'OAS', 'REF', 'SSA', 'USA', 'World')",
+		"yearsScen": "seq(2005, 2060, 5)",
+		"yearsHist": "union(seq(2005, format(Sys.Date(), '%Y'), 1), seq(2030, 2060, 5))",
+		"yearsBarPlot": "c(2025, 2030, 2040, 2060)"
 	},
 	"IndiaH12": {
 		"projectLibrary": "'remind2'",
 		"reg": "c('CAZ', 'CHA', 'EUR', 'IND', 'JPN', 'LAM', 'MEA', 'NEU', 'OAS', 'REF', 'SSA', 'USA', 'World')",
-		"yearsHist": "c(seq(1990, 2024, 1), seq(2025, 2050, 5))",
+		"yearsHist": "union(seq(1990, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))",
 		"mainReg": "'IND'"
 	},
-	"IndiaH12-short": {
+	"IndiaH12-to2050": {
 		"projectLibrary": "'remind2'",
 		"reg": "c('CAZ', 'CHA', 'EUR', 'IND', 'JPN', 'LAM', 'MEA', 'NEU', 'OAS', 'REF', 'SSA', 'USA', 'World')",
 		"yearsScen": "seq(2005, 2050, 5)",
-		"yearsHist": "c(seq(2000, 2024, 1), seq(2025, 2050, 5))",
+		"yearsHist": "union(seq(2005, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))",
 		"yearsBarPlot": "c(2020, 2030, 2040, 2050)",
 		"mainReg": "'IND'"
 	},
@@ -39,13 +47,13 @@
 		"projectLibrary": "'remind2'",
 		"reg": "c('DEU', 'ECE', 'ECS', 'ENC', 'ESC', 'ESW', 'EU27', 'EWN', 'FRA')",
 		"mainReg": "'EU27'",
-		"yearsHist": "c(seq(1990, 2024, 1), seq(2025, 2050, 5))"
+		"yearsHist": "union(seq(1990, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))"
 	},
-	"EU27-short": {
+	"EU27-to2050": {
 		"projectLibrary": "'remind2'",
 		"reg": "c('DEU', 'ECE', 'ECS', 'ENC', 'ESC', 'ESW', 'EU27', 'EWN', 'FRA')",
 		"yearsScen": "seq(2005, 2050, 5)",
-		"yearsHist": "c(seq(2000, 2024, 1), seq(2025, 2050, 5))",
+		"yearsHist": "union(seq(2005, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))",
 		"yearsBarPlot": "c(2020, 2030, 2040, 2050)",
 		"mainReg": "'EU27'"
 	},
@@ -53,13 +61,13 @@
 		"projectLibrary": "'remind2'",
 		"reg": "c('DEU', 'ECE', 'ECS', 'ENC', 'ESC', 'ESW', 'EU27', 'EWN', 'FRA', 'UKI', 'NES', 'NEN', 'EUR')",
 		"mainReg": "'EUR'",
-		"yearsHist": "c(seq(1990, 2024, 1), seq(2025, 2050, 5))"
+		"yearsHist": "union(seq(1990, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))"
 	},
-	"EUR-short": {
+	"EUR-to2050": {
 		"projectLibrary": "'remind2'",
 		"reg": "c('DEU', 'ECE', 'ECS', 'ENC', 'ESC', 'ESW', 'EU27', 'EWN', 'FRA', 'UKI', 'NES', 'NEN', 'EUR')",
 		"yearsScen": "seq(2005, 2050, 5)",
-		"yearsHist": "c(seq(2000, 2024, 1), seq(2025, 2050, 5))",
+		"yearsHist": "union(seq(2005, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))",
 		"yearsBarPlot": "c(2020, 2030, 2040, 2050)",
 		"mainReg": "'EUR'"
 	},
@@ -67,7 +75,7 @@
 		"projectLibrary": "'remind2'",
 		"reg": "c('DEU', 'ECE', 'ECS', 'ENC', 'ESC', 'ESW', 'EU27', 'EWN', 'FRA')",
 		"yearsScen": "seq(2005, 2050, 5)",
-		"yearsHist": "c(seq(2000, 2024, 1), seq(2025, 2050, 5))",
+		"yearsHist": "union(seq(2005, format(Sys.Date(), '%Y'), 1), seq(2030, 2050, 5))",
 		"yearsBarPlot": "c(2020, 2030, 2045)",
 		"modelsHistExclude": "c('IEA ETP B2DS', 'IEA ETP 2DS', 'IEA ETP RTS', 'EDGE_SSP1', 'EDGE_SSP2', 'CEDS', 'IRENA', 'IEA WEO 2021 APS', 'IEA WEO 2021 SDS', 'IEA WEO 2021 SPS')",
 		"mainReg": "'DEU'"
@@ -77,32 +85,31 @@
 		"sections": "c(0,1,99)"
 	},
 	"REMIND-MAgPIE": {
-  	"projectLibrary": "'remind2'",
-		"userSectionPath": "normalizePath('./scripts/cs2/magpie.Rmd')"
+		"projectLibrary": "'remind2'",
+		"userSectionPath": "c(normalizePath('./scripts/cs2/magpie.Rmd'), normalizePath('./scripts/cs2/planetaryboundaries.Rmd'))"
 	},
 	"MAgPIE": {
 		"sections": "0",
 		"userSectionPath": "normalizePath('./scripts/cs2/magpie.Rmd')"
 	},
-  "MAGICC7_AR6": {
-    "sections": "0",
-    "userSectionPath": "normalizePath('./scripts/cs2/MAGICC7_AR6.Rmd')"
-  },
+	"MAGICC7_AR6": {
+		"sections": "0",
+		"userSectionPath": "normalizePath('./scripts/cs2/MAGICC7_AR6.Rmd')"
+	},
 	"EDGE-Transport": {
 		"projectLibrary": "'reporttransport'",
 		"reg": "c('OAS', 'MEA', 'SSA', 'LAM', 'REF', 'CAZ', 'CHA', 'IND', 'JPN', 'USA', 'NEU', 'EUR', 'World')",
 		"sections": "c(0,1,2,3,4,5,99)",
 		"mainReg": "'World'"
 	},
-	"AirPollutantsREMIND": {
+	"Emissions_CMIP7": {
 		"sections": "0",
-		"yearsHist": "c(seq(1990, 2024, 1), seq(2025, 2050, 5))",
-		"userSectionPath": "normalizePath('./scripts/cs2/AirPollutantsREMIND.Rmd')"
+		"yearsHist": "seq(2000, 2025, 1)",
+		"userSectionPath": "normalizePath('./scripts/cs2/Emissions_CMIP7.Rmd')"
 	},
-	"AirPollutantsREMIND-MAgPIE": {
+	"PlanetaryBoundaries": {
 		"sections": "0",
-		"yearsHist": "c(seq(1990, 2024, 1), seq(2025, 2050, 5))",
-		"userSectionPath": "normalizePath('./scripts/cs2/AirPollutantsREMIND-MAgPIE.Rmd')"
+		"userSectionPath": "normalizePath('./scripts/cs2/planetaryboundaries.Rmd')"
 	},
 	"mySection": {
 		"sections": "0",

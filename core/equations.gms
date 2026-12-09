@@ -106,15 +106,15 @@ q_costOM(t,regi)..
              vm_costTeCapital(t,regi,te) * vm_cap(t,regi,te,rlf)
             )
   )
-  + vm_omcosts_cdr(t,regi)
+  + vm_EW_transport_costs(t,regi)
 ;
 
 ***---------------------------------------------------------------------------
 *' Energy balance equations equate the production of and demand for each primary, secondary and final energy.
 *' The balance equation for primary energy equals supply of primary energy demand on primary energy.
 ***---------------------------------------------------------------------------
-q_balPe(t,regi,entyPe(enty))..
-         vm_prodPe(t,regi,enty) + p_macPE(t,regi,enty)
+qm_balPe(t,regi,entyPe(enty))..
+         vm_prodPe(t,regi,enty) + pm_macPE(t,regi,enty)
          =e=
          sum(pe2se(enty,enty2,te), vm_demPe(t,regi,enty,enty2,te))
 ;
@@ -142,15 +142,15 @@ q_balSe(t,regi,enty2)$( entySe(enty2) AND (NOT (sameas(enty2,"seel"))) )..
     * vm_prodFe(t,regi,enty4,enty5,te)
     )
   + sum(pc2te(enty,enty3,te,enty2),
-                sum(teCCS2rlf(te,rlf),
-        pm_prodCouple(regi,enty,enty3,te,enty2)
-      * vm_co2CCS(t,regi,enty,enty3,te,rlf)
-                )
-         )
+        sum(teCCS2rlf(te,rlf),
+          pm_prodCouple(regi,enty,enty3,te,enty2)
+        * vm_co2CCS(t,regi,enty,enty3,te,rlf)
+        )
+    )
 ***   add (reused gas from waste landfills) to segas to not account for CO2
 ***   emissions - it comes from biomass
-  + ( s_MtCH4_2_TWa
-    * ( v_macBase(t,regi,"ch4wstl")
+  + ( sm_MtCH4_2_TWa
+    * ( vm_macBase(t,regi,"ch4wstl")
       - vm_emiMacSector(t,regi,"ch4wstl")
       )
     )$( sameas(enty2,"segabio") AND t.val gt 2005 )
@@ -372,15 +372,6 @@ qm_deltaCapCumNet(ttot,regi,teLearn)$(ord(ttot) lt card(ttot) AND pm_ttot_val(tt
   vm_capCum(ttot,regi,teLearn);
 
 ***---------------------------------------------------------------------------
-*' Initial values for cumulated capacities (learning technologies only):
-*' (except for tech_stat 4 technologies that have no standing capacities in 2005 and ccap0 refers to another year)
-***---------------------------------------------------------------------------
-q_capCumNet(t0,regi,teLearn)$(NOT (pm_data(regi,"tech_stat",teLearn) eq 4))..
-  vm_capCum(t0,regi,teLearn)
-  =e=
-  pm_data(regi,"ccap0",teLearn);
-
-***---------------------------------------------------------------------------
 *' Additional equation for fuel shadow price calulation:
 ***---------------------------------------------------------------------------
 *ml* reasonable results only for members of peExGrade and peren2rlf30
@@ -447,100 +438,44 @@ q_limitGeopot(t,regi,peReComp(enty),rlf)..
 *' $$ b' = \frac{I_0}{I_0-F}b $$
 
 *' In datainput.gms, `fm_dataglob` external data provides the observed learning rate `learn` ($\lambda$),
-*' the initial investment costs `inco0` ($I_0$), the floorcost ($F$) and
-*' the cumulative capacity in 2015 `ccap0` ($C_0$).
+*' the initial investment costs `inco0` ($I_0$) and the floorcost ($F$).
 *' The other learning parameters are computed using the equations described above:
-*' `learnExp_wFC` ($b'$), `learnMult_wFC` ($a'$).
+*' `p_learnExpGlob` or `p_learnExpRegi` ($b'$), `p_learnMultGlob` or `p_learnMultRegi` ($a'$).
 
 *' In equations.gms, the investment costs equation `q_costTeCapital` corresponds to $I = a'\times C^{b'} + F$,
 *' with variations depending on time period and floor cost scenarios.
 
-q_costTeCapital(t,regi,teLearn)$(NOT (pm_data(regi,"tech_stat",teLearn) eq 4 AND t.val le 2020)) ..
+*** p_learnExpRegi/p_learnExpGlob must be strictly negative for q_costTeCapital to work
+loop((regi, teLearn)$(p_learnExpRegi(regi, teLearn) >= 0),
+    abort "Parameter error: p_learnExpRegi must be strictly negative! This may be violated if floorcost > inco0 for some region/tech";
+);
+loop(teLearn$(p_learnExpGlob(teLearn) >= 0),
+    abort "Parameter error: p_learnExpGlob must be strictly negative! This may be violated if floorcost > inco0 for some region/tech";
+);
+
+
+$macro macro_capCumGlob (sum(regi2, vm_capCum(t,regi2,teLearn)) + pm_capCumForeign(t,regi,teLearn))
+$macro macro_costRegi   (pm_data(regi,"floorcost",teLearn) + p_learnMultRegi(regi,teLearn) * macro_capCumGlob ** p_learnExpRegi(regi,teLearn))
+$macro macro_costGlob   (fm_dataglob("floorcost",teLearn) + p_learnMultGlob(teLearn) * macro_capCumGlob ** p_learnExpGlob(teLearn))
+
+q_costTeCapital(t,regi,teLearn) $ (pm_data(regi,"tech_stat",teLearn) < 4 or t.val > 2020) ..
   vm_costTeCapital(t,regi,teLearn)
   =e=
 *** until 2005: using global estimates better matches historic values
-  + ( fm_dataglob("floorcost",teLearn)
-      + ( fm_dataglob("learnMult_wFC",teLearn)
-          * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-              + pm_capCumForeign(t,regi,teLearn)
-          ) ** fm_dataglob("learnExp_wFC",teLearn)
-      )
-  )$( t.val le 2005 )
-    
 *** 2005 to 2020: linear transition from global 2005 to regional 2020
 *** to phase-in the observed 2020 regional variation from input-data
-  + ( (2020 - t.val) / (2020-2005)
-      * ( fm_dataglob("floorcost",teLearn)
-          + fm_dataglob("learnMult_wFC",teLearn)
-            * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-                + pm_capCumForeign(t,regi,teLearn)
-              ) ** fm_dataglob("learnExp_wFC",teLearn)
-      )
+  macro_clamped_interpolate(t.val, 2005, 2020, macro_costGlob, macro_costRegi) $ (t.val <= 2020)
 
-    + (t.val - 2005) / (2020-2005) 
-      * ( pm_data(regi,"floorcost",teLearn) 
-          + pm_data(regi,"learnMult_wFC",teLearn)
-            * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-                + pm_capCumForeign(t,regi,teLearn)
-              ) ** pm_data(regi,"learnExp_wFC",teLearn)
-      )
-  )$( (t.val gt 2005) AND (t.val le 2020) )
+$ifthen.uniform %cm_floorCostScen% == "uniform"
+*** from 2020 to c_teLearnConvStartYr: regional capital costs
+*** c_teLearnConvStartYr to c_teLearnConvEndYr: linear convergence from regional costs to global costs
+*** after c_teLearnConvEndYr: global capital costs
+  + macro_clamped_interpolate(t.val, c_teLearnConvStartYr, c_teLearnConvEndYr, macro_costRegi, macro_costGlob) $ (t.val > 2020)
+$else.uniform
+*** for all other scenarios: continue regional cost
+  + macro_costRegi $ (t.val > 2020)
+$endif.uniform
 
-$ifthen.floorscen %cm_floorCostScen% == "default"
-*** from 2020 to c_LearnTeConvStartYear: use regional values
-  + ( pm_data(regi,"floorcost",teLearn) 
-        + pm_data(regi,"learnMult_wFC",teLearn)
-          * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-              + pm_capCumForeign(t,regi,teLearn)
-            ) ** pm_data(regi,"learnExp_wFC",teLearn)
-  )$( (t.val gt 2020) AND (t.val lt c_LearnTeConvStartYear) )
-
-*** c_LearnTeConvStartYear to c_LearnTeConvEndYear: assuming linear convergence of regional learning curves to global values
-  + ( (pm_ttot_val(t) - c_LearnTeConvStartYear) / (c_LearnTeConvEndYear-c_LearnTeConvStartYear)  
-      * ( fm_dataglob("floorcost",teLearn) 
-          + fm_dataglob("learnMult_wFC",teLearn)
-            * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-                + pm_capCumForeign(t,regi,teLearn)
-              ) ** fm_dataglob("learnExp_wFC",teLearn)
-      )
-
-    + (c_LearnTeConvEndYear - pm_ttot_val(t)) / (c_LearnTeConvEndYear-c_LearnTeConvStartYear)  
-      * ( pm_data(regi,"floorcost",teLearn) 
-          + pm_data(regi,"learnMult_wFC",teLearn)
-            * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-                + pm_capCumForeign(t,regi,teLearn)
-              ) ** pm_data(regi,"learnExp_wFC",teLearn)
-      )
-  )$( t.val ge c_LearnTeConvStartYear AND t.val le c_LearnTeConvEndYear )
-$endif.floorscen
-
-$ifthen.floorscen %cm_floorCostScen% == "pricestruc"
-  + ( pm_data(regi,"floorcost",teLearn) 
-      + pm_data(regi,"learnMult_wFC",teLearn)
-        * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-            + pm_capCumForeign(t,regi,teLearn)
-          ) ** pm_data(regi,"learnExp_wFC",teLearn)
-    )$( t.val ge 2020 AND t.val le 2100 )
-$endif.floorscen
-
-$ifthen.floorscen %cm_floorCostScen% == "techtrans"
-  + ( pm_data(regi,"floorcost",teLearn) 
-      + pm_data(regi,"learnMult_wFC",teLearn)
-        * ( sum(regi2, vm_capCum(t,regi2,teLearn))
-            + pm_capCumForeign(t,regi,teLearn)
-          ) ** pm_data(regi,"learnExp_wFC",teLearn)
-    )$( t.val ge 2020 AND t.val le 2100 )
-$endif.floorscen
-
-$ifthen.floorscen %cm_floorCostScen% == "default"
-*** after c_LearnTeConvEndYear: globally harmonized costs
-  + ( fm_dataglob("floorcost",teLearn) 
-      + fm_dataglob("learnMult_wFC",teLearn)
-        * ( sum(regi2, vm_capCum(t,regi2,teLearn)) 
-            + pm_capCumForeign(t,regi,teLearn) 
-            ) **(fm_dataglob("learnExp_wFC",teLearn))
-  )$(t.val gt c_LearnTeConvEndYear)
-$endif.floorscen
 ;
 *' @stop
 
@@ -548,386 +483,12 @@ $endif.floorscen
 *' Emissions result from primary to secondary energy transformation,
 *' from secondary to final energy transformation (some air pollutants), or
 *' transformations within the chain of CCS steps (Leakage).
-***-----------------------------------------------------------------------------
-q_emiTeDetail(t,regi,enty,enty2,te,enty3)$(emi2te(enty,enty2,te,enty3) OR (pe2se(enty,enty2,te) AND sameas(enty3,"cco2")) ) ..
-  vm_emiTeDetail(t,regi,enty,enty2,te,enty3)
-  =e=
-  sum(emiMkt, vm_emiTeDetailMkt(t,regi,enty,enty2,te,enty3,emiMkt))
-;
-
-***--------------------------------------------------
-*' Total energy-emissions:
-***--------------------------------------------------
-*** calculate total energy system emissions for each region and timestep:
-q_emiTe(t,regi,emiTe(enty))..
-  vm_emiTe(t,regi,enty)
-  =e=
-  sum(emiMkt, vm_emiTeMkt(t,regi,enty,emiMkt))
-;
-
-***-----------------------------------------------------------------------------
-*' Emissions per market
-*' from primary to secondary energy transformation,
-*' from secondary to final energy transformation (some air pollutants), or
-*' transformations within the chain of CCS steps (Leakage).
-***-----------------------------------------------------------------------------
-q_emiTeDetailMkt(t,regi,enty,enty2,te,enty3,emiMkt)$(
-                           emi2te(enty,enty2,te,enty3)
-                        OR (pe2se(enty,enty2,te) AND sameas(enty3,"cco2")) ) ..
-  vm_emiTeDetailMkt(t,regi,enty,enty2,te,enty3,emiMkt)
-  =e=
-  sum(emi2te(enty,enty2,te,enty3),
-    ( sum(pe2se(enty,enty2,te),
-        pm_emifac(t,regi,enty,enty2,te,enty3)
-      * vm_demPe(t,regi,enty,enty2,te)
-      )
-    + sum((ccs2Leak(enty,enty2,te,enty3),teCCS2rlf(te,rlf)),
-        pm_emifac(t,regi,enty,enty2,te,enty3)
-      * vm_co2CCS(t,regi,enty,enty2,te,rlf)
-      )
-    )$( sameas(emiMkt,"ETS") )
-  + sum(se2fe(enty,enty2,te),
-      pm_emifac(t,regi,enty,enty2,te,enty3)
-    * sum(sector$(    entyFe2Sector(enty2,sector)
-                  AND sector2emiMkt(sector,emiMkt) ),
-        vm_demFeSector(t,regi,enty,enty2,sector,emiMkt)
-        !! substract FE used for non-energy purposes (as feedstocks) so it does
-        !! not create energy-related emissions
-      - sum(entyFE2sector2emiMkt_NonEn(enty2,sector,emiMkt),
-          vm_demFeNonEnergySector(t,regi,enty,enty2,sector,emiMkt))
-      )
-    )
-  )
-;
-
-***--------------------------------------------------
-*' energy emissions from fuel extraction
-***--------------------------------------------------
-
-q_emiEnFuelEx(t,regi,emiTe(enty))..
-  v_emiEnFuelEx(t,regi,enty)
-  =e=
-***   emissions from non-conventional fuel extraction
-	sum(emi2fuelMine(enty,enty2,rlf),
-		  p_cint(regi,enty,enty2,rlf)
-		* vm_fuExtr(t,regi,enty2,rlf)
-		)$( c_cint_scen eq 1 )
-***   emissions from conventional fuel extraction
-	+ (sum(pe2rlf(enty3,rlf2),
-      sum(enty2$(peFos(enty2)),
-		    (pm_cintraw(enty2)
-		     * pm_fuExtrOwnCons(regi, enty2, enty3)
-		     * vm_fuExtr(t,regi,enty3,rlf2))$(pm_fuExtrOwnCons(regi, enty2, enty3) gt 0))))$(sameas("co2",enty))
-;
-
-
-
-***--------------------------------------------------
-*' Total energy-emissions per emission market, region and timestep
-***--------------------------------------------------
-q_emiTeMkt(t,regi,emiTe(enty),emiMkt) ..
-  vm_emiTeMkt(t,regi,enty,emiMkt)
-  =e=
-    !! emissions from fuel combustion
-    sum(emi2te(enty2,enty3,te,enty),
-      vm_emiTeDetailMkt(t,regi,enty2,enty3,te,enty,emiMkt)
-    )
-    !! energy emissions fuel extraction
-  + v_emiEnFuelEx(t,regi,enty)$( sameas(emiMkt,"ETS") )
-    !! CO2 captured from Industry sector energy consumption
-    !! Needs to be subtracted as vm_emiTeDetailMkt assumes all fuel 
-    !! is burned without capture (same for CDR sector, plastics, feedstocks)
-  - sum(emiInd37_fuel,
-      vm_emiIndCCS(t,regi,emiInd37_fuel)
-    )$( sameas(enty,"co2") AND sameas(emiMkt,"ETS") )
-    !! CO2 captured from CDR sector energy consumption (OAE and DAC)
-  - sm_capture_rate_cdrmodule
-  * sum(te_ccs33,
-      vm_co2emi_cdrFE_beforeCapture(t, regi, te_ccs33)
-  )$( sameas(enty,"co2") AND sameas(emiMkt,"ETS") )
-    !! plastic waste incineration; net from positive (fossil non-ccs) and negative (bio/syn w/ CCS)
-  + vm_wasteIncinerationEmiBalance(t,regi,enty,emiMkt)
-    !! Valve from cco2 capture step, to mangage if capture capacity and CCU/CCS
-    !! capacity don't have the same lifetime
-  + v_co2capturevalve(t,regi)$( sameas(enty,"co2") AND sameas(emiMkt,"ETS") )
-    !! CO2 from short-term CCU (short term CCU co2 is emitted again in a time
-    !! period shorter than 5 years)
-  + sum(teCCU2rlf(te2,rlf),
-      vm_co2CCUshort(t,regi,"cco2","ccuco2short",te2,rlf)
-    )$( sameas(enty,"co2") AND sameas(emiMkt,"ETS") )
-;
-
-***--------------------------------------------------
-*' Total emissions
-***--------------------------------------------------
-q_emiAllMkt(t,regi,emi,emiMkt) ..
-  vm_emiAllMkt(t,regi,emi,emiMkt)
-  =e=
-    vm_emiTeMkt(t,regi,emi,emiMkt)
-    !! Non-energy sector emissions. Note: These are emissions from all MAC
-    !! curves.  So, this includes fugitive emissions, which are sometimes also
-    !! subsumed under the term energy emissions.
-  + sum((emiMacSector2emiMac(emiMacSector,emiMac(emi)),
-         macSector2emiMkt(emiMacSector,emiMkt)),
-      vm_emiMacSector(t,regi,emiMacSector)
-    )
-    !! negative emissions from CDR module before re-release from CCU
-  + vm_emiCdr(t,regi,emi)$( sameas(emi,"co2") AND sameas(emiMkt,"ETS") )
-    !! Exogenous emissions
-  + pm_emiExog(t,regi,emi)$( sameas(emiMkt,"other") )
-    !! emissions of carbon feedstocks contained in chemicals that are not energy-related,
-    !! can be positive (fossil, emitted) or negative (non-fossil, stored in products)
-  + vm_emiFeedstockNoEnergy(t,regi,emi,emiMkt)
-;
-
-
-***--------------------------------------------------
-*' Sectoral energy-emissions used for taxation markup with cm_CO2TaxSectorMarkup
-***--------------------------------------------------
-
-*** CO2 emissions from (fossil) fuel combustion in buildings and transport (excl. bunker fuels)
-q_emiCO2Sector(t,regi,sector) $ (   sameAs(sector, "build")
-                                 OR sameAs(sector, "trans"))..
-  vm_emiCO2Sector(t,regi,sector)
-  =e=
-*** calculate direct CO2 emissions per end-use sector
-    sum(se2fe(entySe,entyFe,te),
-      sum(emiMkt$(sector2emiMkt(sector,emiMkt)),
-        pm_emifac(t,regi,entySe,entyFe,te,"co2")
-        * vm_demFeSector(t,regi,entySe,entyFe,sector,emiMkt)
-    )
-  )
-*** substract emissions of bunker fuels for transport sector
-  - sum(se2fe(entySe,entyFe,te),
-        pm_emifac(t,regi,entySe,entyFe,te,"co2")
-        * vm_demFeSector(t,regi,entySe,entyFe,sector,"other")
-  )$(sameAs(sector, "trans"))
-;
-
-***------------------------------------------------------
-*' Mitigation options that are independent of energy consumption are represented
-*' using marginal abatement cost (MAC) curves, which describe the
-*' percentage of abated emissions as a function of the costs.
-*' Baseline emissions are obtained by three different methods: by source (via emission factors),
-*' by econometric estimate, and exogenous. Emissions are calculated as
-*' baseline emissions times (1 - relative emission reduction).
-*' If coupled to MAgPIE pm_macBaseMagpie contains all N2O landuse emissions including n2o from biomass production
-*' and p_efFossilFuelExtr(regi,"pebiolc","n2obio") is zero then. If running standalone
-*' pm_macBaseMagpie does not include n2o from biomass but it is added here.
-*' In case of CO2 from landuse (co2luc), emissions can be negative.
-*' To treat these emissions in the same framework, we subtract the minimal emission level from
-*' baseline emissions. This shift factor is then added again when calculating total emissions.
-*' The endogenous baselines of non-energy emissions are calculated in the following equation:
-***------------------------------------------------------
-q_macBase(t,regi,enty)$( emiFuEx(enty) OR sameas(enty,"n2ofertin") ) ..
-  v_macBase(t,regi,enty)
-  =e=
-    sum(emi2fuel(enty2,enty),
-      p_efFossilFuelExtr(regi,enty2,enty)
-    * sum(pe2rlf(enty2,rlf), vm_fuExtr(t,regi,enty2,rlf))
-    )$( emiFuEx(enty) )
-  + ( pm_macBaseMagpie(t,regi,enty)
-    + p_efFossilFuelExtr(regi,"pebiolc","n2obio")
-    * vm_fuExtr(t,regi,"pebiolc","1")
-    )$( sameas(enty,"n2ofertin") )
-;
-
-***------------------------------------------------------
-*' Total non-energy emissions:
-***------------------------------------------------------
-q_emiMacSector(t,regi,emiMacSector(enty))..
-  vm_emiMacSector(t,regi,enty)
-  =e=
-
-    ( v_macBase(t,regi,enty)
-    * sum(emiMac2mac(enty,enty2),
-        1 - (pm_macSwitch(t,regi,enty) * pm_macAbatLev(t,regi,enty2))
-      )
-    )$( NOT sameas(enty,"co2cement_process") )
-***   cement process emissions are accounted for in the industry module
-  + ( vm_emiIndBase(t,regi,enty,"cement")
-    - vm_emiIndCCS(t,regi,enty)
-    )$( sameas(enty,"co2cement_process") )
-
-   + p_macPolCO2luc(t,regi)$( sameas(enty,"co2luc") )
-;
-
-q_emiMac(t,regi,emiMac) ..
-  vm_emiMac(t,regi,emiMac)
-  =e=
-  sum(emiMacSector2emiMac(emiMacSector,emiMac),
-    vm_emiMacSector(t,regi,emiMacSector)
-  )
-;
-
-***--------------------------------------------------
-*' All CDR emissions summed up
-***--------------------------------------------------
-q_emiCdrAll(t,regi)..
-  vm_emiCdrAll(t,regi) !! positive value
-  =e=
-  !! ---- net LUC CDR
-  !! net negative emissions from co2luc
-  - p_macBaseMagpieNegCo2(t,regi) !! negative value
-  
-  !! ---- gross non-industry CDR
-  !! 1. directly geologically stored gross atmospheric removal from pe2se-BECCS + DACCS
-  + ( !! pe2se-BECC 
-      sum(emiBECCS2te(enty,enty2,te,enty3),vm_emiTeDetail(t,regi,enty,enty2,te,enty3)) !! positive value
-        !! + gross DACC 
-      - sum(teCCS2rlf(te,rlf), vm_emiCdrTeDetail(t, regi, "dac"))) !! negative value
-      !! scaled by the fraction that gets stored geologically
-     *  v_ccsShare(t,regi) 
-  !! 2. gross CDR from Enhanced Weathering
-  - vm_emiCdrTeDetail(t, regi, "weathering") !! negative value
-  !! 3. gross ocean uptake from OAE (also excluding non-avoidable emi from calcination)
-  - vm_emiCdrTeDetail(t, regi, "oae_ng")  !! negative value
-  - vm_emiCdrTeDetail(t, regi, "oae_el")  !! negative value
-  !! 4. energy-related CDR from CDR sector (from burning biogenic or synfuel + capture + storage)
-  +  pm_emifac(t,regi,"segafos","fegas","tdfosgas","co2") * sm_capture_rate_cdrmodule
-      * (vm_demFeSector_afterTax(t,regi,"segabio","fegas","cdr","ETS") !! FE biogas
-          + vm_demFeSector_afterTax(t,regi,"segasyn","fegas","cdr","ETS")) !! FE syngas
-      !! multiply with ccs share 
-      * v_ccsShare(t,regi) 
-  !! 5. biochar CDR 
-  -  sum(emiBiochar2te(enty,enty2,te,enty3),vm_emiTeDetail(t,regi,enty,enty2,te,enty3)) !! negative value
-
-  !! ---- gross industry CDR
-  !! 1. gross industry CCS-CDR  (from burning biogenic or synfuel + capturing + storing the co2)
-  + sum(emiInd37$(not sameas(emiInd37,"co2cement_process")), 
-      vm_emiIndCCS(t,regi,emiInd37) !! positive value
-    !! multiply with bio/syn share from previous iteration (computationally too expensive to incl. in optimization)
-    * pm_NonFos_IndCC_fraction0(t,regi, emiInd37))
-    !! multiply with ccs share 
-    * v_ccsShare(t,regi) 
-  !! 2. Feedstocks
-  !! 2a) plastics CDR -- incinerated  waste that is captured + stored from  non-fossil feedstocks
-  + sum(emiMkt, 
-      vm_nonFosPlastic_incinCC(t,regi,emiMkt)  * v_ccsShare(t,regi)) !! positive value
-  !! 2b) plastics CDR -- landfilled waste from non-fossil feedstocks
-  - sum((emi,emiMkt), 
-      vm_emiNonFosNonIncineratedPlastics(t,regi,emi,emiMkt)) !! negative value
-  !! 2c) non-plastics materials CDR -- bound carbon from non-fossil feedstocks 
-  + vm_nonFosNonPlasticNonEmitted(t,regi) !! positive value
-;
-
-
-***------------------------------------------------------
-*' Total regional emissions are computed as the sum of total emissions over all emission markets.
-***------------------------------------------------------
-q_emiAll(t,regi,emi)..
-  vm_emiAll(t,regi,emi)
-  =e=
-  sum(emiMkt, vm_emiAllMkt(t,regi,emi,emiMkt))
-;
-
-***------------------------------------------------------
-*' Total regional emissions in CO2 equivalents that are part of the climate policy  are computed based on regional GHG
-*' emissions from different sectors(energy system, non-energy system, exogenous, CDR technologies).
-***------------------------------------------------------
-*mlb 8/2010* extension for multigas accounting/trading
-*cb only "static" equation to be active before cm_startyear, as multigasscen could be different from a scenario to another that is fixed on the first
-  q_co2eq(ttot,regi)$(ttot.val ge cm_startyear)..
-         vm_co2eq(ttot,regi)
-         =e=
-         sum(emiMkt, vm_co2eqMkt(ttot,regi,emiMkt));
-
-  q_co2eqMkt(ttot,regi,emiMkt)$(ttot.val ge cm_startyear)..
-  vm_co2eqMkt(ttot,regi,emiMkt)
-  =e=
-  vm_emiAllMkt(ttot,regi,"co2",emiMkt)
-  + (sm_tgn_2_pgc   * vm_emiAllMkt(ttot,regi,"n2o",emiMkt) +
-     sm_tgch4_2_pgc * vm_emiAllMkt(ttot,regi,"ch4",emiMkt)) $(cm_multigasscen eq 2 or cm_multigasscen eq 3)
-  - vm_emiMacSector(ttot,regi,"co2luc") $((cm_multigasscen eq 3) AND (sameas(emiMkt,"other")));
-
-***------------------------------------------------------
-*' Total global emissions in CO2 equivalents that are part of the climate policy also take into account foreign emissions.
-***------------------------------------------------------
-*mlb 20140108* computation of global emissions (related to cap)
-  q_co2eqGlob(t) $(t.val > 2010)..
-        vm_co2eqGlob(t) =e= sum(regi, vm_co2eq(t,regi) + pm_co2eqForeign(t,regi));
-
-***------------------------------------
-*' Linking GHG emissions to tradable emission permits.
-***------------------------------------
-*mh for each region and time step: emissions + permit trade balance < emission cap
-q_emiCap(t,regi) ..
-                vm_co2eq(t,regi) + vm_Xport(t,regi,"perm") - vm_Mport(t,regi,"perm")
-                =l= vm_perm(t,regi);
-
-***-----------------------------------------------------------------
-*** Budgets on GHG emissions (single or two subsequent time periods)
-***-----------------------------------------------------------------
-
-qm_co2eqCum(regi)..
-    v_co2eqCum(regi)
-    =e=
-    sum(ttot$(ttot.val lt sm_endBudgetCO2eq and ttot.val gt s_t_start),
-      pm_ts(ttot)
-    * vm_co2eq(ttot,regi)
-    )
-    + sum(ttot$(ttot.val eq sm_endBudgetCO2eq or ttot.val eq s_t_start),
-      pm_ts(ttot)
-    / 2
-    * vm_co2eq(ttot,regi)
-    )
-;
-
-q_budgetCO2eqGlob$(cm_emiscen=6)..
-   sum(regi, v_co2eqCum(regi))
-   =l=
-   sum(regi, pm_budgetCO2eq(regi));
-
-
-***---------------------------------------------------------------------------
-*' Definition of carbon capture :
-***---------------------------------------------------------------------------
-q_balcapture(t,regi,ccs2te(ccsCo2(enty),enty2,te)) ..
-  sum(teCCS2rlf(te,rlf), v_co2capture(t,regi,enty,enty2,te,rlf))
-  =e=
-    !! carbon captured in energy sector
-    sum(emi2te(enty3,enty4,te2,enty),
-      vm_emiTeDetail(t,regi,enty3,enty4,te2,enty)
-    )
-    !! carbon captured from CDR technologies in CDR module
-  + sum(teCCS2rlf(te,rlf), vm_co2capture_cdr(t,regi,enty,enty2,te,rlf))
-    !! carbon captured from industry
-  + sum(emiInd37, vm_emiIndCCS(t,regi,emiInd37))
-  + sum((sefe(entySe,entyFe),emiMkt)$(
-                            entyFE2sector2emiMkt_NonEn(entyFe,"indst",emiMkt) ),
-      vm_incinerationCCS(t,regi,entySe,entyFe,emiMkt)
-    )
-;
-
-***---------------------------------------------------------------------------
-*' Definition of splitting of captured CO2 to CCS, CCU and a valve (the valve
-*' accounts for different lifetimes of capture, CCS and CCU technologies s.t.
-*' extra capture capacities of CO2 capture can release CO2  directly to the
-*' atmosphere)
-***---------------------------------------------------------------------------
-q_balCCUvsCCS(t,regi) ..
-  sum(teCCS2rlf(te,rlf), v_co2capture(t,regi,"cco2","ico2",te,rlf))
-  =e=
-    sum(teCCS2rlf(te,rlf), vm_co2CCS(t,regi,"cco2","ico2",te,rlf))
-  + sum(teCCU2rlf(te,rlf), vm_co2CCUshort(t,regi,"cco2","ccuco2short",te,rlf))
-  + v_co2capturevalve(t,regi)
-;
-
-q_ccsShare(t,regi) ..
-  sum(teCCS2rlf(te, rlf), v_co2capture(t, regi, "cco2", "ico2", "ccsinje", rlf))  * 
-  v_ccsShare(t,regi) 
-  =e=
-  sum(teCCS2rlf(te, rlf), vm_co2CCS(t, regi, "cco2", "ico2", te, rlf))
-;
-
-***---------------------------------------------------------------------------
-*' Definition of the CCS transformation chain:
 ***---------------------------------------------------------------------------
 
-q_limitCCS(regi,ccs2te2(enty,"ico2",te),rlf)$teCCS2rlf(te,rlf)..
+q_limitCCS(regi,ccs2te(enty,"ico2",te),rlf)$teCCS2rlf(te,rlf)..
         sum(ttot $(ttot.val ge 2005), pm_ts(ttot) * vm_co2CCS(ttot,regi,enty,"ico2",te,rlf))
         =l=
-        pm_dataccs(regi,"quan",rlf);
+        pm_dataccs(regi,"quan",te);
 
 
 ***---------------------------------------------------------------------------
@@ -1126,7 +687,11 @@ q_shSeFe(t,regi,entySe)$(entySeBio(entySe) OR entySeSyn(entySe) OR entySeFos(ent
       vm_demFeSector_afterTax(t,regi,entySe,entyFe,sector,emiMkt)))
 ;
 
-q_shSeFeSector(t,regi,entySe,entyFe,sector,emiMkt)$((entySeBio(entySe) OR entySeSyn(entySe) OR entySeFos(entySe)) AND (sefe(entySe,entyFe) AND entyFe2Sector(entyFe,sector) AND sector2emiMkt(sector,emiMkt)))..
+q_shSeFeSector(t,regi,entySe,entyFe,sector,emiMkt)$(
+    (sefe(entySe,entyFe) AND entyFe2Sector(entyFe,sector) AND sector2emiMkt(sector,emiMkt)) AND
+    (entySeBio(entySe) OR entySeSyn(entySe)) AND
+    (NOT (sameas(entyFe,"fesos") AND (sameas(sector,"build") OR sameas(sector,"indst")))) !! exclude build/indst solids (not in share penalty; prevents zero-demand infeasibility)
+  )..
   v_shSeFeSector(t,regi,entySe,entyFe,sector,emiMkt) 
   * sum(entySe2$sefe(entySe2,entyFe),
       vm_demFeSector_afterTax(t,regi,entySe2,entyFe,sector,emiMkt)*(1+999$(sameas(sector,"CDR"))))
@@ -1175,10 +740,11 @@ q_limitCapFeH2BI(t,regi,sector)$(SAMEAS(sector,"build") OR SAMEAS(sector,"indst"
 ;
 
 ***---------------------------------------------------------------------------
-*' Enforce historical data biomass share per carrier in sector final energy for transport, buildings and industry (+- 2%)
+*' Enforce historical data biomass share per carrier in sector final energy for transport and buildings (+- 2%)
+*' Exempt industry solids as they are covered below
 ***---------------------------------------------------------------------------
 
-q_shbiofe_up(t,regi,entyFe,sector,emiMkt)$(pm_secBioShare(t,regi,entyFe,sector) and sector2emiMkt(sector,emiMkt))..
+q_shbiofe_up(t,regi,entyFe,sector,emiMkt)$(pm_secBioShare(t,regi,entyFe,sector) and sector2emiMkt(sector,emiMkt) and NOT (sameas(sector,"indst") and sameas(entyFe,"fesos")))..
   (pm_secBioShare(t,regi,entyFe,sector) + 0.02)
   *
   sum((entySe,te)$se2fe(entySe,entyFe,te), vm_demFeSector_afterTax(t,regi,entySe,entyFe,sector,emiMkt))
@@ -1186,12 +752,41 @@ q_shbiofe_up(t,regi,entyFe,sector,emiMkt)$(pm_secBioShare(t,regi,entyFe,sector) 
   sum((entySeBio,te)$se2fe(entySeBio,entyFe,te), vm_demFeSector_afterTax(t,regi,entySeBio,entyFe,sector,emiMkt))
 ;
 
-q_shbiofe_lo(t,regi,entyFe,sector,emiMkt)$(pm_secBioShare(t,regi,entyFe,sector) and sector2emiMkt(sector,emiMkt))..
+q_shbiofe_lo(t,regi,entyFe,sector,emiMkt)$(pm_secBioShare(t,regi,entyFe,sector) and sector2emiMkt(sector,emiMkt) and NOT (sameas(sector,"indst") and sameas(entyFe,"fesos")))..
   (pm_secBioShare(t,regi,entyFe,sector) - 0.02)
   *
   sum((entySe,te)$se2fe(entySe,entyFe,te), vm_demFeSector_afterTax(t,regi,entySe,entyFe,sector,emiMkt))
   =l=
   sum((entySeBio,te)$se2fe(entySeBio,entyFe,te), vm_demFeSector_afterTax(t,regi,entySeBio,entyFe,sector,emiMkt))
+;
+
+***---------------------------------------------------------------------------
+*' Enforce historical data biomass share per carrier in sector final energy for industry (+- 2%)
+*' Applies to the sum of emiMkt
+***---------------------------------------------------------------------------
+
+q_shbiofe_indst_up(t,regi,entyFe,sector)$(pm_secBioShare(t,regi,entyFe,sector) and (sameas(sector,"indst") and sameas(entyFe,"fesos")))..
+  (pm_secBioShare(t,regi,entyFe,sector) + 0.02)
+  *
+  sum(emiMkt$sector2emiMkt(sector,emiMkt),
+    sum((entySe,te)$se2fe(entySe,entyFe,te),
+      vm_demFeSector_afterTax(t,regi,entySe,entyFe,sector,emiMkt)))
+  =g=
+  sum(emiMkt$sector2emiMkt(sector,emiMkt),
+    sum((entySeBio,te)$se2fe(entySeBio,entyFe,te),
+      vm_demFeSector_afterTax(t,regi,entySeBio,entyFe,sector,emiMkt)))
+;
+
+q_shbiofe_indst_lo(t,regi,entyFe,sector)$(pm_secBioShare(t,regi,entyFe,sector) and (sameas(sector,"indst") and sameas(entyFe,"fesos")))..
+  (pm_secBioShare(t,regi,entyFe,sector) - 0.02)
+  *
+  sum(emiMkt$sector2emiMkt(sector,emiMkt),
+    sum((entySe,te)$se2fe(entySe,entyFe,te),
+      vm_demFeSector_afterTax(t,regi,entySe,entyFe,sector,emiMkt)))
+  =l=
+  sum(emiMkt$sector2emiMkt(sector,emiMkt),
+    sum((entySeBio,te)$se2fe(entySeBio,entyFe,te),
+      vm_demFeSector_afterTax(t,regi,entySeBio,entyFe,sector,emiMkt)))
 ;
 
 ***---------------------------------------------------------------------------
@@ -1203,7 +798,8 @@ q_penSeFeSectorShareDev(t,regi,entySe,entyFe,sector,emiMkt)$(
     (t.val ge 2025) AND  !!disable share incentives for historical years in buildings, industry and CDR as this should be handled by historical bounds   
     ( sefe(entySe,entyFe) AND entyFe2Sector(entyFe,sector) AND sector2emiMkt(sector,emiMkt) ) AND !!only create the equation for valid cobinations of entySe, entyFe, sector and emiMkt
     ( (entySeBio(entySe) OR entySeSyn(entySe)) ) AND !!share incentives only need to be applied to n-1 secondary energy carriers
-    ( NOT(sameas(sector,"build") AND (sameas(entyFE,"fesos"))) ) !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"build") AND (sameas(entyFe,"fesos"))) ) AND !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"indst") AND (sameas(entyFe,"fesos"))) ) !!disable industry solids share incentives
   )..
   v_penSeFeSectorShare(t,regi,entySe,entyFe,sector,emiMkt)
   =e=
@@ -1215,7 +811,8 @@ q_penSeFeSectorShareDev(t,regi,entySe,entyFe,sector,emiMkt)$(
     (t.val ge 2025) AND  !!disable share incentives for historical years in buildings, industry and CDR as this should be handled by historical bounds
     ( sefe(entySe,entyFe) AND entyFe2Sector(entyFe,sector) AND sector2emiMkt(sector,emiMkt) ) AND !!only create the equation for valid cobinations of entySe, entyFe, sector and emiMkt
     ( (entySeBio(entySe) OR entySeSyn(entySe)) ) AND !!share incentives only need to be applied to n-1 secondary energy carriers
-    ( NOT(sameas(sector,"build") AND (sameas(entyFE,"fesos"))) ) !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"build") AND (sameas(entyFe,"fesos"))) ) AND !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"indst") AND (sameas(entyFe,"fesos"))) ) !!disable industry solids share incentives
   )..
   v_penSeFeSectorShare(t,regi,entySe,entyFe,sector,emiMkt)
   =e=
@@ -1227,7 +824,8 @@ q_penSeFeSectorShareDev(t,regi,entySe,entyFe,sector,emiMkt)$(
     (t.val ge 2025) AND  !!disable share incentives for historical years in buildings, industry and CDR as this should be handled by historical bounds
     ( sefe(entySe,entyFe) AND entyFe2Sector(entyFe,sector) AND sector2emiMkt(sector,emiMkt) ) AND !!only create the equation for valid cobinations of entySe, entyFe, sector and emiMkt
     ( (entySeBio(entySe) OR entySeSyn(entySe)) ) AND !!share incentives only need to be applied to n-1 secondary energy carriers
-    ( NOT(sameas(sector,"build") AND (sameas(entyFE,"fesos"))) ) !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"build") AND (sameas(entyFe,"fesos"))) ) AND !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"indst") AND (sameas(entyFe,"fesos"))) ) !!disable industry solids share incentives
   )..
   v_penSeFeSectorShare(t,regi,entySe,entyFe,sector,emiMkt)
   =e=
@@ -1239,7 +837,8 @@ q_minMaxPenSeFeSectorShareDev(t,regi,entySe,entyFe,sector,emiMkt)$(
     (t.val ge 2025) AND  !!disable share incentives for historical years in buildings, industry and CDR as this should be handled by historical bounds
     ( sefe(entySe,entyFe) AND entyFe2Sector(entyFe,sector) AND sector2emiMkt(sector,emiMkt) ) AND !!only create the equation for valid cobinations of entySe, entyFe, sector and emiMkt
     ( (entySeBio(entySe) OR entySeSyn(entySe)) ) AND !!share incentives only need to be applied to n-1 secondary energy carriers
-    ( NOT(sameas(sector,"build") AND (sameas(entyFE,"fesos"))) ) !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"build") AND (sameas(entyFe,"fesos"))) ) AND !!disable buildings solids share incentives
+    ( NOT(sameas(sector,"indst") AND (sameas(entyFe,"fesos"))) ) !!disable industry solids share incentives
   )..
   (
     v_shSeFe(t,regi,entySe)
