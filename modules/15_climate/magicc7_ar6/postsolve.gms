@@ -90,9 +90,9 @@ $ifthen.cm_magicc_tirf "%cm_magicc_temperatureImpulseResponse%" == "on"
 * runtime is ca 30s, so switching on TIRF adds ca 10min to runtime
 if( ((iteration.val le 10) or ( mod(iteration.val,5 ) eq 0)) ,
     execute.checkErrorLevel "Rscript climateAssessmentImpulseResponse.R";
-    execute_loadpoint 'pm_magicc_temperatureImpulseResponse'  pm_temperatureImpulseResponseCO2 = pm_temperatureImpulseResponse;
+    execute_loadpoint 'p15_impulse'  pm_temperatureImpulseResponseCO2 = pm_temperatureImpulseResponse;
 $ifthen.cm_SLR %cm_SLR% == "on"
-    execute_loadpoint 'pm_magicc_temperatureImpulseResponse' pm_slrImpulseResponseCO2 = pm_slrImpulseResponse;
+    execute_loadpoint 'p15_impulse' pm_slrImpulseResponseCO2 = pm_slrImpulseResponse;
     pm_slrImpulseResponseCO2(tall2,tall) = pm_slrImpulseResponseCO2(tall2,tall)/1000;
 $endif.cm_SLR
 );

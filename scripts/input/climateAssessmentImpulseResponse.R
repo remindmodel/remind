@@ -256,20 +256,20 @@ runTimes <- c(runTimes, "write_gdx start" = Sys.time())
 oupt %>%
   rename(value = tirf) %>%
   write.gdx(
-    "pm_magicc_temperatureImpulseResponse.gdx",
+    "p15_impulse.gdx",
     varmap  = varmap,
     dimCols = c("tall", "tall1")
   )
 cat(
   date(), "climateAssessmentImpulseResponse.R: Wrote", paste(varmap, collapse = ", "),
-  "to 'pm_magicc_temperatureImpulseResponse.gdx'\n"
+  "to 'p15_impulse.gdx'\n"
 )
 runTimes <- c(runTimes, "write_gdx end" = Sys.time())
 
 if (cfg$isArchived) {
   runTimes <- c(runTimes, "archive_data start" = Sys.time())
   dir.create(cfg$archiveDir, showWarnings = FALSE)
-  extras <- c(normalizePath(file.path(outputDir, paste0("pm_magicc_temperatureImpulseResponse.gdx")), mustWork = TRUE))
+  extras <- c(normalizePath(file.path(outputDir, paste0("p15_impulse.gdx")), mustWork = TRUE))
   # Use the run mode as suffix to the tar archive file name, hence the paste0("_", cfg$mode)
   tarfile <- archiveClimateAssessmentData(cfg$climateDir, cfg$archiveDir, paste0("_", cfg$mode), extraFiles = extras)
   cat(
