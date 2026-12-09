@@ -123,112 +123,112 @@ PERIODS = [2020, 2025, 2030, 2040, 2050]
 # values. Field values are listed explicitly instead of relying on POSTED adding
 # new ones.
 QUERIES = {
-    "elh2": {
-        "tedf": "Tech|Electrolysis",
-        "input": "Electricity",
-        "output": "Hydrogen",
-        "select": {"subtech": ["AEL", "PEM"], "size": ["1 MW", "100 MW"], "country": ["GLO"]},
-        "properties": ["inco0", "eta", "omf"],
-    },
-    "ngcc": {
-        "tedf": "Tech|Gas Turbine",
-        "input": "Natural Gas",
-        "output": "Electricity",
-        "select": {"subtech": ["CCGT conventional"], "mode_h2": ["NG"]},
-        "properties": ["inco0", "eta", "omf"],
-    },
+    # "elh2": {
+    #     "tedf": "Tech|Electrolysis",
+    #     "input": "Electricity",
+    #     "output": "Hydrogen",
+    #     "select": {"subtech": ["AEL", "PEM"], "size": ["1 MW", "100 MW"], "country": ["GLO"]},
+    #     "properties": ["inco0", "eta", "omf"],
+    # },
+    # "ngcc": {
+    #     "tedf": "Tech|Gas Turbine",
+    #     "input": "Natural Gas",
+    #     "output": "Electricity",
+    #     "select": {"subtech": ["CCGT conventional"], "mode_h2": ["NG"]},
+    #     "properties": ["inco0", "eta", "omf"],
+    # },
     # POSTED has OPEX Variable only for the CCGT with carbon capture, which is
     # also why ngcc and h2turb do not get an omv
-    "ngccc": {
-        "tedf": "Tech|Gas Turbine",
-        "input": "Natural Gas",
-        "output": "Electricity",
-        "select": {"subtech": ["CCGT CC"], "mode_h2": ["NG"]},
-        "properties": ["inco0", "eta", "omf", "omv"],
-    },
-    "h2turb": {
-        "tedf": "Tech|Gas Turbine",
-        "input": "Hydrogen",
-        "output": "Electricity",
-        "select": {"subtech": ["CCGT H2-ready"], "mode_h2": ["H2"]},
-        "properties": ["inco0", "eta", "omf"],
-    },
-    "gash2": {
-        "tedf": "Tech|Steam Methane Reforming",
-        "input": "Natural Gas",
-        "output": "Hydrogen",
-        "select": {"subtech": ["SMR"], "capture_rate": ["0.00%"]},
-        "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
-    },
+    # "ngccc": {
+    #     "tedf": "Tech|Gas Turbine",
+    #     "input": "Natural Gas",
+    #     "output": "Electricity",
+    #     "select": {"subtech": ["CCGT CC"], "mode_h2": ["NG"]},
+    #     "properties": ["inco0", "eta", "omf", "omv"],
+    # },
+    # "h2turb": {
+    #     "tedf": "Tech|Gas Turbine",
+    #     "input": "Hydrogen",
+    #     "output": "Electricity",
+    #     "select": {"subtech": ["CCGT H2-ready"], "mode_h2": ["H2"]},
+    #     "properties": ["inco0", "eta", "omf"],
+    # },
+    # "gash2": {
+    #     "tedf": "Tech|Steam Methane Reforming",
+    #     "input": "Natural Gas",
+    #     "output": "Hydrogen",
+    #     "select": {"subtech": ["SMR"], "capture_rate": ["0.00%"]},
+    #     "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
+    # },
     # autothermal rather than steam methane reforming, its flue gas is
     # concentrated enough to capture from, which is why POSTED gives it a
     # capture rate and REMIND's gash2c is documented with capture
-    "gash2c": {
-        "tedf": "Tech|Steam Methane Reforming",
-        "input": "Natural Gas",
-        "output": "Hydrogen",
-        "select": {"subtech": ["ATR"], "capture_rate": ["94.50%"]},
-        "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
-    },
-    "coalh2": {
-        "tedf": "Tech|Coal Gasification",
-        "input": "Coal",
-        "output": "Hydrogen",
-        "select": {"carbon_capture": ["w/o CC"]},
-        "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
-    },
-    "coalh2c": {
-        "tedf": "Tech|Coal Gasification",
-        "input": "Coal",
-        "output": "Hydrogen",
-        "select": {"carbon_capture": ["w/ CC"]},
-        "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
-    },
+    # "gash2c": {
+    #     "tedf": "Tech|Steam Methane Reforming",
+    #     "input": "Natural Gas",
+    #     "output": "Hydrogen",
+    #     "select": {"subtech": ["ATR"], "capture_rate": ["94.50%"]},
+    #     "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
+    # },
+    # "coalh2": {
+    #     "tedf": "Tech|Coal Gasification",
+    #     "input": "Coal",
+    #     "output": "Hydrogen",
+    #     "select": {"carbon_capture": ["w/o CC"]},
+    #     "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
+    # },
+    # "coalh2c": {
+    #     "tedf": "Tech|Coal Gasification",
+    #     "input": "Coal",
+    #     "output": "Hydrogen",
+    #     "select": {"carbon_capture": ["w/ CC"]},
+    #     "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
+    # },
     # both the hydrogen to liquids route REMIND models with it and Fischer-
     # Tropsch synthesis are in POSTED, and their costs are averaged
-    "MeOH": [
-        {
-            "tedf": "Tech|Methanol Synthesis",
-            "input": "Hydrogen",
-            "output": "Methanol",
-            "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
-        },
-        {
-            "tedf": "Tech|Fischer-Tropsch",
-            "input": "Hydrogen",
-            "output": "Fischer-Tropsch Fuel",
-            "properties": ["inco0", "eta", "omf", "lifetime"],
-        },
-    ],
-    "idr": {
-        "tedf": "Tech|Direct Reduction of Iron",
-        "output": "Direct Reduced Iron",
-        "select": {"carbon_capture": ["No Capture"]},
-        "properties": ["inco0", "omf"],
-    },
-    "idrcc": {
-        "tedf": "Tech|Direct Reduction of Iron",
-        "output": "Direct Reduced Iron",
-        "select": {"carbon_capture": ["With Capture"]},
-        "properties": ["inco0", "omf", "omv"],
-    },
-    "eaf": {
-        "tedf": "Tech|Electric Arc Furnace",
-        "output": "Steel Liquid",
-        "properties": ["inco0", "omf", "omv"],
-    },
-    "bf": {
-        "tedf": "Tech|Integrated Blast Furnace and Basic Oxygen Furnace",
-        "output": "Steel Hot-rolled Coil",
-        "select": {"carbon_capture": ["No Capture"]},
-        "properties": ["omf", "lifetime"],
-    },
-    "bof": {
-        "tedf": "Tech|Integrated Blast Furnace and Basic Oxygen Furnace",
-        "output": "Steel Hot-rolled Coil",
-        "select": {"carbon_capture": ["No Capture"]},
-        "properties": ["omf", "omv", "lifetime"],
-    },
+    # "MeOH": [
+    #     {
+    #         "tedf": "Tech|Methanol Synthesis",
+    #         "input": "Hydrogen",
+    #         "output": "Methanol",
+    #         "properties": ["inco0", "eta", "omf", "omv", "lifetime"],
+    #     },
+    #     {
+    #         "tedf": "Tech|Fischer-Tropsch",
+    #         "input": "Hydrogen",
+    #         "output": "Fischer-Tropsch Fuel",
+    #         "properties": ["inco0", "eta", "omf", "lifetime"],
+    #     },
+    # ],
+    # "idr": {
+    #     "tedf": "Tech|Direct Reduction of Iron",
+    #     "output": "Direct Reduced Iron",
+    #     "select": {"carbon_capture": ["No Capture"]},
+    #     "properties": ["inco0", "omf"],
+    # },
+    # "idrcc": {
+    #     "tedf": "Tech|Direct Reduction of Iron",
+    #     "output": "Direct Reduced Iron",
+    #     "select": {"carbon_capture": ["With Capture"]},
+    #     "properties": ["inco0", "omf", "omv"],
+    # },
+    # "eaf": {
+    #     "tedf": "Tech|Electric Arc Furnace",
+    #     "output": "Steel Liquid",
+    #     "properties": ["inco0", "omf", "omv"],
+    # },
+    # "bf": {
+    #     "tedf": "Tech|Integrated Blast Furnace and Basic Oxygen Furnace",
+    #     "output": "Steel Hot-rolled Coil",
+    #     "select": {"carbon_capture": ["No Capture"]},
+    #     "properties": ["omf", "lifetime"],
+    # },
+    # "bof": {
+    #     "tedf": "Tech|Integrated Blast Furnace and Basic Oxygen Furnace",
+    #     "output": "Steel Hot-rolled Coil",
+    #     "select": {"carbon_capture": ["No Capture"]},
+    #     "properties": ["omf", "omv", "lifetime"],
+    # },
 }
 
 # every technology mapped to a list of queries, the ones with a single one get a
