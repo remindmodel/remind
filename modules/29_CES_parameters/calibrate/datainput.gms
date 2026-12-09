@@ -239,20 +239,15 @@ pm_cesdata(t,regi,ppfKap,"quantity") = p29_capitalQuantity(t,regi,ppfKap);
 *** Assume fehe_otherInd at 0.1% of fega_otherInd for regions with zero
 *** fehe_otherInd in historic periods (2005-2015 and 2020) (IND, LAM, MEA, SSA, JPN) 
 loop ((t,regi_dyn29(regi))$(
-                           (t_29hist(t) or t.val eq 2020)
-                           and
-                           pm_cesdata(t,regi,"fehe_otherInd","quantity") eq 0 ),
-  pm_cesdata(t,regi,"fehe_otherInd","quantity")
-  = 1e-4
-  * pm_cesdata(t,regi,"fega_otherInd","quantity");
-
-  pm_cesdata(t,regi,"fehe_otherInd","offset_quantity")
-  = -pm_cesdata(t,regi,"fehe_otherInd","quantity");
+  (t_29hist(t) or t.val eq 2020) and pm_cesdata(t,regi,"fehe_otherInd","quantity") eq 0 ),
+  pm_cesdata(t,regi,"fehe_otherInd","quantity") = 1e-3 * pm_cesdata(t,regi,"fega_otherInd","quantity");
+  pm_cesdata(t,regi,"fehe_otherInd","offset_quantity") = -pm_cesdata(t,regi,"fehe_otherInd","quantity");
 );
 
 *** Set feh2 and feelhth in historic periods (2005-2015 and 2020) to 0.1% of fega and feelwlth
-loop (t,regi_dyn29(regi),pf_quantity_shares_37(in,in2))$(t_29hist(t) or t.val eq 2020),
-  pm_cesdata(t,regi,in,"quantity") = 1e-4 * pm_cesdata(t,regi,in2,"quantity");
+loop ((t,regi_dyn29(regi),pf_quantity_shares_37(in,in2))$(
+  t_29hist(t) or t.val eq 2020),
+  pm_cesdata(t,regi,in,"quantity") = 1e-3 * pm_cesdata(t,regi,in2,"quantity");
   pm_cesdata(t,regi,in,"offset_quantity") = -pm_cesdata(t,regi,in,"quantity");
 );
 
