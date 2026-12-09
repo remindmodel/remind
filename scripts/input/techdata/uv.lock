@@ -101,7 +101,7 @@ wheels = [
 [[package]]
 name = "posted"
 version = "0.6.0"
-source = { git = "https://github.com/PhilippVerpoort/posted.git?rev=321ed7d497d98f422947589d535ca1e4a6155e67#321ed7d497d98f422947589d535ca1e4a6155e67" }
+source = { git = "https://github.com/PhilippVerpoort/posted.git?rev=v0.6.0-14-g3729c87#3729c878be81f7e52008efa24d3727cc24315750" }
 dependencies = [
     { name = "cet-units" },
     { name = "numpy" },
@@ -160,7 +160,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "cet-units", git = "https://github.com/PhilippVerpoort/cet-units.git?rev=v0.3.0" },
-    { name = "posted", git = "https://github.com/PhilippVerpoort/posted.git?rev=321ed7d497d98f422947589d535ca1e4a6155e67" },
+    { name = "posted", git = "https://github.com/PhilippVerpoort/posted.git?rev=v0.6.0-14-g3729c87" },
 ]
 
 [[package]]
