@@ -690,22 +690,22 @@ parameter
   cm_optimisticMAC       = 0;        !! def = 0
 *'
 parameter
-  cm_co2captureInd             "carbon capture for Industry on/off"
+  cm_co2captureInd             "carbon capture for Industry off/on"
 ;
   cm_co2captureInd          = 1;        !! def = 1   !! regexp = 0|1
 *'
 parameter
-  cm_co2captureCement             "carbon capture for cement sub-sector on/off"
+  cm_co2captureCement             "carbon capture for cement sub-sector off/on"
 ;
   cm_co2captureCement          = 1;        !! def = 1   !! regexp = 0|1
 *'
 parameter
-  cm_co2captureChemicals          "carbon capture for chemicals sub-sector on/off"
+  cm_co2captureChemicals          "carbon capture for chemicals sub-sector off/on"
 ;
   cm_co2captureChemicals       = 1;        !! def = 1   !! regexp = 0|1
 *'
 parameter
-  cm_co2captureSteel              "carbon capture for steel sub-sector on/off"
+  cm_co2captureSteel              "carbon capture for steel sub-sector off/on"
 ;
   cm_co2captureSteel           = 1;        !! def = 1   !! regexp = 0|1
 *'
