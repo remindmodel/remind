@@ -25,7 +25,7 @@ activeConvMessage80("infes") = YES;
 activeConvMessage80("surplus") = YES;
 activeConvMessage80("nonopt") = YES;
 activeConvMessage80("IterationNumber") = YES;
-if(cm_TaxConvCheck eq 1, activeConvMessage80("taxconv") = YES;);
+if(cm_TaxConvCheck = 1, activeConvMessage80("taxconv") = YES;);
 ***activeConvMessage80("anticip") = YES;
 activeConvMessage80("globalbudget") = YES;
 $if %carbonprice% == "functionalForm" activeConvMessage80("peakbudget") = YES;

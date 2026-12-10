@@ -10,7 +10,7 @@ parameter
 *** parameters for ajustments within one iteration. These cause price anticipation
 p80_priceAnticipStrength(all_enty)            "Parameter governing price anticipation on commodity markets"
 
-*** parameters for ajustments between differ  ent iterations
+*** parameters for ajustments between different iterations
 p80_longTermFac(all_enty)                     "Long term price ajustment elasticity"
 p80_shortTermFac(all_enty)                    "Short term price ajustment elasticity"
 p80_tradeAdj(all_enty)                        "Adjustment costs for changes of trade pattern between iterations"
@@ -22,9 +22,9 @@ p80_pvpFallback(ttot,all_enty)                "Helper parameter. Price path from
 p80_regiMarketVolume(ttot,all_regi,all_enty)  "Regional market volume of a trade item, used for normalisation [amount of trade item]"
 p80_globMarketVolume(ttot,all_enty)           "Global market volume of a trade item, used for normalisation [amount of trade item]"
 p80_intertempSurplusRevenue(all_enty)         "Aggregated intertemporal value of the surplus [T$2017]"
-p80_itertempMarketRevenue(all_enty)           "Aggregated intertemporal market volume [T$2017]"
+p80_intertempMarketRevenue(all_enty)          "Aggregated intertemporal market volume [T$2017]"
 
-*** parameter containing the respective leve l values from last iteration (the first set of values taken from gdx in the first iteration, respectively)
+*** parameter containing the respective level values from last iteration (the first set of values taken from gdx in the first iteration, respectively)
 p80_Mport0(tall,all_regi,all_enty)            "Imports in last iteration"
 p80_surplus(tall,all_enty,iteration)          "Surplus on commodity market"
 p80_defic_trade(all_enty)                     "Surplus in monetary terms over all times on commodity markets [T$2017]"

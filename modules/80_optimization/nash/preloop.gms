@@ -28,19 +28,17 @@ loop(ttot $ (ttot.val >= 2005),
     );
 
 *** initialise trade volumes from gdx, and set missing values to zero
+    vm_Xport.l(ttot,regi,trade) $ (vm_Xport.l(ttot,regi,trade) = NA) = 0;
+    vm_Mport.l(ttot,regi,trade) $ (vm_Mport.l(ttot,regi,trade) = NA) = 0;
     pm_Xport0(ttot,regi,trade)  = vm_Xport.l(ttot,regi,trade);
     p80_Mport0(ttot,regi,trade) = vm_Mport.l(ttot,regi,trade);
-    pm_Xport0(ttot,regi,trade)  $ (pm_Xport0(ttot,regi,trade) = NA) = 0;
-    vm_Xport.l(ttot,regi,trade) $ (pm_Xport0(ttot,regi,trade) = NA) = 0;
-    p80_Mport0(ttot,regi,trade) $ (p80_Mport0(ttot,regi,trade) = NA) = 0;
-    vm_Mport.l(ttot,regi,trade) $ (p80_Mport0(ttot,regi,trade) = NA) = 0;
 
 *** initialise market volume for different trades; has to match calculation in nash/postsolve
     p80_regiMarketVolume(ttot,regi,"good")  = vm_cons.l(ttot,regi);
-    p80_regiMarketVolume(ttot,regi,"perm")  = abs(pm_shPerm(ttot,regi) * pm_emicapglob(ttot));
+    p80_regiMarketVolume(ttot,regi,"perm")  = abs(pm_shPerm(ttot,regi) * pm_emicapglob("2050"));
     p80_regiMarketVolume(ttot,regi,tradePe) = (sum(rlf, vm_fuExtr.l(ttot,regi,tradePe,rlf)) + vm_prodPe.l(ttot,regi,tradePe)) / 2;
     p80_regiMarketVolume(ttot,regi,trade)   = max(sm_eps, p80_regiMarketVolume(ttot,regi,trade)); !! ensure market volume is positive
-
+    
     p80_taxrev0(ttot,regi) = vm_taxrev.l(ttot,regi);
   );
 );

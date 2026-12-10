@@ -74,23 +74,23 @@ pm_cumEff(t, regi, in) = 100;
 o80_trackSurplusSign(ttot,trade,iteration) $ (not tradeSe(trade)) = 0;
 
 *** AJS: need to set (any) values for the following variables/parameters so that GAMS imports them from the gdx
-pm_pvp(ttot,trade)$(ttot.val ge 2005) = NA;
-p80_pvpFallback(ttot,trade)$(ttot.val ge 2005) = NA;
-pm_Xport0(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-p80_Mport0(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-vm_Xport.l(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-vm_Mport.l(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-vm_cons.l(ttot,regi)$(ttot.val ge 2005) = 0;
-vm_emiTe.l(ttot,regi,"CO2")$(ttot.val ge 2005) = NA;  
-vm_fuExtr.l(ttot,regi,tradePe,rlf)$(ttot.val ge 2005) = 0;
-vm_prodPe.l(ttot,regi,tradePe)$(ttot.val ge 2005) = 0;    
-vm_taxrev.l(ttot,regi)$(ttot.val gt 2005) = 0;
+pm_pvp(ttot,trade) $ (ttot.val >= 2005) = NA;
+p80_pvpFallback(ttot,trade) $ (ttot.val >= 2005) = NA;
+pm_Xport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
+p80_Mport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
+vm_Xport.l(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
+vm_Mport.l(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
+vm_cons.l(ttot,regi) $ (ttot.val >= 2005) = 0;
+vm_emiTe.l(ttot,regi,"CO2") $ (ttot.val >= 2005) = NA;  
+vm_fuExtr.l(ttot,regi,tradePe,rlf) $ (ttot.val >= 2005) = 0;
+vm_prodPe.l(ttot,regi,tradePe) $ (ttot.val >= 2005) = 0;    
+vm_taxrev.l(ttot,regi) $ (ttot.val > 2005) = 0;
 vm_co2eq.l(ttot,regi) = 0;
 vm_emiAll.l(ttot,regi,enty) = 0;
 p80_repy(all_regi,solveinfo80) = 0;
 p80_repy_iteration(all_regi,solveinfo80,iteration) = 0;
 p80_repy_nashitr_solitr(all_regi,solveinfo80,iteration,sol_itr) = 0;
-pm_capCumForeign(ttot,regi,teLearn)$(ttot.val ge 2005)=0;
+pm_capCumForeign(ttot,regi,teLearn) $ (ttot.val >= 2005)=0;
 qm_co2eqCum.m(regi) = 0;
 q80_budgetPermRestr.m(regi) = 0;
 

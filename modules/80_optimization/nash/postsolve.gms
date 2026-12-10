@@ -39,11 +39,11 @@ loop(trade $ (not tradeSe(trade)),
 *'      market revenue = price * duration * market yearly volume (or pm_pvp * pm_ts * p80_regiMarketVolume)
   p80_intertempSurplusRevenue(trade) = sum(ttot $ (ttot.val >= cm_startyear),
     pm_pvp(ttot,trade) * pm_ts(ttot) * p80_surplus(ttot,trade,iteration));
-  p80_itertempMarketRevenue(trade) = max(sm_eps, sum((ttot, regi) $ (ttot.val >= 2005),
+  p80_intertempMarketRevenue(trade) = max(sm_eps, sum((ttot, regi) $ (ttot.val >= 2005),
     pm_pvp(ttot,trade) * pm_ts(ttot) * p80_regiMarketVolume(ttot,regi,trade)));
 
   p80_longTermCorrect(trade,iteration) =
-    p80_longTermFac(trade) * p80_intertempSurplusRevenue(trade) / p80_itertempMarketRevenue(trade);
+    p80_longTermFac(trade) * p80_intertempSurplusRevenue(trade) / p80_intertempMarketRevenue(trade);
 
 *' Short term price correction takes into account the market surplus volume of a single time step
 *' For permit and primary energy trade, price anticipation impacts the price correction
@@ -78,7 +78,7 @@ loop(ttot $ (ttot.val >= 2005),
 
 *** After 10 iterations, if the surplus keeps the same sign, apply a multiplicative factor on price correction to speed up convergence
 *** The multiplicative factor follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
-      if(iteration.val > 10 + o80_trackSurplusSign(ttot,trade,iteration),
+      if(iteration.val > 10,
         o80_counter_iteration_trade_ttot(ttot,trade,iteration) = max(1, o80_trackSurplusSign(ttot,trade,iteration) - 3);
         p80_shortTermCorrect(ttot,trade,iteration) = p80_shortTermCorrect(ttot,trade,iteration) * o80_counter_iteration_trade_ttot(ttot,trade,iteration);
       );
@@ -122,7 +122,7 @@ loop(trade $ (not tradeSe(trade)),
 );
 p80_defic_sum("1") = 1;
 p80_defic_sum(iteration) = sum(trade $ (not tradeSe(trade)), p80_defic_trade(trade)); 
-p80_defic_sum_rel(iteration) = 100 * p80_defic_sum(iteration) / (p80_itertempMarketRevenue("good") / pm_pvp("2005","good"));
+p80_defic_sum_rel(iteration) = 100 * p80_defic_sum(iteration) / (p80_intertempMarketRevenue("good") / pm_pvp("2005","good"));
 
 
 *** adjust parameters for next iteration 
@@ -280,7 +280,7 @@ if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFact
 );
 
 *' criterion "Were there enough iterations": currently set to allow for at least 4 iterations with EDGE-T
-if(iteration.val < cm_startIter_EDGET + 4,
+if(iteration.val < smin(edgeTransportIter, edgeTransportIter.val) + 4,
   s80_bool = 0;                
   p80_messageShow("IterationNumber") = YES;
 );
@@ -313,30 +313,21 @@ $endif.emiMkt
 $ifthen.NDC "%carbonprice%" == "NDC" 
 $ifthen.targetCheck  "%cm_NDC_TargetCheckConv%" == "on"
 *** additional criterion: Were NDC emissions targets reached?
-loop((t,regi)$pm_NDCEmiTargetDeviation(t,regi),
+loop((t,regi) $ pm_NDCEmiTargetDeviation(t,regi),
 *** pm_NDCEmiTargetDeviation gives the difference between actual model emissions and target emissions normalized to target emissions, 
 *** so a negative value means that actual emissions are below target, while a positive value means that actual emissions are above target.
 *** The convergence criterion is that actual emissions should at max up to cm_NDC_target_DevTol above the target. 
-*** However, if co2 price is already at co2 price limit, then the convergence criterion is not applied, as the model cannot increase co2 price anymore to reduce emissions.
-$ifthen not "%cm_CO2PriceLimit%" == "off"
-  if(   (      pm_CO2PriceLimit(t,regi) gt 0 
-*** If CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied, 
-*** as the model cannot increase CO2 price anymore to reduce emissions.
-          AND  pm_taxCO2eq(t,regi) lt 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC ),
-    if( (pm_NDCEmiTargetDeviation(t,regi)  le -cm_NDC_target_DevTol),
-      s80_bool = 0;
-      p80_messageShow("NDC") = YES;
-      pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
-    );
-  );
-$else
-  if( (pm_NDCEmiTargetDeviation(t,regi)  le -cm_NDC_target_DevTol),
-      s80_bool = 0;
-      p80_messageShow("NDC") = YES;
-      pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
-  );
-$endif
+*** However, if CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied,
+*** as the model cannot increase co2 price anymore to reduce emissions.
 
+  if(pm_NDCEmiTargetDeviation(t,regi) <= -cm_NDC_target_DevTol
+$if not "%cm_CO2PriceLimit%" == "off"   and pm_CO2PriceLimit(t,regi) > 0 
+$if not "%cm_CO2PriceLimit%" == "off"   and pm_taxCO2eq(t,regi) < 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC
+  ,
+    s80_bool = 0;
+    p80_messageShow("NDC") = YES;
+    pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
+  );
 );
 $endif.targetCheck
 $endif.NDC
@@ -395,7 +386,7 @@ $if "%internalizeDamages%" == "off"  abs
 
 
 *** check whether difference in cumulative emissions between both time steps is within sm_peakbudget_diff_tolerance
-if (cm_iterative_target_adj eq 9 and abs(sm_peakbudget_diff) > sm_peakbudget_diff_tolerance,
+if (cm_iterative_target_adj = 9 and abs(sm_peakbudget_diff) > sm_peakbudget_diff_tolerance,
   s80_bool = 0;
   p80_messageShow("peakbudget") = YES;
 );
@@ -406,16 +397,16 @@ $ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
   p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
   loop(regi,
   !! If the deviation is positive, i.e. budget is too high and requires an increase in Carbon Price => always throw an error
-  if(p80_regionalBudget_absDev_iter(iteration,regi) ge 0,
-    if (abs(p80_regionalBudget_absDev_iter(iteration,regi)) gt pm_regionalBudget_absDevTol(regi), !! If the deviation is 
+  if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0,
+    if (abs(p80_regionalBudget_absDev_iter(iteration,regi)) > pm_regionalBudget_absDevTol(regi), !! If the deviation is 
       s80_bool = 0;
       p80_messageShow("regiBudget") = YES;
     );
   !! If the deviation is negative, i.e. budget is too low and would require a decrease of the Carbon Price => only "not converged" if the carbon price is not already very low, 
   !! "Very low" is for now <1 USD/t CO2 in 2100, tbd
   else
-    if ((abs(p80_regionalBudget_absDev_iter(iteration,regi)) gt abs(cm_budgetCO2_absDevTol)) 
-         AND (pm_taxCO2eq("2100",regi) gt (1 * sm_DptCO2_2_TDpGtC)), 
+    if ((abs(p80_regionalBudget_absDev_iter(iteration,regi)) > abs(cm_budgetCO2_absDevTol)) 
+         AND (pm_taxCO2eq("2100",regi) > (1 * sm_DptCO2_2_TDpGtC)), 
       s80_bool = 0;
       p80_messageShow("regiBudget") = YES;
     );

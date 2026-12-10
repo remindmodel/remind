@@ -32,7 +32,7 @@ q80_budg_intertemp(regi)..
     )
   );
 
-*' Quadratic adjustment costs penaliseing deviations of trade volumes from previous iteration.
+*' Quadratic adjustment costs penalising deviations of trade volumes from previous iteration.
 q80_costAdjNash(ttot,regi) $ (ttot.val >= cm_startyear) ..
   vm_costAdjNash(ttot,regi)
   =e= sum(trade $ (not tradeSe(trade)),
