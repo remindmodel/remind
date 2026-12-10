@@ -11,11 +11,12 @@ REQUIREMENTS
 - input data
 - git
 - GAMS >= 39.1.0 with CONOPT license
-- R >= 4.0. We recommend R 4.3.2.
+- R >= 4.0. We recommend R 4.6.1.
 - Windows only: RTools
 - LaTeX
 - pandoc
-- For non-default configurations: Python >= 3.7 for coupling to other models (no Python couplings in current official versions, will change in the future)
+- Python via uv
+- optional: Python with conda for climate assessment
 
 HOW TO INSTALL
 --------------
@@ -35,6 +36,12 @@ To get a specific REMIND release (e.g. 2.2.0):
 ```sh
 git clone -b v2.2.0 --filter=blob:limit=1m https://github.com/remindmodel/remind.git
 ```
+After getting a specific release, you also need to get the corresponding R environment. To do this, run
+```sh
+make restore-renv
+```
+in your REMIND folder to start an interactive script. It should let you choose a list of lockfiles. Pick the one for the release you cloned. Then it should install all the libraries in the version used in that release and use cached files.
+
 To get the latest development version (might be unstable):
 ```sh
 git clone --filter=blob:limit=1m https://github.com/remindmodel/remind.git
@@ -52,6 +59,19 @@ Please add the GAMS training license you have been provided (gamslice.txt) by sa
 In addition, *R* (<https://www.r-project.org/>) is required for pre- and postprocessing and run management (needs to be added to the user's PATH variable as well). It is recommended to also install RSudio (<https://www.rstudio.com>).
 
 On Windows you need to install [Rtools](https://cran.r-project.org/bin/windows/Rtools/) and add it to the system PATH variable.
+
+Python is required to generate and select some of the necessary input data.
+REMIND uses [`uv`](https://docs.astral.sh/uv) for that which can be downloaded with
+
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+or on Windows:
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+`uv` will install all required dependencies automatically when a run is started.
 
 For some types of REMIND output post-processing, LaTeX (<https://www.latex-project.org/get/>) and pandoc (<https://pandoc.org/installing.html>) are required. Make sure the executable "pdflatex" is added to the PATH variable of your system.
 

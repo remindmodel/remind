@@ -36,11 +36,11 @@ helpText <- "
 #'   --restart, -r:      interactively restart run(s)
 #'   --test, -t:         test scenario configuration without starting the runs
 #'   --testOneRegi, -1:  starting the REMIND run(s) in testOneRegi mode
-#'   startgroup=MYGROUP  when reading a scenario config .csv file, don't start
+#'   --startgroup=MYGROUP  when reading a scenario config .csv file, don't start
 #'                       everything specified by \"start = 1\", instead start everything
 #'                       specified by \"start = MYGROUP\". Use startgroup=* to start all.
-#'   titletag=MYTAG      append \"-MYTAG\" to all titles of all runs that are started
-#'   slurmConfig=CONFIG  use the provided CONFIG as slurmConfig: a string, or an integer <= 16
+#'   --titletag=MYTAG      append \"-MYTAG\" to all titles of all runs that are started
+#'   --slurmConfig=CONFIG  use the provided CONFIG as slurmConfig: a string, or an integer <= 16
 #'                       to select one of the options shown when running './start.R -t'.
 #'                       CONFIG is used only for scenarios where no slurmConfig
 #'                       is specified in the scenario config csv file, or
@@ -111,6 +111,12 @@ if (   'TRUE' != Sys.getenv('ignoreRenvUpdates')
 
 # initialize madrat settings
 invisible(madrat::getConfig(verbose = FALSE))
+
+# core/input/f_techdata.csv is computed from POSTED via uv, which needs
+# internet access that cluster compute nodes do not have. Do it here, on the
+# machine start.R runs on, before submit() hands the runs over to slurm.
+source("scripts/input/create_input_for_techdata.R")
+create_input_for_techdata(".")
 
 # Define colors for output
 red   <- "\033[0;31m"
@@ -441,7 +447,7 @@ if (any(c("--reprepare", "--restart") %in% flags)) {
       
       # If a starting point was provided find out what it is and how to continue
       if ("continueFromHere" %in% names(scenarios_magpie) && !is.na(scenarios_magpie[scen, "continueFromHere"])) {
-        # Let magpie.R run in first Nash iteration
+        # In any case call the script magpie.R in first Nash iteration
         cfg$gms$c_magpieIter <- paste0("1,", cfg$gms$c_magpieIter) 
 
         # Find out what is in continueFromHere

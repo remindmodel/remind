@@ -258,6 +258,10 @@ $setGlobal PE_FE_parameters  iea2014  !! def = iea2014
 *'
 *' * (on):      load existing CES parameters matching model configuration
 $setGlobal initialCap  on             !! def = on
+*'---------------------    10_emissions    ------------------------------------
+*'
+*' * (SectorAggregates): traditional structure of emissions calculation that was used in REMIND core
+$setGlobal emissions  SectorAggregates  !! def = SectorAggregates
 *'---------------------    11_aerosols    --------------------------------------
 *'
 *' * (exoGAINS2025):  new realization with base year 2020 based on cleaned GAINS2025 data that enables to choose between CEDS and GAINS as source for baseyear emissions
@@ -275,7 +279,6 @@ $setGlobal downscaleTemperature  off  !! def = off
 *'---------------------    20_growth    ------------------------------------------
 *'
 *' * (exogenous): exogenous growth
-*' * (spillover): endogenous growth with spillover externality !!Warning: not yet calibrated!!
 $setglobal growth  exogenous                !! def = exogenous
 *'---------------------    21_tax    ------------------------------------------
 *'
@@ -393,7 +396,7 @@ $setglobal emicapregi  none           !! def = none
 *' * (expoLinear): 4.5% exponential increase until cm_expoLinear_yearStart, transitioning into linear increase thereafter
 *' * (exogenous): carbon price is specified using an external input file or using the switch cm_regiExoPrice. Requires cm_emiscen = 9 and cm_iterative_target_adj = 0
 *' * (temperatureNotToExceed): [see realization for details. Test and verify before using it! ]
-*' * (NDC): implements a carbon price trajectory consistent with the NDC targets (up to 2030) and a trajectory of comparable ambition post 2030 (1.25%/yr price increase and regional convergence of carbon price). Choose version using cm_NDC_version "2023_cond", "2023_uncond", or replace 2023 by 2022, 2021 or 2018 to get all NDC published until end of these years.
+*' * (NDC): implements a carbon price trajectory consistent with the NDC emissions targets for 2030 and 2035 based on PBL target collection and own target calculations, see ./modules/45_carbonprice/NDC/input/
 *' * (NPi): National Policies Implemented, extrapolation of historical (until 2020) carbon prices
 *' * (none): no tax policy (combined with all emiscens except emiscen = 9)
 *' * (functionalFormRegi): [Under development!] Regional EOC budgets
@@ -621,9 +624,9 @@ parameter
 *' * (0): no lower bound
 *'
 parameter
-  c_macscen                 "scenario switch on whether or not to use MAC (Marginal Abatement Cost) for certain sectors not related to direct combustion of fossil fuel, e.g. fugitive emissions from old mines, forestry, agriculture and cement"
+  cm_macscen                 "scenario switch on whether or not to use MAC (Marginal Abatement Cost) for certain sectors not related to direct combustion of fossil fuel, e.g. fugitive emissions from old mines, forestry, agriculture and cement"
 ;
-  c_macscen         = 1;               !! def = 1  !! regexp = 1|2
+  cm_macscen         = 1;               !! def = 1  !! regexp = 1|2
 *' * (1): on
 *' * (2): off
 *'
@@ -909,9 +912,9 @@ parameter
   cm_rentconvcoal     = 50;        !! def = 50
 *'
 parameter
-  c_cint_scen               "additional GHG emissions from mining fossil fuels"
+  cm_cint_scen               "additional GHG emissions from mining fossil fuels"
 ;
-  c_cint_scen           = 1;         !! def = 1  !! regexp = 0|1
+  cm_cint_scen           = 1;         !! def = 1  !! regexp = 0|1
 *' *  (0): switch is off (emissions are not accounted)
 *' *  (1): switch is on (emissions are accounted)
 *'
@@ -940,10 +943,10 @@ parameter
 *' *   (6) intermediate estimate: 0.0022; max 8.6 GtCO2/yr globally
 *'
 parameter
-  c_ccscapratescen          "CCS capture rate"
+  cm_ccscapratescen          "CCS capture rate"
 ;
-  c_ccscapratescen      = 1;         !! def = 1  !! regexp = 1|2
-*' This flag determines the CO2 capture rate of selected CCS technologies
+  cm_ccscapratescen      = 1;         !! def = 1  !! regexp = 1|2
+*' This flag determines the CO2 capture rate of selected carbon capture technologies
 *' *   (1) reference (90%)
 *' *   (2) increased capture rate (99%)
 *'
@@ -1432,24 +1435,16 @@ $setglobal c_edgeTransportIter 10,12,14,16,18,20,22,24,27,30,33,36,39,42,45,50,5
 *' *  (rcp60): RCP6.0 [currently not operational: test and verify before using it!]
 *' *  (rcp85): RCP8.5 [currently not operational: test and verify before using it!]
 $setglobal cm_rcp_scen  rcp45         !! def = "rcp45"  !! regexp = none|rcp20|rcp26|rcp37|rcp45|rcp60|rcp85
-*' cm_NDC_version            "choose version of NDC targets to be applied, including differentiation between conditional vs. unconditional targets"
-*' * This switch allows to run different states of NDC targets over the past years, allowing for comparison of NDC succession over the years. 
-*' * For the latest NDC version (2026_cond/uncond), the targets are based on the collection provided by PBL. The collection provides two formats for emissions targets, which we use as follows: 
-*' * For major emitters, we derive absolute emissions targets based on a detailed collection by PBL adding our own assumptions (e.g. regarding LULUCF emissions), while
-*' * for minor emitters, we rely on the absolute emissions targets directly provided by PBL. 
-*' * while for minor emitters, absolute emissions targets are directly taken from PBL collection. 
-*' *  (2026_cond):                all NDCs conditional to international financial support published until end of 2025 (PBL collection), note that for countries / regions with target ranges (e.g. EU 66-72% 2035 target)
-*' *                              the more ambitious target is chosen even if it is strictly speaking not a conditional NDC target
-*' *  (2026_uncond):              all NDCs independent of international financial support published until end of 2025 (PBL collection), note that for countries / regions with target ranges (e.g. EU 66-72% 2035 target) 
-*' *                              the less ambitious target is chosen even if it is strictly speaking not an unconditional NDC target
-*' *  (2024_cond_extrapol):       all NDCs conditional to international financial support published until August 31, 2024 with extrapolation of 2030 targets to 2035 targets for conutries without 2035 target
-*' *  (2024_uncond_extrapol):     all NDCs independent of international financial support published until August 31, 2024 with extrapolation of 2030 targets to 2035 targets for conutries without 2035 target
-*' *  (2024_cond):                all NDCs conditional to international financial support published until August 31, 2024
-*' *  (2024_uncond):              all NDCs independent of international financial support published until August 31, 2024
-*' *  (2023_cond):                all NDCs conditional to international financial support published until December 31, 2023
-*' *  (2023_uncond):              all NDCs independent of international financial support published until December 31, 2023
-*' *  Other supported years are 2022, 2021 and 2018, always containing NDCs published until December 31 of that year
-$setglobal cm_NDC_version  2026_cond    !! def = "2024_cond" !! regexp = 20(18|2[1-6])_(un)?cond(_extrapol)?$
+*' cm_fgas_scen       "chooses the F-gas emission scenario (input f_emiFgas), independent of cm_rcp_scen"
+*'
+*' *  (MESSAGEHigh): MESSAGEix high-emission F-gas pathway (ScenarioMIP, harmonized to EDGAR7)
+*' *  (MESSAGEVeryLow): MESSAGEix very-low-emission F-gas pathway (ScenarioMIP, harmonized to EDGAR7)
+*' *  (MESSAGEMedium): MESSAGEix medium-emission F-gas pathway (ScenarioMIP, harmonized to EDGAR7)
+*' *  (MESSAGEKAFull): MESSAGEMedium with Kigali Amendment caps in all countries from 2030
+*' *  (MESSAGEKAImplemented): MESSAGEMedium with Kigali Amendment caps only in countries whose current policies include it.
+*'      Note: this scenario was based on MESSAGEVeryLow in earlier versions; it is now based on MESSAGEMedium, so results
+*'      are not comparable with runs made with the earlier input revision (8.27fgas). MESSAGEKAFull changed in the same way
+$setglobal cm_fgas_scen  MESSAGEKAImplemented  !! def = "MESSAGEKAImplemented"  !! regexp = MESSAGEHigh|MESSAGEVeryLow|MESSAGEMedium|MESSAGEKAFull|MESSAGEKAImplemented
 *' cm_NDC_targetYear            "choose years for which NDC emissions targets can be applied" [requires 45_carbonprice = NDC]
 *' * Examples on how to use:
 *' *  "2030" means that only 2030 target are included
@@ -1457,8 +1452,7 @@ $setglobal cm_NDC_version  2026_cond    !! def = "2024_cond" !! regexp = 20(18|2
 *' * Note: including target years here does not mean they are automcatically considered in the carbonprice NDC realization. 
 *' * Depending on the p45_minRatioOfCoverageToMax parameter, each region receives the target year with the highest share of emissions covered under NDCs.
 $setglobal cm_NDC_targetYear  2030, 2035    !! def = "2030, 2035"
-
-*' cm_targetDelay            "delays NDC and LTS targets beyond the default target years" [requires cm_NDC_version = 2026_cond]
+*' cm_targetDelay            "delays NDC and LTS targets beyond the default target years"
 *' *  (prisma): PRISMA asymetric rollback delays NDC and LTS target per region:
 *'      *   10 years delay for "Transition leaders": EUR, NEU, JPN (e.g. 2030 NDC shifted to 2040, 2035 NDC shifted to 2045, and 2050 NZ target shifted to 2060)
 *'      *   20 years delay for "Diversifying economies": LAM, USA, CAZ, IND, CHA, SSA, OAS
@@ -1649,10 +1643,6 @@ $setGlobal cm_quantity_regiCO2target  off !! def = off
 *** Setting capacity factors free is numerically expensive but can be helpful to see if negative prices disappear in historic years as the model is allowed to dispatch.
 $setGlobal cm_dispatchSetyDown  off   !! def = off  The amount that te producing any sety can dispatch less (in percent) - so setting "20" in a cm_dispatchSetyDown column in scenario_config will allow the model to reduce the output of this te by 20%
 *** cm_dispatchSeelDown <- "off", same as cm_dispatchSetyDown but only provides range to capacity factors of electricity generation technologies
-*** cm_steel_secondary_max_share_scenario
-*** defines maximum secondary steel share per region
-*** Share is faded in from cm_startyear or 2020 to the denoted level by region/year.
-*** Example: "2040.EUR 0.6" will cap the share of secondary steel production at 60 % in EUR from 2040 onwards
 $setGlobal cm_dispatchSeelDown  off   !! def = off  The amount that te producing seel can dispatch less (in percent) (overrides cm_dispatchSetyDown for te producing seel)
 *' *   cm_NucRegiPol "enable European region specific nuclear phase-out and new capacitiy constraints"
 $setGlobal cm_NucRegiPol   on   !! def = on
@@ -1737,11 +1727,6 @@ $setglobal cm_CES_calibration_default_prices  0.01  !!  def  =  0.01
 $setglobal cm_in_limit_price_change "ue_steel_primary, kap_steel_primary"   !! def = ""
 *** cm_calibration_string "def = off, else = additional string to include in the calibration name to be used" label for your calibration run to keep calibration files with different setups apart (e.g. with low elasticities, high elasticities)
 $setglobal cm_calibration_string  off    !!  def  =  off
-*** cm_techcosts -     use regionalized or globally homogenous technology costs for certain technologies
-*** (REG) regionalized technology costs with linear convergence between 2020 and year c_teNoLearnConvEndYr
-*** (REG2040) regionalized technology costs given by p_inco0 until 2040, then stable without convergence
-*** (GLO) globally homogenous technology costs
-$setglobal cm_techcosts  REG       !! def = REG  !! regexp = REG|REG2040|GLO
 *** cm_floorCostScen: regionally differentiated floor cost scenarios
 ***   (uniform)    uniform floor cost (almost no regional differentiation)
 ***   (pricestruc) regionally differentiated floor costs, the differentiated costs have the same ratio between regions as the ratio between 2020 tech cost values
@@ -1775,9 +1760,6 @@ $setglobal cm_floorCostScen gdpBased       !! def = gdpBased  !! regexp = unifor
 ***  ("HydrHype4") similar to Mix4 but with a strong focus on FCEVs in both passenger and freight sectors.
 ***  This information has been added on 4.10.22. Please contact the transport sector experts for more detail.
 $setGlobal cm_EDGEtr_scen  Mix2ICEban  !! def = Mix2ICEban
-*** industry
-*** maximum secondary steel share
-$setglobal cm_steel_secondary_max_share_scenario  off !! def off , switch on for maximum secondary steel share
 *** cm_import_tax
 *** set tax on imports for specific regions on traded energy carriers
 *** as a fraction of import price
@@ -1914,12 +1896,10 @@ $setglobal cm_adj_coeff_multiplier  off
 *** cm_inco0Factor "change investment costs. [factor]."
 *' *  (off): no scale-factor, use default investment costs (inco0) values
 *' *  (any value ge 0) list of techs with respective factor to change inco0 value by a multiplication factor. (e.g. "ccsinjeon 0.5,bioigccc 0.66)
-*'  Note: if %cm_techcosts% == "GLO", switch will not work for policy runs, i.e. cm_startyear > 2005, for pc, ngt and ngcc as this gets overwritten in 05_initialCap module
 $setglobal cm_inco0Factor  off !! def = off
 *** cm_inco0RegiFactor "change investment costs regionalized technology values. [factor]."
 *' *  def <- "off" = use default p_inco0 values.
 *' *  or list of techs with respective factor to change p_inco0 value by a multiplication factor. (ex. "windon 0.33, spv 0.33" makes investment costs for windon and spv 3 times cheaper)
-*' *  (note: if %cm_techcosts% == "GLO", switch will not work for policy runs, i.e. cm_startyear > 2005, for pc, ngt and ngcc as this gets overwritten in 05_initialCap module)
 $setglobal cm_inco0RegiFactor  off  !! def = off
 *' switch from standard to low and high CO2 transport & storage cost.
 *' Warning: it applies absolute values; only use it in combination with default c_techAssumptScen SSP2. 
@@ -2227,7 +2207,7 @@ $setglobal cm_taxrc_RE  none   !! def = none   !! regexp = none|REdirect
 *' (2020): Uses CEDS2024 data with 2020 as base year, and Harmsen et al. 2022 IMAGE for N2O baselines
 $setGlobal cm_emifacs_baseyear  2020          !! def = 2005
 *** Switches to choose Marginal Abatement Cost Curves (MACCs) version (PBL_2007, PBL_2022) and scenarios (Default, Pessismistic, Optimistic)
-$setGlobal c_nonco2_macc_version  PBL_2022    !! def = PBL_2007
+$setGlobal cm_nonco2_macc_version  PBL_2022    !! def = PBL_2007
 $setGlobal c_nonco2_macc_scenario  Default     !! def = Default
 *** China-specific brownfield planning pipeline (informed by Global energy monitor and pypsa capacity pipeline data, off by default)
 $setGlobal cm_chaCoalBounds off    !! def = off

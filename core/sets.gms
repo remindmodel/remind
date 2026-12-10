@@ -193,7 +193,6 @@ all_te          "all energy technologies, including from modules"
     fnrs            "fast nuclear reactor (simple structure)"
     elh2            "hydrogen electrolysis, using grid electricity"
     h2turb          "hydrogen turbine for electricity production"
-    elh2VRE         "dummy technology: hydrogen electrolysis; to demonstrate the capacities and SE flows inside the storXXX technologies"
     h2turbVRE       "dummy technology: hydrogen turbine for electricity production; to demonstrate the capacities and SE flows inside the storXXX technologies"
     h2curt          "hydrogen production from curtailment"
     h22ch4          "production of synthetic methane from hydrogen and captured carbon via methanation"
@@ -472,7 +471,6 @@ all_enty             "all types of quantities"
     peog         "aggregated oil and gas, only relevant for calibration because IEA only provides aggregated data"
     bfco2        "CO2 emission from blast furnace"
     
-*** outdated entries, still used in module 04 until structuremappings are fixed
     fesoi        "industry use of solid energy carriers"
     fehoi        "industry use of liquid energy carriers"
     fegai        "industry use of gaseous energy carriers"
@@ -877,6 +875,7 @@ sets
        welfare
        PE_FE_parameters
        initialCap
+       emissions
        aerosols
        climate
        downscaleTemperature
@@ -914,6 +913,7 @@ module2realisation(modules,*) "mapping of modules and active realisations" /
        welfare . %welfare%
        PE_FE_parameters . %PE_FE_parameters%
        initialCap . %initialCap%
+       emissions . %emissions%
        aerosols . %aerosols%
        climate . %climate%
        downscaleTemperature . %downscaleTemperature%
@@ -965,17 +965,6 @@ sets
     "operational",
     "construction",
     "planned"
-  /
-  NDC_version "NDC data version for NDC realizations of 40_techpol and 45_carbonprice"
-  /
-    2018_cond, 2018_uncond,
-    2021_cond, 2021_uncond,
-    2022_cond, 2022_uncond,
-    2023_cond, 2023_uncond,
-    2024_cond, 2024_uncond,
-    2025_cond, 2025_uncond,
-    2025_cond_extrapol, 2025_uncond_extrapol,
-    2026_cond, 2026_uncond
   /
   NPi_version "NPi data version for NPi realizations of 40_techpol and 45_carbonprice"
   /
@@ -1128,7 +1117,6 @@ te(all_te)              "energy technologies"
     fnrs            "fast nuclear reactor (simple structure)"
     elh2            "hydrogen electrolysis"
     h2turb          "hydrogen turbine for electricity production"
-    elh2VRE         "dummy technology: hydrogen electrolysis; to demonstrate the capacities and SE flows inside the storXXX technologies"
     h2turbVRE       "dummy technology: hydrogen turbine for electricity production; to demonstrate the capacities and SE flows inside the storXXX technologies"
     h2curt          "hydrogen production from curtailment"
     tdels           "transmission and distribution for electricity to stationary users"
@@ -1582,6 +1570,7 @@ teRegTechCosts(all_te) "all technologies for which we differantiate tech costs b
     csp
 ***       wind
     windon
+    windoff
 /
 
 teFlex(all_te)       "all technologies which can benefit from flexibility tax"
@@ -1872,134 +1861,6 @@ emiAP(all_enty) "Used for allocation of emission factors"
     bc
     oc
 /
-emiMac(all_enty)  "sum over sub-emissions from emiMacSector"
-/
-    co2
-    n2o
-    ch4
-/
-emiMacSector(all_enty)  "types of climate-relevant non-energy emissions with mac curve. Emissions in this set HAVE to be in emiMac2mac as well - if no MAC is available it will be set to zero automatically."
-/
-    ch4coal    "fugitive emissions from coal mining"
-    ch4gas     "fugitive emissions from gas production"
-    ch4oil     "fugitive emissions from oil production"
-    ch4wstl    "ch4 emissions from solid waste disposal on land"
-    ch4wsts    "ch4 emissions from waste water"
-    ch4rice    "ch4 emissions from rice cultivation (rice_ch4)"
-    ch4peatland "ch4 emissions from peatlands (no MAC available)"
-    ch4animals "ch4 emissions from enteric fermentation of ruminants (ent_ferm_ch4)"
-    ch4anmlwst "ch4 emissions from animal waste management(awms_ch4)"
-    ch4agwaste "ch4 emissions from agricultural waste burning (no MAC available)"
-    ch4forest  "ch4 emissions from forest burning (no MAC available)"
-    ch4savan   "ch4 emissions from savannah burning (no MAC available)"
-    n2oforest  "n2o emissions from forest burning (no MAC available)"
-    n2osavan   "n2o emissions from savannah burning (no MAC available)"
-    n2otrans   "n2o emissions from transport"
-    n2oadac    "n2o emissions from adipic acid production"
-    n2onitac   "n2o emissions from nitric acid production"
-    n2ofertin  "n2o emissions from Inorganic fertilizers (inorg_fert_n2o)"
-    n2ofertcr  "n2o emissions from decay of crop residues (resid_n2o)"
-    n2ofertsom "n2o emissions from soil organic matter loss (som_n2o)"
-    n2oanwstc  "n2o emissions from manure applied to croplands (man_crop_n2o)"
-    n2oanwstm  "n2o emissions from animal waste management (awms_n2o)"
-    n2oanwstp  "n2o emissions from manure excreted on pasture (man_past_n2o)"
-    n2oagwaste "n2o emissions from agricultural waste burning (no MAC available)"
-    n2opeatland "n2o emissions from peatlands (no MAC available)"
-    n2owaste   "n2o emissions from waste (domestic sewage)"
-    co2luc     "co2 emissions from land use change"
-    co2cement_process  "co2 from cement production (only process emissions)"
-/
-
-MacSector(all_enty)  "sectors for which mac curves exist. Some MACs are used for several emission sectors in emiMacSector."
-/
-    ch4coal    "coal mining"
-    ch4gas     "gas production"
-    ch4oil     "oil production"
-    ch4wstl    "solid waste disposal on land"
-    ch4wsts    "waste water"
-    ch4rice    "rice cultivation"
-    ch4animals "enteric fermentation of ruminants"
-    ch4anmlwst "animal waste management"
-    n2otrans   "transport"
-    n2oadac    "adipic acid production"
-    n2onitac   "nitric acid production"
-    n2ofert    "Inorganic fertilizers"
-    n2oanwst   "manure applied to croplands"
-    n2owaste   "waste (domestic sewage)"
-    co2luc     "land use change"
-    co2cement  "cement production (only process emissions)"
-    co2chemicals
-$ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "ces"
-    co2steel
-$endif.cm_subsec_model_steel
-/
-
-MacSectorMagpie(all_enty)  "land-use sectors for which mac curves exist in REMIND and in MAgPIE"
-/
-    ch4rice    "rice cultivation"
-    ch4animals "enteric fermentation of ruminants"
-    ch4anmlwst "animal waste management"
-    ch4peatland "ch4 emissions from peatlands (no MAC available)"
-    n2ofert    "Inorganic fertilizers"
-    n2oanwst   "manure applied to croplands"
-    n2opeatland "n2o emissions from peatlands (no MAC available)"
-    co2luc     "land use change"
-/
-
-emiMacMagpie(all_enty)  "types of climate-relevant non-energy emissions with mac curve where baseline emissions come from MAgPIE only"
-emiMacMagpieN2O(all_enty)  "types of climate-relevant non-energy N2O emissions with mac curve where baseline emissions come from MAgPIE only"
-/
-    n2ofertin  "n2o emissions from Inorganic fertilizers (inorg_fert_n2o)"
-    n2ofertcr  "n2o emissions from decay of crop residues (resid_n2o)"
-    n2ofertsom "n2o emissions from soil organic matter loss (som_n2o)"
-    n2oanwstc  "n2o emissions from manure applied to croplands (man_crop_n2o)"
-    n2oanwstm  "n2o emissions from animal waste management (awms_n2o)"
-    n2opeatland "n2o emissions from peatlands (no MAC available)"
-    n2oanwstp  "n2o emissions from manure excreted on pasture (man_past_n2o)"
-/
-emiMacMagpieCH4(all_enty)  "types of climate-relevant non-energy CH4 emissions with mac curve where baseline emissions come from MAgPIE only"
-/
-    ch4rice    "ch4 emissions from rice cultivation (rice_ch4)"
-    ch4animals "ch4 emissions from enteric fermentation of ruminants (ent_ferm_ch4)"
-    ch4anmlwst "ch4 emissions from animal waste management(awms_ch4)"
-    ch4peatland "ch4 emissions from peatlands (no MAC available)"
-/
-emiMacMagpieCO2(all_enty)  "types of climate-relevant non-energy CO2 emissions with mac curve where baseline emissions come from MAgPIE only"
-/
-    co2luc     "co2 emissions from land use change"
-/
-
-emiMacMagpieCO2Sub(all_enty)  "subtypes of co2luc that add up to co2luc, coming from MAgPIE, passed through REMIND for reporting, not used anywhere, remain unchanged"
-/
-    co2lucPos                    "Emi|CO2|Land-Use Change|+|Positive"
-    co2lucNegUnintent            "Emi|CO2|Land-Use Change|Negative|+|Unintentional"
-    co2lucNegIntentAR            "Emi|CO2|Land-Use Change|Negative|Intentional|+|Reforestation"
-    co2lucNegIntentAgroforestry  "Emi|CO2|Land-Use Change|Negative|Intentional|+|Agroforestry"
-    co2lucNegIntentTimber        "Emi|CO2|Land-Use Change|Negative|Intentional|+|Timber"
-    co2lucNegIntentSCM           "Emi|CO2|Land-Use Change|Negative|Intentional|+|Soil Carbon Management"
-    co2lucNegIntentPeat          "Emi|CO2|Land-Use Change|Negative|Intentional|+|Peatland"
-/
-
-emiMacExo(all_enty)  "types of climate-relevant non-energy emissions with mac curve where baseline emissions are exogenous"
-emiMacExoN2O(all_enty) "types of climate-relevant non-energy N2O emissions with mac curve where baseline emissions are exogenous"
-/
-    n2oforest  "n2o emissions from forest burning (no MAC available)"
-    n2osavan   "n2o emissions from savannah burning (no MAC available)"
-    n2oagwaste "n2o emissions from agricultural waste burning (no MAC available)"
-/
-emiMacExoCH4(all_enty)  "types of climate-relevant non-energy CH4 emissions with mac curve where baseline emissions are exogenous"
-/
-    ch4agwaste "ch4 emissions from agricultural waste burning (no MAC available)"
-    ch4forest  "ch4 emissions from forest burning (no MAC available)"
-    ch4savan   "ch4 emissions from savannah burning (no MAC available)"
-/
-
-emiFuEx(all_enty)   "fugitive emissions"
-/
-    ch4coal    "fugitive emissions from coal mining"
-    ch4gas     "fugitive emissions from gas production"
-    ch4oil     "fugitive emissions from oil production"
-/
 emi_sectors  "comprehensive sector set used for more detailed emissions accounting (REMIND-EU) and for CH4 tier 1 scaling - potentially to be integrated with similar set all_exogEmi"
 /
     power   "public electricity and heat production"
@@ -2109,37 +1970,6 @@ te2sectortdH2(all_te,emi_sectors)           "mapping of sectors to technologies 
     tdh2b.build
 /
 
-macSector2emiMkt(all_enty,all_emiMkt)  "mapping mac sectors to emission markets"
-/
-    ch4coal.ETS
-    ch4gas.ETS
-    ch4oil.ETS
-    ch4wstl.ES
-    ch4wsts.ES
-    ch4rice.ES
-    ch4animals.ES
-    ch4anmlwst.ES
-    ch4agwaste.ES
-    ch4peatland.other
-    ch4forest.other
-    ch4savan.other
-    n2oforest.other
-    n2osavan.other
-    n2otrans.ES
-    n2oadac.ETS
-    n2onitac.ETS
-    n2ofertin.ES
-    n2ofertcr.ES
-    n2ofertsom.ES
-    n2oanwstc.ES
-    n2oanwstm.ES
-    n2oanwstp.ES
-    n2oagwaste.ES
-    n2owaste.ES
-    n2opeatland.other
-    co2luc.other
-    co2cement_process.ETS
-/
 
 entyFE2sector2emiMkt_NonEn(all_enty,emi_sectors,all_emiMkt)                     "combinations of FE type, sector and emissions markets existing for FE non-energy use"
 /
@@ -2165,13 +1995,6 @@ xirog       "parameters describing exhaustible extraction costs including long-r
     xi1, xi2, xi3, xi4, xi5, xi6, xi7, xi8, dec
 /
 
-p                "parameter for ch4 and n2o waste emissions and co2 cement emissions"
-/
-    p1
-    p2
-    p3
-    p4
-/
 
 
 *** This is a work-around to ensure emissions are printed in correct order.
@@ -2183,10 +2006,9 @@ numberEmiRCP "number of emission types" / 1 * 23 /
 char            "characteristics of technologies"
 /
     mix0            "share in the production of v*_INIdemEn0, which is the energy demand in t0 minus the energy produced by couple production"
-    ccap0           "cumulated installed capacity in t0. Unit: TW"
-    inco0           "investment costs in t0. Unit: $/kW"
+    inco0           "investment costs at inco0year. Unit: $/kW"
+    inco0year       "year where inco0 holds"
     inco0_d         "Initial investment costs given in $(2015)/kW(output) capacity. Per 1000km."
-    incolearn       "Investment costs that can be reduced through learning = inco0 - floorcost. Unit: $/kW"
     floorcost       "Floor investment costs for learning technologies. Unit: $/kW"
     eta             "conversion efficiency"
     eta_d           "conversion efficiency, i.e. the amount of energy NOT lost in transportation. Per 1000km."
@@ -2197,8 +2019,6 @@ char            "characteristics of technologies"
     tlt             "technical life time"
     delta           "depreciation rate"
     learn           "learning rate"
-    learnMult_wFC   "multiplicative parameter in learning equation, adjusted to take Floor Costs into account"
-    learnExp_wFC    "exponent in learning equation, adjusted to take Floor Costs into account"
     bgrl            "lower bound on growth rate"
     bgru            "upper bound on growth rate"
     bcal            "lower bound on capacity"
@@ -2222,7 +2042,7 @@ char            "characteristics of technologies"
     tkpremused      "turn-key cost premium used in the model (with a discount rate of 3+ pure rate of time preference); in comparison to overnight costs)"
     lifetime        "average lifetime of a technology (integral under the omeg-curve). Unit: years"
     flexibility                        "representing ramping constraints or additional costs for partial load of technologies in power sector"
-    tech_stat       "technology status: how close a technology is to market readiness. Scale: 0-3, with 0 'I can go out and build a GW plant today' to 3 'Still some research necessary'"
+    tech_stat       "technology status: how close a technology is to market readiness. Scale: 0-5, with 0 'I can go out and build a GW plant today' to 3 'Still some research necessary' to 5 'Further in the future'"
     Xport           "exports"
     Mport           "imports"
     use             "financial trade costs for PE use [trl$US per TWa]"
@@ -2231,7 +2051,7 @@ char            "characteristics of technologies"
     min             "minimum"
     max             "maximum"
     usehr            "number of hours in a year when the technology is used"
-    elh2VREcapRatio    "ratio of elh2VRE capacity to storage technology capacity"
+    elh2capRatio    "ratio of elh2 capacity to storage technology capacity"
     h2turbVREcapRatio  "ratio of h2turbVRE capacity to storage technology capacity"
     batteryVREcapRatio  "ratio of battery capacity to storage technology capacity"
     priceLow        "biochar price path assumption"
@@ -2303,10 +2123,6 @@ iteration     "iterator for main (Negishi/Nash) iterations"
 /
     1*200
 /
-steps         "iterator for MAC steps"
-/
-    1*801
-/
 
 magpieIter(iteration) "Nash iterations in which MAgPIE runs in core/presolve"
 /
@@ -2343,7 +2159,6 @@ alias(teEs,teEs2);
 alias(esty,esty2);
 alias(rlf,rlf2);
 alias(regi,regi2,regi3,regi4);
-alias(steps,steps2);
 alias(all_emiMkt,emiMkt,emiMkt2);
 alias(all_emiMktExt,emiMktExt);
 alias(emi_sectors,sector,sector2);
@@ -2491,7 +2306,6 @@ se2se(all_enty,all_enty,all_te)  "map secondary energy to secondary energy using
 /
     seel.seh2.elh2
     seh2.seel.h2turb
-    seel.seh2.elh2VRE
     seh2.seel.h2turbVRE
 /
 
@@ -2691,64 +2505,6 @@ emi2fuel(all_enty,all_enty) "map emissions to fuel extraction"
     pegas.ch4gas
     peoil.ch4oil
 /
-emiMacSector2emiMac(all_enty,all_enty)   "mapping of sub-emissions to their sum"
-/
-    (co2luc,co2cement_process)                          .co2
-    (n2otrans,n2oadac,n2onitac,n2ofertin,n2ofertcr, n2ofertsom, n2oanwstc,n2oanwstm,n2opeatland,n2oanwstp,n2oagwaste,n2oforest,n2osavan,n2owaste).n2o
-    (ch4coal,ch4gas,ch4oil,ch4rice,ch4animals,ch4anmlwst,ch4agwaste,ch4peatland,ch4forest,ch4savan,ch4wstl,ch4wsts).ch4
-/
-emiMac2mac(all_enty,all_enty)            "mapping of emission sources to MACs - caution: not all MACs exist, in that case they are zero"
-/
-    ch4coal.ch4coal
-    ch4gas.ch4gas
-    ch4oil.ch4oil
-    ch4wstl.ch4wstl
-    ch4wsts.ch4wsts
-    ch4rice.ch4rice
-    ch4animals.ch4animals
-    ch4anmlwst.ch4anmlwst
-    ch4agwaste.ch4agwaste
-    ch4peatland.ch4peatland
-    ch4forest.ch4forest
-    ch4savan.ch4savan
-    n2otrans.n2otrans
-    n2oadac.n2oadac
-    n2onitac.n2onitac
-    (n2ofertin, n2ofertcr, n2ofertsom).n2ofert
-    (n2oanwstc, n2oanwstm, n2oanwstp).n2oanwst
-    n2oagwaste.n2oagwaste
-    n2opeatland.n2opeatland
-    n2owaste.n2owaste
-    n2osavan.n2osavan
-    n2oforest.n2oforest
-    co2luc.co2luc
-    co2cement_process. co2cement   "process emissions are captured by kiln CCS too"
-    co2cement    . co2cement
-    co2chemicals . co2chemicals
-$ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "ces"
-    co2steel     . co2steel
-$endif.cm_subsec_model_steel
-/
-
-emiMac2sector(all_enty,emi_sectors,sector_types,all_enty)            "mapping of emission sources from MACs to sectors (and emissions)"
-/
-    (ch4coal, ch4gas, ch4oil).extraction.process.ch4
-    (ch4wstl, ch4wsts).waste.process.ch4
-    (ch4rice, ch4animals, ch4anmlwst, ch4agwaste).agriculture.process.ch4
-    (ch4forest, ch4savan, ch4peatland).lulucf.process.ch4
-
-    (n2otrans).trans.process.n2o
-    (n2oadac, n2onitac).indst.process.n2o
-    (n2owaste).waste.process.n2o
-    (n2ofertin, n2ofertcr, n2ofertsom, n2oanwstc, n2oanwstm, n2oanwstp, n2oagwaste).agriculture.process.n2o
-    (n2oforest, n2osavan, n2opeatland).lulucf.process.n2o
-
-    (co2cement_process,co2cement,co2chemicals).indst.process.co2
-$ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "ces"
-    co2steel.indst.process.co2
-$endif.cm_subsec_model_steel
-    (co2luc).lulucf.process.co2
-/
 
 emiBECCS2te(all_enty,all_enty,all_te,all_enty) "mapping of BECCS PE,SE,technology and captured emissions"
 /
@@ -2821,7 +2577,7 @@ teSe2rlf(all_te,rlf)        "mapping for techologies to grades. Currently, the i
     igcc,igccc,pc,coaltr,coalgas,coalh2,coalh2c,coalchp,coalhp,coalftrec,coalftcrec,
     biotr,biotrmod,biogas,biogasc,bioftrec,bioftcrec,bioh2,bioh2c,biohp,biochp,bioigcc,bioigccc,
     biopyronly,biopyrhe,biopyrchp,biopyrliq,
-    elh2,h2turb,elh2VRE,h2turbVRE,bioethl,bioeths,biodiesel,tnrs,fnrs
+    elh2,h2turb,h2turbVRE,bioethl,bioeths,biodiesel,tnrs,fnrs
     ) . 1
 /
 
