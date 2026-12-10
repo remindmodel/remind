@@ -91,55 +91,6 @@ loop(ttot $ (ttot.val >= 2005),
 p80_pvp_itr(ttot,trade,iteration+1) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = 
   pm_pvp(ttot,trade) * max(0.05, 1 - p80_longTermCorrect(trade,iteration) - p80_shortTermCorrect(ttot,trade,iteration));
 
-*** AJS: feed updated prices and quantities into the next iteration, ML: adjustments in case of infeasibilities (increase import)
-loop(trade $ (not tradeSe(trade)),
-  loop(ttot $ (ttot.val >= cm_startyear),
-    pm_pvp(ttot,trade) = p80_pvp_itr(ttot,trade,iteration+1);
-    pm_Xport0(ttot,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(ttot,regi,trade);
-    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(ttot,regi,trade);
-    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 0) = vm_Mport.l(ttot,regi,trade) * 1.2;
-  );
-);
-p80_taxrev0(ttot,regi) $ (ttot.val >= max(2010, cm_startyear) and pm_SolNonInfes(regi) = 1) = vm_taxrev.l(ttot,regi);
-
-loop(trade $ (not tradeSe(trade)),
-*** AJS: calculate maximum residual surplus on markets, absolute and relative
-  loop(ttot $ (ttot.val >= cm_startyear),
-    p80_surplusMax_iter(trade,iteration,ttot) =     smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)));
-    p80_surplusMaxRel(trade,iteration,ttot) = 100 * smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)) / p80_globMarketVolume(ttot2,trade));
-  );
-  p80_surplusMax2100(trade) = p80_surplusMax_iter(trade,iteration,"2100");
-
-*** convergence indicators
-  p80_defic_trade(trade) = 1 / pm_pvp("2005","good") *
-    sum(ttot $ (ttot.val >= 2005),
-      pm_ts(ttot) * (
-          abs(p80_surplus(ttot,trade,iteration)) * pm_pvp(ttot,trade)
-        + sum(regi, abs(p80_taxrev0(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade,"good") and ttot.val >= max(2010,cm_startyear) )
-        + sum(regi, abs(vm_costAdjNash.l(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade,"good") and (ttot.val >= 2005) )
-      )
-    );
-);
-p80_defic_sum("1") = 1;
-p80_defic_sum(iteration) = sum(trade $ (not tradeSe(trade)), p80_defic_trade(trade)); 
-p80_defic_sum_rel(iteration) = 100 * p80_defic_sum(iteration) / (p80_intertempMarketRevenue("good") / pm_pvp("2005","good"));
-
-
-*** adjust parameters for next iteration 
-*** Decide on when to fade out price anticipation terms if markets are reasonably cleared (doing this too early leads to diverging markets)
-if(    smax(tradePe, p80_surplusMax_iter(tradePe,iteration,"2150")) < 0.5
-   and p80_surplusMax_iter("good",iteration,"2150") < 1
-   and p80_surplusMax_iter("perm",iteration,"2150") < 1
-   and s80_fadeoutPriceAnticipStartingPeriod = 0, !! as long as we are not fading out already
-     s80_fadeoutPriceAnticipStartingPeriod = iteration.val;
-);
-
-if(s80_fadeoutPriceAnticipStartingPeriod > 0,
-  sm_fadeoutPriceAnticip = 0.7 ** (iteration.val - s80_fadeoutPriceAnticipStartingPeriod + 1);
-);
-display s80_fadeoutPriceAnticipStartingPeriod, sm_fadeoutPriceAnticip;
-
-
 ***------------------------------------------------------------------------------
 *' #### Output and monitoring
 ***------------------------------------------------------------------------------
@@ -207,6 +158,66 @@ display
   o80_PriceChangePriceAnticipReg
   o80_PriceChangePriceAnticipRegMaxIter
 ; 
+
+***------------------------------------------------------------------------------
+*** Feed updated prices and quantities into the next iteration (after the diagnostics above, which need the old values)
+***------------------------------------------------------------------------------
+p80_taxrev0(ttot,regi) $ (ttot.val >= max(2010, cm_startyear) and pm_SolNonInfes(regi) = 1) = vm_taxrev.l(ttot,regi);
+
+loop(trade $ (not tradeSe(trade)),
+*** AJS: feed updated prices and quantities into the next iteration, ML: adjustments in case of infeasibilities (increase import)
+  loop(ttot $ (ttot.val >= cm_startyear),
+    pm_pvp(ttot,trade) = p80_pvp_itr(ttot,trade,iteration+1);
+    pm_Xport0(ttot,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(ttot,regi,trade);
+    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(ttot,regi,trade);
+    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 0) = vm_Mport.l(ttot,regi,trade) * 1.2;
+  );
+  
+*** Track trade, PE production and fuel extraction over iterations to help diagnose convergence problems
+  loop(ttot $ (ttot.val >= 2005),
+    p80_Mport_iter(ttot,regi,trade,iteration)       = vm_Mport.l(ttot,regi,trade);
+    p80_Xport_iter(ttot,regi,trade,iteration)       = vm_Xport.l(ttot,regi,trade);
+    p80_prodPe_iter(ttot,regi,entyPe,iteration)     = vm_prodPe.l(ttot,regi,entyPe);
+    p80_fuExtr_iter(ttot,regi,entyPe,rlf,iteration) = vm_fuExtr.l(ttot,regi,entyPe,rlf);
+  );
+
+*** AJS: calculate maximum residual surplus on markets, absolute and relative
+  loop(ttot $ (ttot.val >= cm_startyear),
+    p80_surplusMax_iter(trade,iteration,ttot) =     smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)));
+    p80_surplusMaxRel(trade,iteration,ttot) = 100 * smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)) / p80_globMarketVolume(ttot2,trade));
+  );
+  p80_surplusMax2100(trade) = p80_surplusMax_iter(trade,iteration,"2100");
+
+*** convergence indicators
+  p80_defic_trade(trade) = 1 / pm_pvp("2005","good") *
+    sum(ttot $ (ttot.val >= 2005),
+      pm_ts(ttot) * (
+          abs(p80_surplus(ttot,trade,iteration)) * pm_pvp(ttot,trade)
+        + sum(regi, abs(p80_taxrev0(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade,"good") and ttot.val >= max(2010,cm_startyear) )
+        + sum(regi, abs(vm_costAdjNash.l(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade,"good") and (ttot.val >= 2005) )
+      )
+    );
+);
+p80_defic_sum("1") = 1;
+p80_defic_sum(iteration) = sum(trade $ (not tradeSe(trade)), p80_defic_trade(trade)); 
+p80_defic_sum_rel(iteration) = 100 * p80_defic_sum(iteration) / (p80_intertempMarketRevenue("good") / pm_pvp("2005","good"));
+
+
+*** adjust parameters for next iteration 
+*** Decide on when to fade out price anticipation terms if markets are reasonably cleared (doing this too early leads to diverging markets)
+if(    smax(tradePe, p80_surplusMax_iter(tradePe,iteration,"2150")) < 0.5
+   and p80_surplusMax_iter("good",iteration,"2150") < 1
+   and p80_surplusMax_iter("perm",iteration,"2150") < 1
+   and s80_fadeoutPriceAnticipStartingPeriod = 0, !! as long as we are not fading out already
+     s80_fadeoutPriceAnticipStartingPeriod = iteration.val;
+);
+
+if(s80_fadeoutPriceAnticipStartingPeriod > 0,
+  sm_fadeoutPriceAnticip = 0.7 ** (iteration.val - s80_fadeoutPriceAnticipStartingPeriod + 1);
+);
+display s80_fadeoutPriceAnticipStartingPeriod, sm_fadeoutPriceAnticip;
+
+
 
 
 ***------------------------------------------------------------------------------
@@ -696,7 +707,7 @@ if(s80_bool = 1,
 
     option decimals = 3;
     display "######################################################################################################";
-    display "Run converged!!";
+    display "Run converged!";
     display "#### Nash Solution Report";
     display "#### Convergence threshold reached within ", s80_numberIterations, "iterations.";
     display "############";
