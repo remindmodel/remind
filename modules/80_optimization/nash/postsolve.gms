@@ -130,13 +130,11 @@ loop(ttot $ (ttot.val >= 2005),
 
 
 *' calculate maximum of p80_DevPriceAnticipGlob
-p80_DevPriceAnticipGlobMax(ttot,trade) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = 
-  smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), p80_DevPriceAnticipGlob(ttot2,trade) );
+p80_DevPriceAnticipGlobMax(t,trade) $ (not tradeSe(trade)) = smax(t2 $ (t2.val <= t.val), p80_DevPriceAnticipGlob(t2,trade) );
 *' calculate maximum of p80_DevPriceAnticipGlobAll
-p80_DevPriceAnticipGlobAllMax(ttot) $ (ttot.val >= cm_startyear) = 
-  smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), p80_DevPriceAnticipGlobAll(ttot2) );
+p80_DevPriceAnticipGlobAllMax(t) = smax(t2 $ (t2.val <= t.val), p80_DevPriceAnticipGlobAll(t2) );
 
-p80_DevPriceAnticipGlobIter(ttot,trade,iteration) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = p80_DevPriceAnticipGlob(ttot,trade);
+p80_DevPriceAnticipGlobIter(t,trade,iteration) $ (not tradeSe(trade)) = p80_DevPriceAnticipGlob(t,trade);
 p80_DevPriceAnticipGlobMax2100Iter(trade,iteration) $ (not tradeSe(trade)) = p80_DevPriceAnticipGlobMax("2100",trade);
 p80_DevPriceAnticipGlobAllMax2100Iter(iteration) = p80_DevPriceAnticipGlobAllMax("2100");
 
@@ -146,7 +144,7 @@ o80_PriceChangePriceAnticipReg(ttot,trade,regi) = round(p80_PriceChangePriceAnti
 
 *' determine largest price change in p80_PriceChangePriceAnticipReg
 o80_PriceChangePriceAnticipRegMaxIter("2100",iteration) = smax( (ttot,trade,regi) $ (ttot.val <= 2100) , abs(o80_PriceChangePriceAnticipReg(ttot,trade,regi) ) );
-o80_PriceChangePriceAnticipRegMaxIter("2150",iteration) = smax( (ttot,trade,regi) $ (ttot.val >= 2110) , abs(o80_PriceChangePriceAnticipReg(ttot,trade,regi) ) );
+o80_PriceChangePriceAnticipRegMaxIter("2150",iteration) = smax( (ttot,trade,regi) $ (ttot.val > 2100) ,  abs(o80_PriceChangePriceAnticipReg(ttot,trade,regi) ) );
 
 display  
   p80_DevPriceAnticipGlob, 
@@ -253,18 +251,18 @@ loop(trade $ (not tradeSe(trade)),
   );
 );
 
-*' critertion "infes": is any region neither optimal nor intermediate non-optimal? then it is infeasible 
+*' criterion "infes": is any region neither optimal nor intermediate non-optimal? then it is infeasible 
 loop(regi,
   if(p80_repy(regi,'modelstat') ne 2 and p80_repy(regi,'modelstat') ne 7, !! 2 is optimal, 7 nonopt,            
     s80_bool = 0;
     p80_messageShow("infes") = YES;
   );
 
-*' critertion "nonopt":
+*' criterion "nonopt":
 *** The next lines are a workaround for the status 7 problem
 *** If the objective value does not differ too much from the last known optimal solution, accept this solution as if it were optimal
   p80_convNashObjVal_iter(iteration,regi) = p80_repy(regi,'objval') - p80_repyLastOptim(regi,'objval');
-  if(1 <= iteration.val, !! no last iteration if this is the first; NA value in p80_repyLastOptim is sticky, so test this separately
+  if(iteration.val > 1, !! no last iteration if this is the first; NA value in p80_repyLastOptim is sticky, so test this separately
     if(p80_repy(regi,'modelstat') = 7 and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance,
       !! cm_nashObjVal_tolerance (def 1e-4) is rather arbitrary. More research needed on how the solution differs over iteration when status 7 occurs. 
       s80_bool = 0;
@@ -276,7 +274,7 @@ loop(regi,
   );
 ); !! loop over regi
 
-*' criterion: are the anticipation terms sufficienctly small? (only for checking, not enforced anymore)
+*' criterion: are the anticipation terms sufficiently small? (only for checking, not enforced anymore)
 p80_fadeoutPriceAnticip_iter(iteration) = sm_fadeoutPriceAnticip;
 if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip, 
   !! s80_bool = 0; !! not an active convergence criterion anymore 
@@ -323,14 +321,13 @@ $endif.emiMkt
 
 $ifthen.NDC "%carbonprice%" == "NDC" 
 $ifthen.targetCheck  "%cm_NDC_TargetCheckConv%" == "on"
-*** additional criterion: Were NDC emissions targets reached?
+*' criterion: Were NDC emissions targets reached?
+*** pm_NDCEmiTargetDeviation is the difference between actual emissions and target emissions normalized by target emissions, 
+*** so a negative (resp. positive) value means that actual emissions higher (resp. lower) than target.
+*** The convergence criterion is that deviation is at most cm_NDC_target_DevTol. 
+*** If CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied,
+*** as the model cannot increase CO2 price anymore to reduce emissions.
 loop((t,regi) $ pm_NDCEmiTargetDeviation(t,regi),
-*** pm_NDCEmiTargetDeviation gives the difference between actual model emissions and target emissions normalized to target emissions, 
-*** so a negative value means that actual emissions are below target, while a positive value means that actual emissions are above target.
-*** The convergence criterion is that actual emissions should at max up to cm_NDC_target_DevTol above the target. 
-*** However, if CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied,
-*** as the model cannot increase co2 price anymore to reduce emissions.
-
   if(pm_NDCEmiTargetDeviation(t,regi) <= -cm_NDC_target_DevTol
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_CO2PriceLimit(t,regi) > 0 
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_taxCO2eq(t,regi) < 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC
@@ -405,24 +402,23 @@ $endIf.carbonprice
 
 $ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
 *** check regional budget target, must be within tolerance level of target value
-  p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
-  loop(regi,
-  !! If the deviation is positive, i.e. budget is too high and requires an increase in Carbon Price => always throw an error
-  if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0,
-    if (abs(p80_regionalBudget_absDev_iter(iteration,regi)) > pm_regionalBudget_absDevTol(regi), !! If the deviation is 
+*** If deviation is positive (budget is too high and requires higher carbon price), declare non-convergence.
+*** If deviation is negative (budget is too low and requires lower carbon price),
+*** declare non-convergence only if carbon price is not negligible (defined as >1 $/tCO2 in 2100).
+p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
+loop(regi,
+  if(abs(p80_regionalBudget_absDev_iter(iteration,regi)) > cm_budgetCO2_absDevTol,
+    if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0,
       s80_bool = 0;
       p80_messageShow("regiBudget") = YES;
     );
-  !! If the deviation is negative, i.e. budget is too low and would require a decrease of the Carbon Price => only "not converged" if the carbon price is not already very low, 
-  !! "Very low" is for now <1 USD/t CO2 in 2100, tbd
   else
-    if ((abs(p80_regionalBudget_absDev_iter(iteration,regi)) > abs(cm_budgetCO2_absDevTol)) 
-         AND (pm_taxCO2eq("2100",regi) > (1 * sm_DptCO2_2_TDpGtC)), 
+    if(pm_taxCO2eq("2100",regi) > 1 * sm_DptCO2_2_TDpGtC, 
       s80_bool = 0;
       p80_messageShow("regiBudget") = YES;
     );
   );
-  );  
+);  
 $endIf.carbonpriceRegi
 
 
@@ -511,7 +507,7 @@ $ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
   );
 $endIf.carbonpriceRegi
   if(sameas(convMessage80, "IterationNumber"),
-    display "#### 0.) REMIND did not run sufficient iterations (currently set at 18, to allow for at least 4 iterations with EDGE-T)";
+    display "#### 0.) REMIND did not run sufficient iterations (a minimum is required for EDGE-T to operate)";
   );
 $ifthen.emiMkt not "%cm_emiMktTarget%" == "off"       
   if(sameas(convMessage80, "regiTarget"),
@@ -586,7 +582,7 @@ display "Carbon tax difference to last iteration for global targets of 45_carbon
 display pm_taxCO2eq_anchor_iterationdiff;
 
 display "Display effect of additional convergence push:";
-display  o80_trackSurplusSign, o80_SurplusOverTolerance, o80_counter_iteration_trade_ttot, p80_shortTermCorrect_safecopy,p80_shortTermCorrect,p80_pvp_itr;
+display  o80_trackSurplusSign, o80_SurplusOverTolerance, o80_counter_iteration_trade_ttot, p80_shortTermCorrect_safecopy, p80_shortTermCorrect, p80_pvp_itr;
 
 
 
@@ -598,7 +594,7 @@ if(s80_bool = 0 and iteration.val = cm_iteration_max,
   display "################################################################################################";
   display "####  !! Nash did NOT converge within the maximum number of iterations allowed !!"
   display "#### The reasons for failing to converge are listed in the 'Convergence diagnostics' above.";
-  display "#### Residual market surplusses (p80_defic_trade, p80_defic_sum, p80_defic_sum_rel) are shown under 'Trade convergence indicators' above.";
+  display "#### Residual market surplus (p80_defic_trade, p80_defic_sum, p80_defic_sum_rel) are shown under 'Trade convergence indicators' above.";
   display "################################################################################################";
   display "################################################################################################";
 

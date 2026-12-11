@@ -236,7 +236,7 @@ if(cm_nucscen = 5,
 *' #### 3. Assumptions on biomass
 *** (move to biomass module?) ========================================
 
-*' Traditional biomass use is phased out on an exogeneous time path
+*' Traditional biomass use is phased out on an exogenous time path
 *** Note: make sure that this matches with the settings for residues in modules/05_initialCap/on/preloop.gms
 
 *** BS/DK:
