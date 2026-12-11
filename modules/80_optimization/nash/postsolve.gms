@@ -455,7 +455,7 @@ display p80_repy;
 
 display "Trade convergence indicators:";
 display p80_surplusMaxTolerance, p80_surplusMax2100;
-display p80_defic_trade, p80_defic_sum,p80_defic_sum_rel;
+display p80_defic_trade, p80_defic_sum, p80_defic_sum_rel;
 
 display "Reasons for non-convergence in this iteration (if not yet converged):";
 loop(convMessage80$(p80_messageShow(convMessage80)),
@@ -465,11 +465,12 @@ loop(convMessage80$(p80_messageShow(convMessage80)),
   );
   if(sameas(convMessage80, "surplus"),
     display "#### 2.) Some markets failed to reach a residual surplus below the prescribed threshold. ";
+    display "#### You may try a less stringent convergence target (a lower cm_nash_autoconverge), or a different gdx.";
     display "#### In the following, the offending markets are indicated by a 1:";
     option decimals = 0;
     display p80_messageFailedMarket;
     option decimals = 3;
-    display "#### You will find detailed trade convergence indicators below, search for p80_defic_trade";
+    display "#### You will find trade convergence indicators above, search for p80_defic_trade, and detailed surpluses below in p80_surplus";
   );	   
   if(sameas(convMessage80, "nonopt"),
     display "#### 3.) Found a feasible, but non-optimal solution. This is the infamous status-7 problem: ";
@@ -573,8 +574,7 @@ display "See the indicators below to dig deeper on the respective reasons of non
 display "Tax convergence indicators:";
 display p80_convNashTaxrev_iter;
 
-display "Detailed trade convergence indicators:";
-display p80_defic_trade, p80_defic_sum,p80_defic_sum_rel;
+display "Detailed trade convergence indicators (residual surplus per market):";
 option decimals = 7;
 display p80_surplus;
 option decimals = 3;
@@ -597,93 +597,8 @@ if(s80_bool = 0 and iteration.val = cm_iteration_max,
   display "####################################  Nash Solution Report  ####################################";
   display "################################################################################################";
   display "####  !! Nash did NOT converge within the maximum number of iterations allowed !!"
-  display "#### The reasons for failing to successfully converge are:"
-	loop(convMessage80$(p80_messageShow(convMessage80)),
-    if(sameas(convMessage80, "infes"),
-      display "####";
-      display "#### 1.) Infeasibilities found in at least some regions in the last iteration. Plase check parameter p80_repy for details. ";
-      display "#### Try a different gdx, or re-run the optimization with cm_nash_mode set to debug in order to debug the infes.";
-      display p80_repy;
-    );	 
-    if(sameas(convMessage80 , "surplus"),
-      display "####";
-      display "#### 2.) Some markets failed to reach a residual surplus below the prescribed threshold. ";
-      display "#### You may try less stringent convergence target (a lower cm_nash_autoconverge), or a different gdx. ";
-      display "#### In the following, the offending markets are indicated by a 1:";
-      option decimals = 0;
-      display p80_messageFailedMarket;
-      option decimals = 3;	       
-    );
-    if(sameas(convMessage80, "nonopt"),
-      display "####";
-      display "#### 3.) Found a feasible, but non-optimal solution. This is the infamous status-7 problem: ";
-      display "#### We can't accept this solution, because it is non-optimal, and too far away from the last known optimal solution. ";
-      display "#### Just trying a different gdx may help.";
-    );	 
-    if(sameas(convMessage80, "taxconv"),
-      display "####";
-      display "#### 4.) Taxes did not converge in all regions and time steps. Absolut level of tax revenue must be smaller than 0.1 percent of GDP. Check p80_convNashTaxrev_iter.";
-    );	
-    if(sameas(convMessage80, "anticip"),
-      display "#### 5.) The fadeout price anticipation terms are not sufficiently small.";
-    );
-    if(sameas(convMessage80, "globalbudget"),
-      display "#### 6.) A global climate target has not been reached yet.";
-      display "#### check sm_globalBudget_absDev for the deviation from the global target CO2 budget (convergence criterion defined via cm_budgetCO2_absDevTol [default = 2 Gt CO2]), as well as";
-      display "#### pm_taxCO2eq_iter (regional CO2 tax path tracked over iterations [T$/GtC]) and"; 
-      display "#### pm_taxCO2eq_anchor_iterationdiff (difference in global anchor carbon price to the last iteration [T$/GtC]) in diagnostics section below."; 
-      display sm_globalBudget_absDev;
-    );
-$ifthen.carbonprice %carbonprice% == "functionalForm"
-    if(sameas(convMessage80, "peakbudget"),
-      display "#### 6.) PeakBudget not reached: sm_peakbudget_diff is greater than sm_peakbudget_diff_tolerance.";
-      display sm_peakbudget_diff;
-    );
-$endIf.carbonprice
-$ifthen.emiMkt not "%cm_emiMktTarget%" == "off"       
-    if(sameas(convMessage80, "regiTarget"),
-      display "#### 7) A regional climate target has not been reached yet.";
-      display "#### Check out the pm_emiMktTarget_dev parameter of 47_regipol module.";
-      display "#### For budget targets, the parameter gives the percentage deviation of current emissions in relation to the target value.";
-      display "#### For yearly targets, the parameter gives the current emissions minus the target value in relative terms to the 2005 emissions.";
-      display "#### The deviation must to be less than pm_emiMktTarget_tolerance. By default within 1%, i.e. in between -0.01 and 0.01 of 2005 emissions to reach convergence.";
-      display pm_emiMktTarget_tolerance, pm_emiMktTarget_dev, pm_factorRescaleemiMktCO2Tax, pm_emiMktCurrent, pm_emiMktTarget, pm_emiMktRefYear;
-      display pm_emiMktTarget_dev_iter;
-      display pm_taxemiMkt_iteration;
-    );
-$endif.emiMkt
-$ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"    
-    if(sameas(convMessage80, "implicitEnergyTarget"),
-      display "#### 10) A quantity target has not been reached yet.";
-      display "#### Check out the pm_implicitQttyTarget_dev parameter of 47_regipol module.";
-      display "#### The deviation must to be less than cm_implicitQttyTarget_tolerance. By default within 1%, i.e. in between -0.01 and 0.01 of the defined target.";
-      display cm_implicitQttyTarget_tolerance, pm_implicitQttyTarget_dev;
-    );
-$endif.cm_implicitQttyTarget
-$ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
-    if(sameas(convMessage80, "cm_implicitPriceTarget"),
-      display "#### 11) A final energy price target has not been reached yet.";
-      display "#### Check out below the pm_implicitPrice_NotConv parameter values for non convergence cases.";
-      display "####     Deviations must be lower than 5%.";
-      display "#### The pm_implicitPrice_ignConv stores the cases disconsidered in the convergence check.";
-      display pm_implicitPrice_NotConv, pm_implicitPrice_ignConv;
-    );
-$endIf.cm_implicitPriceTarget
-$ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
-    if(sameas(convMessage80, "cm_implicitPePriceTarget"),
-      display "#### 11) A primary energy price target has not been reached yet.";
-      display "#### Check out below the pm_implicitPePrice_NotConv parameter values for non convergence cases.";
-      display "####     Deviations must be lower than 5%.";
-      display "#### The pm_implicitPePrice_ignConv stores the cases disconsidered in the convergence check.";
-      display pm_implicitPePrice_NotConv, pm_implicitPePrice_ignConv;
-    );
-$endIf.cm_implicitPePriceTarget
-	);
-
-  display "#### Info: These residual market surplusses in current monetary values are:";
-  display  p80_defic_trade;
-  display "#### The sum of those, normalized to the total consumption, given in percent is: ";
-  display  p80_defic_sum_rel;
+  display "#### The reasons for failing to converge are listed in the 'Convergence diagnostics' above.";
+  display "#### Residual market surplusses (p80_defic_trade, p80_defic_sum, p80_defic_sum_rel) are shown under 'Trade convergence indicators' above.";
   display "################################################################################################";
   display "################################################################################################";
 
@@ -717,12 +632,7 @@ if(s80_bool = 1,
     display p80_surplusMax2100;
     display "#### This meets the prescribed tolerance requirements of: ";
     display p80_surplusMaxTolerance;
-    display "#### Info: These residual market surplusses in monetary are :";
-    display p80_defic_trade;
-    display "#### Info: And the sum of those (equivalent to Negishi's defic_sum):";
-    display p80_defic_sum;
-    display "#### This value in percent of the NPV of consumption is: ";
-    display p80_defic_sum_rel;
+    display "#### Residual market surpluses (p80_defic_trade, p80_defic_sum, p80_defic_sum_rel) are shown under 'Trade convergence indicators' above.";
     display "############";
     display "######################################################################################################";
     option decimals = 3;
