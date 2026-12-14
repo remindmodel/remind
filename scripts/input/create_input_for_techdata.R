@@ -31,6 +31,16 @@ configPostedVersion <- function(remindPath = ".") {
   return(postedVersion)
 }
 
+# run uv, aborting with a hint instead of processx's launch error if it is missing
+runUv <- function(args, remindPath) {
+  if (! nzchar(Sys.which("uv"))) {
+    stop("uv was not found on your PATH, it is needed to run REMIND and its POSTED integration. Options:\n\n",
+         "  1: Install uv (<https://docs.astral.sh/uv/get-started/installation/> and restart your shell.\n\n    or\n\n",
+         "  2: Use the piam-apptainer, which already contains it.\n\n")
+  }
+  processx::run("uv", args, wd = remindPath, error_on_status = FALSE)
+}
+
 # copy cfg$postedVersion from config/default.cfg to the posted pin in
 # scripts/input/techdata/pyproject.toml and resolve the change with
 # 'uv lock'
@@ -48,8 +58,7 @@ syncPostedVersion <- function(remindPath = ".") {
   message("posted is pinned to ", current, " in ", pyproject, ", config/default.cfg wants ", want, ", updating.")
   lines[isposted] <- sub("posted\\.git@[0-9a-zA-Z._-]+", paste0("posted.git@", want), lines[isposted])
   writeLines(lines, pyproject)
-  result <- processx::run("uv", c("lock", "--project", "scripts/input/techdata"),
-                          wd = remindPath, error_on_status = FALSE)
+  result <- runUv(c("lock", "--project", "scripts/input/techdata"), remindPath)
   cat(paste0(result$stdout, result$stderr))
   if (result$status != 0L) stop("uv lock failed, see its output above.")
   return(invisible(pyproject))
@@ -65,7 +74,7 @@ techdataCheck <- function(remindPath = ".") {
   # syncs the .venv to that lock if it is not already
   args <- c("run", "--project", "scripts/input/techdata", "--locked", "--quiet",
             "python", scriptfile, "--check")
-  result <- processx::run("uv", args, wd = remindPath, error_on_status = FALSE)
+  result <- runUv(args, remindPath)
   status <- result$status
   message <- trimws(paste0(result$stdout, result$stderr), "r")
   if (! status %in% c(0L, 3L)) stop("checking ", scriptfile, " failed (exit ", status, "): ", message)
@@ -86,7 +95,7 @@ create_input_for_techdata <- function(remindPath = ".", force = FALSE) {
   }
   args <- c("run", "--project", "scripts/input/techdata", "--locked", "python", scriptfile,
             "--out", datafile)
-  result <- processx::run("uv", args, wd = remindPath, error_on_status = FALSE)
+  result <- runUv(args, remindPath)
   cat(paste0(result$stdout, result$stderr))
   if (result$status != 0L) {
     stop(scriptfile, " failed, see its output above.")
