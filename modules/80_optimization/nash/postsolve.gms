@@ -322,13 +322,13 @@ $endif.emiMkt
 $ifthen.NDC "%carbonprice%" == "NDC" 
 $ifthen.targetCheck  "%cm_NDC_TargetCheckConv%" == "on"
 *' criterion: Were NDC emissions targets reached?
-*** pm_NDCEmiTargetDeviation is the difference between actual emissions and target emissions normalized by target emissions, 
-*** so a negative (resp. positive) value means that actual emissions higher (resp. lower) than target.
+*** pm_NDCEmiTargetDeviation is the difference between actual emissions and target emissions normalized by target emissions. 
+*** A positive (resp. negative) value means that actual emissions are higher (resp. lower) than target.
 *** The convergence criterion is that deviation is at most cm_NDC_target_DevTol. 
 *** If CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied,
 *** as the model cannot increase CO2 price anymore to reduce emissions.
 loop((t,regi) $ pm_NDCEmiTargetDeviation(t,regi),
-  if(pm_NDCEmiTargetDeviation(t,regi) <= -cm_NDC_target_DevTol
+  if(pm_NDCEmiTargetDeviation(t,regi) >= cm_NDC_target_DevTol
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_CO2PriceLimit(t,regi) > 0 
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_taxCO2eq(t,regi) < 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC
   ,
