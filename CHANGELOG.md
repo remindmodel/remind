@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   [[#2547]([github.com/remindmodel/remind/pull/2547](https://github.com/remindmodel/remind/pull/2547))]
 - **core** New Fgas scenarios, including a new scenario format
   [[#2506]([github.com/remindmodel/remind/pull/2506](https://github.com/remindmodel/remind/pull/2506))]
+- **core** Remove no longer needed harmonization between industry FE demands and IEA Energy balances
+  [[#2556]([github.com/remindmodel/remind/pull/2556](https://github.com/remindmodel/remind/pull/2556))]
 
 ### changed
 
