@@ -1,0 +1,14 @@
+[project]
+name = "techdata"
+version = "0.1"
+requires-python = "==3.12.*"
+dependencies = [
+    # the posted version is edited in config/default.cfg (cfg$postedVersion), not here
+    "posted @ git+https://github.com/pik-piam/posted.git@v0.6.0-15-gb03c9b0",
+    # content.py uses cet-units' pint registry directly, posted only depends on
+    # it unversioned, so pin the version its aggregate() units are defined in.
+    "cet-units @ git+https://github.com/pik-piam/cet-units.git@v0.3.0",
+]
+
+[tool.uv.sources]
+# posted = { path = "../../../posted", editable = true }

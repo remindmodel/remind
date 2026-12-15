@@ -2,13 +2,19 @@
 
 For support contact [Tonn Rüter](mailto:tonn.rueter@pik-potsdam.de)
 
-Python is a high-level, interpreted programming language known for its readability and versatility. In REMIND, Python is essential for coupling to specialized models, such as those used for climate assessment reporting. These models often require advanced data processing and integration with other tools, which Python in conjecture with R `reticulate` facilitates efficiently.
+Python is a high-level, interpreted programming language known for its readability and versatility. In REMIND, Python is essential for input data generation with POSTED  and for coupling to specialized models, such as those used for climate assessment reporting. These models often require advanced data processing and integration with other tools, which Python in conjecture with R `reticulate` facilitates efficiently.
 
 ## REMIND Python Doctrine
 
-Python support is essential in REMIND to couple to specialized models, e.g. for climate assessment reporting. The `conda` environment to use is configured via the `cfg$pythonPath` variable in `default.cfg`. On the PIK cluster, the `conda` environment can be found in `/p/projects/rd3mod/python/environments/scm_magicc7_hpc/`. It is best practice to clone this default environment into one's home directory when using the PIK cluster, see [`make` commands below](#environment-creation-integrity-and-archiving). Further management of the Python environment, such as updating Python packages environments, is a responsibility of the user.
+At the moment, we are setting up individual virtual environments for each Python component.
 
-REMIND scripts do not alter the Python environment, ensuring that the environment remains stable and predictable throughout the usage of REMIND. In case a virtual Python environment like `conda` or `venv` is used, the user needs to make sure to activate it before starting a REMIND run.
+For POSTED, a local environment for `uv` is used and set up automatically.
+`uv` is already installed on the cluster.
+The environment used for creating the POSTED data for a run can be recreated from `techdata-uv.lock` which is copied into the run folder.
+
+For climate assessment reporting, the `conda` environment to use is configured via the `cfg$pythonPath` variable in `default.cfg`. On the PIK cluster, the `conda` environment can be found in `/p/projects/rd3mod/python/environments/scm_magicc7_hpc/`. It is best practice to clone this default environment into one's home directory when using the PIK cluster, see [`make` commands below](#environment-creation-integrity-and-archiving). Further management of the Python environment, such as updating Python packages environments, is a responsibility of the user.
+
+REMIND scripts do not alter the `conda` environment, ensuring that the environment remains stable and predictable throughout the usage of REMIND. In case a virtual Python environment like `conda` or `venv` is used, the user needs to make sure to activate it before starting a REMIND run.
 
 ### Environment Creation, Integrity, and Archiving
 
