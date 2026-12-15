@@ -1555,6 +1555,7 @@ teNoTransform(all_te) "all technologies that do not transform energy but still h
 teRegTechCosts(all_te) "all technologies for which we differantiate tech costs by region"
 /
     pc
+    coalchp
     igcc
     ngcc
     ngt
