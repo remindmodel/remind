@@ -7,52 +7,43 @@
 *** SOF ./modules/80_optimization/nash/declarations.gms
 
 parameter
-*** parameters for ajustments within one iteration. These cause price anticipation
+*** parameters for adjustments within one iteration. These cause price anticipation
 p80_priceAnticipStrength(all_enty)            "Parameter governing price anticipation on commodity markets"
 
-*** parameters for ajustments between different iterations
-p80_longTermFac(all_enty)                     "Long term price ajustment elasticity"
-p80_shortTermFac(all_enty)                    "Short term price ajustment elasticity"
-p80_tradeAdj(all_enty)                        "Adjustment costs for changes of trade pattern between iterations"
+*** parameters for adjustments between different iterations
+p80_costAdjNash_factor(all_enty)              "Adjustment costs for changes of trade pattern between iterations"
+p80_priceElasticity_longTerm(all_enty)              "Long term price adjustment elasticity"
+p80_priceElasticity_shortTerm(all_enty)             "Short term price adjustment elasticity"
+p80_priceCorrect_longTerm(all_enty,iteration)       "Long term price correction factor"
+p80_priceCorrect_shortTerm(tall,all_enty,iteration) "Short term price correction factor"
 
 *** prices and market volumes
 p80_pvp_itr(ttot,all_enty,iteration)          "Price on commodity markets per iteration"
 p80_pvpFallback(ttot,all_enty)                "Helper parameter. Price path from input/prices_NASH.inc. Only used if reading prices from gdx fails."
-
 p80_regiMarketVolume(ttot,all_regi,all_enty)  "Regional market volume of a trade item, used for normalisation [amount of trade item]"
 p80_globMarketVolume(ttot,all_enty)           "Global market volume of a trade item, used for normalisation [amount of trade item]"
+p80_surplus(tall,all_enty,iteration)          "Surplus on commodity market"
 p80_intertempSurplusRevenue(all_enty)         "Aggregated intertemporal value of the surplus [T$2017]"
 p80_intertempMarketRevenue(all_enty)          "Aggregated intertemporal market volume [T$2017]"
-
-*** parameter containing the respective level values from last iteration (the first set of values taken from gdx in the first iteration, respectively)
-p80_Mport0(tall,all_regi,all_enty)            "Imports in last iteration"
-p80_surplus(tall,all_enty,iteration)          "Surplus on commodity market"
 p80_defic_trade(all_enty)                     "Surplus in monetary terms over all times on commodity markets [T$2017]"
 p80_defic_sum(iteration)                      "Surplus in monetary terms over all times on all commodity markets combined [T$2017] (NOTE: to compare this number with the Negishi defic_sum, divide by around 100)"
 p80_defic_sum_rel(iteration)                  "Surplus monetary value over all times on all commodity markets combined, normalized to consumption [%]"
 
-*** diagnostic parameters
-p80_longTermCorrect(all_enty,iteration)       "Long term price correction factor in percent"
-p80_shortTermCorrect(tall,all_enty,iteration) "Short term price correction factor in percent"
-
-p80_shortTermCorrect_safecopy(tall,all_enty,iteration)     "auxiliary parameter to remember short term price correction factor in percent, before new convergence adjustments"
+*** Parameters to track model results over iterations to help diagnose convergence problems
+p80_priceCorrect_shortTerm_copy(tall,all_enty,iteration)   "auxiliary parameter to remember short term price correction factor in percent, before new convergence adjustments"
 o80_counter_iteration_trade_ttot(ttot,all_enty,iteration)  "auxiliary parameter to display in which iteration and for which item (ttot, trade) additional convergence measures were taken"
 o80_trackSurplusSign(ttot,all_enty,iteration)              "auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations"
 o80_SurplusOverTolerance(ttot,all_enty,iteration)          "auxiliary parameter to track in which iterations which item surpassed the tolerance (positive/negative)"
-
-
 p80_surplusMax_iter(all_enty,iteration,tall) "Diagnostics for Nash: Worst residual market surplus until given year, absolute value [TWa, T$, GtC]"
 p80_surplusMax2100(all_enty)                 "Worst residual market surplus until 2100, absolute value [TWa, T$, GtC]"
 p80_surplusMaxRel(all_enty,iteration,tall)   "Diagnostics for Nash: Worst residual market surplus until given year, in per cent."
 p80_surplusMaxTolerance(all_enty)            "maximum tolerable residual value of absolute market surplus in 2100."
-
-*** Parameters to track model results over iterations to help diagnose convergence problems
-*** Trade
 p80_Mport_iter(ttot,all_regi,all_enty,iteration)          "Imports over iterations"
 p80_Xport_iter(ttot,all_regi,all_enty,iteration)          "Exports over iterations"
 p80_prodPe_iter(ttot,all_regi,all_enty,iteration)         "PE production over iterations"
 p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration)     "Fuel extraction over iterations"
 
+p80_Mport0(tall,all_regi,all_enty)            "Imports in last iteration"
 p80_taxrev0(tall,all_regi)                   "vm_taxrev from last iteration"
 p80_taxrev_agg(tall,iteration)               "vm_taxrev globally from last iteration"
 

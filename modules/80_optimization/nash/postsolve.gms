@@ -15,7 +15,7 @@
 *' The objective of the nash optimisation is to find a set of global prices so that the market for each trade item clears.
 *' If a certain trade has a positive surplus, it means that the global price is too high and should be reduced to obtain convergence.
 *' The price corrections are given by    price reduction   = price adjustment elasticity * market surplus / market volume
-*'                        for example    p80_shortTermCorrect = p80_shortTermFac                   * p80_surplus    / p80_regiMarketVolume
+*'                        for example    p80_priceCorrect_shortTerm = p80_priceElasticity_shortTerm                   * p80_surplus    / p80_regiMarketVolume
 
 *' Compute market volume for different trades
 loop(ttot $ (ttot.val >= 2005),
@@ -42,21 +42,21 @@ loop(trade $ (not tradeSe(trade)),
   p80_intertempMarketRevenue(trade) = max(sm_eps, sum((ttot, regi) $ (ttot.val >= 2005),
     pm_pvp(ttot,trade) * pm_ts(ttot) * p80_regiMarketVolume(ttot,regi,trade)));
 
-  p80_longTermCorrect(trade,iteration) =
-    p80_longTermFac(trade) * p80_intertempSurplusRevenue(trade) / p80_intertempMarketRevenue(trade);
+  p80_priceCorrect_longTerm(trade,iteration) =
+    p80_priceElasticity_longTerm(trade) * p80_intertempSurplusRevenue(trade) / p80_intertempMarketRevenue(trade);
 
 *' Short term price correction takes into account the market surplus volume of a single time step
 *' For permit and primary energy trade, price anticipation impacts the price correction
-  p80_shortTermCorrect(ttot,trade,iteration) $ (ttot.val >= 2005) =
-    p80_shortTermFac(trade) * p80_surplus(ttot,trade,iteration) / p80_globMarketVolume(ttot,trade);
+  p80_priceCorrect_shortTerm(ttot,trade,iteration) $ (ttot.val >= 2005) =
+    p80_priceElasticity_shortTerm(trade) * p80_surplus(ttot,trade,iteration) / p80_globMarketVolume(ttot,trade);
 
-  p80_shortTermCorrect(ttot,"perm",iteration) $ (ttot.val >= 2005) = p80_shortTermCorrect(ttot,"perm",iteration)
+  p80_priceCorrect_shortTerm(ttot,"perm",iteration) $ (ttot.val >= 2005) = p80_priceCorrect_shortTerm(ttot,"perm",iteration)
     * ((1-sm_fadeoutPriceAnticip) + sm_fadeoutPriceAnticip * sqrt(pm_pvp(ttot,"good") / pm_pvp("2100","good"))) 
     * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(ttot,"good") / pm_pvp("2040","good")));
-  p80_shortTermCorrect(ttot,tradePe(trade),iteration) $ (ttot.val >= 2005) = p80_shortTermCorrect(ttot,trade,iteration)
+  p80_priceCorrect_shortTerm(ttot,tradePe(trade),iteration) $ (ttot.val >= 2005) = p80_priceCorrect_shortTerm(ttot,trade,iteration)
     * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(ttot,trade) / pm_pvp("2050",trade)));
 
-  p80_shortTermCorrect_safecopy(ttot,trade,iteration) = p80_shortTermCorrect(ttot,trade,iteration); !! copy of initial values
+  p80_priceCorrect_shortTerm_copy(ttot,trade,iteration) = p80_priceCorrect_shortTerm(ttot,trade,iteration); !! copy of initial values
 );
 
 
@@ -80,7 +80,7 @@ loop(ttot $ (ttot.val >= 2005),
 *** The multiplicative factor follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
       if(iteration.val > 10,
         o80_counter_iteration_trade_ttot(ttot,trade,iteration) = max(1, o80_trackSurplusSign(ttot,trade,iteration) - 3);
-        p80_shortTermCorrect(ttot,trade,iteration) = p80_shortTermCorrect(ttot,trade,iteration) * o80_counter_iteration_trade_ttot(ttot,trade,iteration);
+        p80_priceCorrect_shortTerm(ttot,trade,iteration) = p80_priceCorrect_shortTerm(ttot,trade,iteration) * o80_counter_iteration_trade_ttot(ttot,trade,iteration);
       );
     ); !! if surplus is outside tolerance range
   ); !! trade
@@ -89,7 +89,7 @@ loop(ttot $ (ttot.val >= 2005),
 
 *** calculate prices for next iteration, prevent prices from turning negative by limiting extreme prices corrections
 p80_pvp_itr(ttot,trade,iteration+1) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = 
-  pm_pvp(ttot,trade) * max(0.05, 1 - p80_longTermCorrect(trade,iteration) - p80_shortTermCorrect(ttot,trade,iteration));
+  pm_pvp(ttot,trade) * max(0.05, 1 - p80_priceCorrect_longTerm(trade,iteration) - p80_priceCorrect_shortTerm(ttot,trade,iteration));
 
 ***------------------------------------------------------------------------------
 *' #### Output and monitoring
@@ -288,8 +288,8 @@ if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFact
   p80_messageShow("DevPriceAnticip") = YES;
 );
 
-*' criterion "Were there enough iterations": currently set to allow for at least 4 iterations with EDGE-T
-if(iteration.val < smin(edgeTransportIter, edgeTransportIter.val) + 4,
+*' criterion "Were there enough iterations": at least 5 EDGE-T iterations must have taken place
+if(sum(edgeTransportIter $ (edgeTransportIter.val <= iteration.val), 1) < 5,
   s80_bool = 0;                
   p80_messageShow("IterationNumber") = YES;
 );
@@ -406,17 +406,10 @@ $ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
 *** If deviation is negative (budget is too low and requires lower carbon price),
 *** declare non-convergence only if carbon price is not negligible (defined as >1 $/tCO2 in 2100).
 p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
-loop(regi,
-  if(abs(p80_regionalBudget_absDev_iter(iteration,regi)) > cm_budgetCO2_absDevTol,
-    if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0,
-      s80_bool = 0;
-      p80_messageShow("regiBudget") = YES;
-    );
-  else
-    if(pm_taxCO2eq("2100",regi) > 1 * sm_DptCO2_2_TDpGtC, 
-      s80_bool = 0;
-      p80_messageShow("regiBudget") = YES;
-    );
+loop(regi $ (abs(p80_regionalBudget_absDev_iter(iteration,regi)) > pm_regionalBudget_absDevTol(regi)),
+  if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0 or pm_taxCO2eq("2100",regi) > 1 * sm_DptCO2_2_TDpGtC,
+    s80_bool = 0;
+    p80_messageShow("regiBudget") = YES;
   );
 );  
 $endIf.carbonpriceRegi
@@ -582,7 +575,7 @@ display "Carbon tax difference to last iteration for global targets of 45_carbon
 display pm_taxCO2eq_anchor_iterationdiff;
 
 display "Display effect of additional convergence push:";
-display  o80_trackSurplusSign, o80_SurplusOverTolerance, o80_counter_iteration_trade_ttot, p80_shortTermCorrect_safecopy, p80_shortTermCorrect, p80_pvp_itr;
+display  o80_trackSurplusSign, o80_SurplusOverTolerance, o80_counter_iteration_trade_ttot, p80_priceCorrect_shortTerm_copy, p80_priceCorrect_shortTerm, p80_pvp_itr;
 
 
 

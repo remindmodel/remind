@@ -36,7 +36,7 @@ q80_budg_intertemp(regi)..
 q80_costAdjNash(ttot,regi) $ (ttot.val >= cm_startyear) ..
   vm_costAdjNash(ttot,regi)
   =e= sum(trade $ (not tradeSe(trade)),
-        p80_tradeAdj(trade)
+        p80_costAdjNash_factor(trade)
       * pm_pvp(ttot,trade)
       * power((pm_Xport0(ttot,regi,trade) - p80_Mport0(ttot,regi,trade)) - (vm_Xport(ttot,regi,trade) - vm_Mport(ttot,regi,trade)), 2)
       / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps)

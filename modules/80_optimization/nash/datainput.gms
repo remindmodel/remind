@@ -30,9 +30,9 @@ if(cm_nash_autoconverge > 0,
 *** Multiplicator to penalise trade patterns deviations from the last iteration. Involves a trade-off:
 *** - when too low, markets are unstable across iterations and cannot clear
 *** - when too high, changes in trade patten over iterations are very slow and convergence takes longer
-p80_tradeAdj(tradePe) = 80; 
-p80_tradeAdj("good") = 100;
-p80_tradeAdj("perm") = 10;
+p80_costAdjNash_factor(tradePe) = 80; 
+p80_costAdjNash_factor("good") = 100;
+p80_costAdjNash_factor("perm") = 10;
 
 *** Multiplicator to price anticipation
 p80_priceAnticipStrength(tradePe) = 0.1;
@@ -44,18 +44,18 @@ p80_priceAnticipStrength("perm") = 0.2;
 *** - when too low, market surplus may diverge
 *** - when too high, market surplus may oscillate
 
-*** short term price ajustment elasticity
-p80_shortTermFac(tradePe) = 0.3;
-p80_shortTermFac("pebiolc") = 0.8; !! AJS: bio market seems to like this
-p80_shortTermFac("peur") = 0.2; !! uranium market is more sensitive, so choose lower etaST
-p80_shortTermFac("good") = 0.25;
-p80_shortTermFac("perm") = 0.8;
-$ifi %banking% == "banking"  p80_shortTermFac("perm") = 0.2;    !! in banking mode, the permit market reacts more sensitively.
-$ifi %emicapregi% == "budget"  p80_shortTermFac("perm") = 0.25; !! in budget mode, the permit market reacts more sensitively.
+*** short term price adjustment elasticity
+p80_priceElasticity_shortTerm(tradePe) = 0.3;
+p80_priceElasticity_shortTerm("pebiolc") = 0.8; !! AJS: bio market seems to like this
+p80_priceElasticity_shortTerm("peur") = 0.2; !! uranium market is more sensitive, so choose a lower short-term factor
+p80_priceElasticity_shortTerm("good") = 0.25;
+p80_priceElasticity_shortTerm("perm") = 0.8;
+$ifi %banking% == "banking"  p80_priceElasticity_shortTerm("perm") = 0.2;    !! in banking mode, the permit market reacts more sensitively.
+$ifi %emicapregi% == "budget"  p80_priceElasticity_shortTerm("perm") = 0.25; !! in budget mode, the permit market reacts more sensitively.
 
-*** long term price ajustment elasticity
-p80_longTermFac(trade) = 0;
-p80_longTermFac("perm") = 0.04;
+*** long term price adjustment elasticity
+p80_priceElasticity_longTerm(trade) = 0;
+p80_priceElasticity_longTerm("perm") = 0.04;
 
 
 *** --------------- Initialise convergence process parameters ---------------
