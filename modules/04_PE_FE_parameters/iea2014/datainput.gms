@@ -70,8 +70,6 @@ if (smin((t,regi,pe2se(entyPe,entySe,te)), f04_IO_output(t,regi,entyPe,entySe,te
 *' overwrite negative values with 0 to allow the model to solve. In the mid-term, the input data/mapping needs to be improved to prevent negative values
 f04_IO_output(tall,regi,entyPe,entySe,te)$(f04_IO_output(tall,regi,entyPe,entySe,te) lt 0) = 0;
 
-
-
 *** making sure f04_IO_output is compatible with pm_fedemand values in 2005  
 *** this will become irrelevant to the model once the input data routines can be fixed so that pm_fedemand is again the same as f04_IO_output
 *** these lines should be removed once this is fixed at mrremind side.
@@ -93,79 +91,6 @@ f04_IO_output("2005",regi,"sesofos","fesob","tdfossob")$(p04_IO_output_beforeFix
 *** adjust buildings liquids
 f04_IO_output("2005",regi,"seliqbio","fehob","tdbiohob")$(p04_IO_output_beforeFix_Total("2005",regi,"fehob")) = p04_IO_output_beforeFix("2005",regi,"seliqbio","fehob","tdbiohob") * pm_fedemandBuild("2005",regi,"fehob")/p04_IO_output_beforeFix_Total("2005",regi,"fehob");
 f04_IO_output("2005",regi,"seliqfos","fehob","tdfoshob")$(p04_IO_output_beforeFix_Total("2005",regi,"fehob")) = p04_IO_output_beforeFix("2005",regi,"seliqfos","fehob","tdfoshob") * pm_fedemandBuild("2005",regi,"fehob")/p04_IO_output_beforeFix_Total("2005",regi,"fehob");
-
-
-*** industry solids
-p04_IO_output_beforeFix_Total(t,regi,"fesoi") = p04_IO_output_beforeFix(t,regi,"sesobio","fesoi","tdbiosoi")
-                                                  + p04_IO_output_beforeFix(t,regi,"sesofos","fesoi","tdfossoi");
-
-
-f04_IO_output("2005",regi,"sesobio","fesoi","tdbiosoi")$(p04_IO_output_beforeFix_Total("2005",regi,"fesoi")) = p04_IO_output_beforeFix("2005",regi,"sesobio","fesoi","tdbiosoi")  
-                                                            *  ( pm_fedemandInd("2005",regi,"feso_otherInd")
-                                                               + pm_fedemandInd("2005",regi,"feso_cement")
-                                                               + pm_fedemandInd("2005",regi,"feso_steel")
-                                                               + pm_fedemandInd("2005",regi,"feso_chemicals"))
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fesoi");
-
-
-f04_IO_output("2005",regi,"sesofos","fesoi","tdfossoi")$(p04_IO_output_beforeFix_Total("2005",regi,"fesoi")) = p04_IO_output_beforeFix("2005",regi,"sesofos","fesoi","tdfossoi")  
-                                                            *  ( pm_fedemandInd("2005",regi,"feso_otherInd")
-                                                               + pm_fedemandInd("2005",regi,"feso_cement")
-                                                               + pm_fedemandInd("2005",regi,"feso_steel")
-                                                               + pm_fedemandInd("2005",regi,"feso_chemicals"))
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fesoi");
-
-*** industry liquids
-p04_IO_output_beforeFix_Total(t,regi,"fehoi") = p04_IO_output_beforeFix(t,regi,"seliqbio","fehoi","tdbiohoi")
-                                                  + p04_IO_output_beforeFix(t,regi,"seliqfos","fehoi","tdfoshoi");
-
-
-f04_IO_output("2005",regi,"seliqbio","fehoi","tdbiohoi")$(p04_IO_output_beforeFix_Total("2005",regi,"fehoi")) = p04_IO_output_beforeFix("2005",regi,"seliqbio","fehoi","tdbiohoi")  
-                                                            *  ( pm_fedemandInd("2005",regi,"feli_otherInd")
-                                                               + pm_fedemandInd("2005",regi,"feli_cement")
-                                                               + pm_fedemandInd("2005",regi,"feli_steel")
-                                                               + pm_fedemandInd("2005",regi,"feli_chemicals"))
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fehoi");
-
-
-f04_IO_output("2005",regi,"seliqfos","fehoi","tdfoshoi")$(p04_IO_output_beforeFix_Total("2005",regi,"fehoi")) = p04_IO_output_beforeFix("2005",regi,"seliqfos","fehoi","tdfoshoi")  
-                                                            *  ( pm_fedemandInd("2005",regi,"feli_otherInd")
-                                                               + pm_fedemandInd("2005",regi,"feli_cement")
-                                                               + pm_fedemandInd("2005",regi,"feli_steel")
-                                                               + pm_fedemandInd("2005",regi,"feli_chemicals"))
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fehoi");
-
-*** industry gases
-p04_IO_output_beforeFix_Total(t,regi,"fegai") = p04_IO_output_beforeFix(t,regi,"segabio","fegai","tdbiogai")
-                                                  + p04_IO_output_beforeFix(t,regi,"segafos","fegai","tdfosgai");
-
-
-f04_IO_output("2005",regi,"segabio","fegai","tdbiogai")$(p04_IO_output_beforeFix_Total("2005",regi,"fegai")) = p04_IO_output_beforeFix("2005",regi,"segabio","fegai","tdbiogai")  
-                                                            *  ( pm_fedemandInd("2005",regi,"fega_otherInd")
-                                                               + pm_fedemandInd("2005",regi,"fega_cement")
-                                                               + pm_fedemandInd("2005",regi,"fega_steel")
-                                                               + pm_fedemandInd("2005",regi,"fega_chemicals"))
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fegai");
-
-
-f04_IO_output("2005",regi,"segafos","fegai","tdfosgai")$(p04_IO_output_beforeFix_Total("2005",regi,"fegai")) = p04_IO_output_beforeFix("2005",regi,"segafos","fegai","tdfosgai")  
-                                                            *  ( pm_fedemandInd("2005",regi,"fega_otherInd")
-                                                               + pm_fedemandInd("2005",regi,"fega_cement")
-                                                               + pm_fedemandInd("2005",regi,"fega_steel")
-                                                               + pm_fedemandInd("2005",regi,"fega_chemicals"))
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fegai");
-
-
-
-*** industry heat
-p04_IO_output_beforeFix_Total(t,regi,"fehei") = p04_IO_output_beforeFix(t,regi,"sehe","fehei","tdhei");
-
-
-f04_IO_output("2005",regi,"sehe","fehei","tdhei")$(p04_IO_output_beforeFix_Total("2005",regi,"fehei")) = p04_IO_output_beforeFix("2005",regi,"sehe","fehei","tdhei")  
-                                                            *  ( pm_fedemandInd("2005",regi,"fehe_otherInd")
-                                                              )
-                                                            /  p04_IO_output_beforeFix_Total("2005",regi,"fehei");
-
 
 *** end adjustment of f04_IO_output to pm_fedemand values
 

@@ -223,17 +223,26 @@ $endif.cm_subsec_model_steel
 
   pf_quantity_shares_37(all_in,all_in)   "quantities for the calibration defined as a percentage of another pf"
   /
-    feh2_cement    . fega_cement
-    feh2_chemicals . fega_chemicals
+    feh2_cement       . fega_cement
+    feh2_chemicals    . fega_chemicals
 $ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "ces"
-    feh2_steel     . fega_steel
+    feh2_steel        . fega_steel
 $endif.cm_subsec_model_steel
-    feh2_otherInd  . fega_otherInd
+    feh2_otherInd     . fega_otherInd
 
-    feelhth_chemicals . feelwlth_chemicals
-    feelhth_otherInd  . feelwlth_otherInd
+    feelhth_chemicals . feli_chemicals
+    feelhth_chemicals . feso_chemicals
+    feelhth_chemicals . fega_chemicals
+    feelhth_chemicals . feh2_chemicals
+
+    feelhth_otherInd  . feli_otherInd
+    feelhth_otherInd  . feso_otherInd
+    feelhth_otherInd  . fega_otherInd
+    feelhth_otherInd  . feh2_otherInd
+    feelhth_otherInd  . fehe_otherInd
+
   /
-
+  
   pf_industry_relaxed_bounds_dyn37(all_in)   "production factors with progressively relaxed bounds during the calibration"
 
   secInd37_2_pf(secInd37,all_in)   "link industry sub-sectors to energy to production factors"
