@@ -347,8 +347,7 @@ display fm_dataglob;
 pm_data(all_regi,char,te) = fm_dataglob(char,te);
 
 *** Initial investment costs differentiated by region:
-pm_data(regi,"inco0",teRegTechCosts(te)) = p_inco0("2015",regi,te);
-pm_data(regi,"inco0","spv") = p_inco0("2020",regi,"spv");
+pm_data(regi,"inco0",teRegTechCosts(te)) = p_inco0("2025",regi,te);
 
 *** Initial capacity differentiated by region:
 Execute_Loadpoint 'input' p_capCum = vm_capCum.l; !! read vm_capCum(t0,regi,teLearn) from input.gdx
@@ -402,11 +401,8 @@ $ifthen.floorscen %cm_floorCostScen% == "pricestruc"
 *' The rescaling is relative to global average investment costs: if a region has twice higher costs than average at historical time steps
 *' then it will also have a twice higher floor cost.
   pm_data(regi,"floorcost",te) $ (teRegTechCosts(te) and teLearn(te)) =
-      fm_dataglob("floorcost",te) * p_inco0("2015",regi,te)
-    / (sum(regi2, p_inco0("2015",regi2,te)) / card(regi2));
-  pm_data(regi,"floorcost",te) $ sameAs(te, "spv") =
-      fm_dataglob("floorcost",te) * p_inco0("2020",regi,te)
-    / (sum(regi2, p_inco0("2020",regi2,te)) / card(regi2));
+      fm_dataglob("floorcost",te) * p_inco0("2025",regi,te)
+    / (sum(regi2, p_inco0("2025",regi2,te)) / card(regi2));
 
 $elseif.floorscen %cm_floorCostScen% == "gdpBased"
 *' Floor costs for learning technologies based on GDP MER per capita in 2050 (see calculation below):
@@ -452,11 +448,8 @@ loop(teLearn(te),
 *** regional uses different years than global data
   p_learnMultRegi(regi, te) = p_learnDeltaRegi(regi,te) / (sum((ttot, regi2)$(ttot.val = fm_dataglob("inco0year",te)), p_capCum(ttot,regi2,te)) ** p_learnExpRegi(regi, te));
 );
-p_learnMultRegi(regi, "spv") = p_learnDeltaRegi(regi,"spv") / sum(regi2,p_capCum("2020",regi2,"spv")) ** p_learnExpRegi(regi, "spv");
-p_learnMultRegi(regi, "windon") = p_learnDeltaRegi(regi,"windon") / sum(regi2,p_capCum("2015",regi2,"windon")) ** p_learnExpRegi(regi, "windon");
-p_learnMultRegi(regi, "windoff") = p_learnDeltaRegi(regi,"windoff") / sum(regi2,p_capCum("2015",regi2,"windoff")) ** p_learnExpRegi(regi, "windoff");
-p_learnMultRegi(regi, "csp") = p_learnDeltaRegi(regi,"csp") / sum(regi2,p_capCum("2015",regi2,"csp")) ** p_learnExpRegi(regi, "csp");
-
+p_learnMultRegi(regi, te)$(teLearn(te) and teRegTechCosts(te)) =
+    p_learnDeltaRegi(regi, te) / (sum(regi2, p_capCum("2025", regi2, te)) ** p_learnExpRegi(regi, te));
 
 *** =================== Markup for advanced technologies ========================
 table p_costMarkupAdvTech(s_statusTe,tall) "Multiplicative investment cost markup for early time periods (until 2030) on advanced technologies (CCS, Hydrogen) that are not modeled through endogenous learning"
@@ -480,14 +473,14 @@ display pm_inco0_t;
 
 *** ============== Convergence of non-learning technologies costs ===================
 
-*** for 2015-2020, use differentiated costs when available for a specific non-learning technology
+*** for 2025, use differentiated costs when available for a specific non-learning technology
 loop(te $ (teNoLearn(te) and teRegTechCosts(te)),
-  pm_inco0_t(ttot,regi,te) $ (ttot.val >= 2015 and ttot.val <= 2020) = p_inco0(ttot,regi,te);
+  pm_inco0_t(ttot,regi,te) $ (ttot.val = 2025) = p_inco0(ttot,regi,te);
 
-*** from 2025 to c_teNoLearnConvEndYr, apply linear convergence of investment costs so that
+*** after 2025 to c_teNoLearnConvEndYr, apply linear convergence of investment costs so that
 *** all regions converge and stabilise at the technology cost data given in generisdata.prn
-  pm_inco0_t(ttot,regi,te) $ (ttot.val > 2020)
-      = macro_clamped_interpolate(ttot.val, 2020, c_teNoLearnConvEndYr, p_inco0("2020",regi,te), fm_dataglob("inco0",te));
+  pm_inco0_t(ttot,regi,te) $ (ttot.val > 2025)
+      = macro_clamped_interpolate(ttot.val, 2025, c_teNoLearnConvEndYr, p_inco0("2025",regi,te), fm_dataglob("inco0",te));
 );
 
 
