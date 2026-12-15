@@ -116,7 +116,8 @@ climateAssessmentData <- read.quitte(cfg$climateAssessmentFile)
 # Map climate assessment variables to REMIND/GAMS, always passed on
 varmap <- c(
   'Surface Air Temperature Change'            = 'pm_globalMeanTemperature',
-  'Effective Radiative Forcing|Anthropogenic' = 'p15_forc_magicc'
+  'Effective Radiative Forcing|Anthropogenic' = 'p15_forc_magicc',
+  'Atmospheric Concentrations|CO2'            = 'p15_co2_conc'
 )
 # Passed on only if MAGICC reported them (see climate_assessment_output_variables_file_iteration)
 optionalVarmap <- c(
