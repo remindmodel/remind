@@ -9,7 +9,7 @@ Python is a high-level, interpreted programming language known for its readabili
 At the moment, we are setting up individual virtual environments for each Python component.
 
 For POSTED, a local environment for `uv` is used and set up automatically.
-`uv` is already installed on the cluster.
+`uv` is already installed in the apptainer.
 The environment used for creating the POSTED data for a run can be recreated from `techdata-uv.lock` which is copied into the run folder.
 
 For climate assessment reporting, the `conda` environment to use is configured via the `cfg$pythonPath` variable in `default.cfg`. On the PIK cluster, the `conda` environment can be found in `/p/projects/rd3mod/python/environments/scm_magicc7_hpc/`. It is best practice to clone this default environment into one's home directory when using the PIK cluster, see [`make` commands below](#environment-creation-integrity-and-archiving). Further management of the Python environment, such as updating Python packages environments, is a responsibility of the user.
