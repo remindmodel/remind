@@ -7,10 +7,11 @@
 *** SOF ./modules/80_optimization/nash/datainput.gms
 
 
-*** convergence with trade surplus thresholds
 if(cm_nash_autoconverge > 0,
   cm_iteration_max = 100; !! set max number of iterations
 
+
+*** --------------- Convergence threshold for trade surplus ---------------
 *** default values (cm_nash_autoconverge = 1)
   p80_surplusMaxTolerance(tradePe) = 1.5 * sm_EJ_2_TWa;   !! 1.5 EJ/yr, converted into internal unit TWa
   p80_surplusMaxTolerance("good") = 0.1;                  !! 0.1 trillion Dollar
@@ -24,17 +25,18 @@ if(cm_nash_autoconverge > 0,
   );
 );
 
+
 *** --------------- Technical parameters for Nash price algorithm ---------------
 
-*** Nash adjustment costs (default value around 150).
-*** Multiplicator to penalise trade patterns deviations from the last iteration. Involves a trade-off:
-*** - when too low, markets are unstable across iterations and cannot clear
-*** - when too high, changes in trade patten over iterations are very slow and convergence takes longer
+*' Nash adjustment costs: multiplicator to penalise trade patterns deviations from the last iteration.
+*' Involves a trade-off (default value around 100):
+*' - when too low, markets are unstable across iterations and cannot clear
+*' - when too high, changes in trade patten over iterations are very slow and convergence takes longer
 p80_costAdjNash_factor(tradePe) = 80; 
 p80_costAdjNash_factor("good") = 100;
 p80_costAdjNash_factor("perm") = 10;
 
-*** Multiplicator to price anticipation
+*' Multiplicator to price anticipation: higher values 
 p80_priceAnticipStrength(tradePe) = 0.1;
 p80_priceAnticipStrength("good") = 0.1;
 p80_priceAnticipStrength("perm") = 0.2;
@@ -45,17 +47,17 @@ p80_priceAnticipStrength("perm") = 0.2;
 *** - when too high, market surplus may oscillate
 
 *** short term price adjustment elasticity
-p80_priceElasticity_shortTerm(tradePe) = 0.3;
-p80_priceElasticity_shortTerm("pebiolc") = 0.8; !! AJS: bio market seems to like this
-p80_priceElasticity_shortTerm("peur") = 0.2; !! uranium market is more sensitive, so choose a lower short-term factor
-p80_priceElasticity_shortTerm("good") = 0.25;
-p80_priceElasticity_shortTerm("perm") = 0.8;
-$ifi %banking% == "banking"  p80_priceElasticity_shortTerm("perm") = 0.2;    !! in banking mode, the permit market reacts more sensitively.
-$ifi %emicapregi% == "budget"  p80_priceElasticity_shortTerm("perm") = 0.25; !! in budget mode, the permit market reacts more sensitively.
+p80_priceElasticity_yearly(tradePe) = 0.3;
+p80_priceElasticity_yearly("pebiolc") = 0.8; !! AJS: bio market seems to like this
+p80_priceElasticity_yearly("peur") = 0.2; !! uranium market is more sensitive, so choose a lower short-term factor
+p80_priceElasticity_yearly("good") = 0.25;
+p80_priceElasticity_yearly("perm") = 0.8;
+$ifi %banking% == "banking"    p80_priceElasticity_yearly("perm") = 0.2;  !! in banking mode, the permit market reacts more sensitively.
+$ifi %emicapregi% == "budget"  p80_priceElasticity_yearly("perm") = 0.25; !! in budget mode, the permit market reacts more sensitively.
 
 *** long term price adjustment elasticity
-p80_priceElasticity_longTerm(trade) = 0;
-p80_priceElasticity_longTerm("perm") = 0.04;
+p80_priceElasticity_intertemp(trade) = 0;
+p80_priceElasticity_intertemp("perm") = 0.04;
 
 
 *** --------------- Initialise convergence process parameters ---------------
@@ -71,7 +73,7 @@ pm_w(regi) = 1;
 pm_cumEff(t, regi, in) = 100;
 
 *** auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations
-o80_trackSurplusSign(ttot,trade,iteration) $ (not tradeSe(trade)) = 0;
+p80_surplusSignCounter(ttot,trade,iteration) $ (not tradeSe(trade)) = 0;
 
 *** AJS: need to set (any) values for the following variables/parameters so that GAMS imports them from the gdx
 pm_pvp(ttot,trade) $ (ttot.val >= 2005) = NA;

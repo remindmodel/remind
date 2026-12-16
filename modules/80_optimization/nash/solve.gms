@@ -7,11 +7,12 @@
 *** SOF ./modules/80_optimization/nash/solve.gms
 
 regi(all_regi) = NO;
-hybrid.solvelink = 3; !! activate multiple-CPU mode for GAMS
 hybrid.optfile   = 9;
 
 if(cm_nash_mode = 1,
-  hybrid.solvelink = 0;  !! activate single-CPU mode for GAMS
+  hybrid.solvelink = 0; !! debug mode: regions run in a sequence
+else
+  hybrid.solvelink = 3; !! regopms run in parallel
 );
 
 loop(all_regi,

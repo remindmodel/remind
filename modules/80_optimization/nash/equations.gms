@@ -8,45 +8,66 @@
 
 *' @equations
 
-*' Intertemporal trade balance must be zero (couple in agricultural trade costs). Terms are:
+q80_netXport(ttot,regi,trade)..
+  v80_netXport(ttot,regi,trade) =e= vm_Xport(ttot,regi,trade) - vm_Mport(ttot,regi,trade);
+
+
+*' Price anticipation mechanism: a region anticipates that increasing its own exports compared to previous iteration
+*' will lower global prices, and vice versa. The mechanism fades out over iterations so that trade patterns stabilise.
+*' Example for a given region and trade item:
+*'  Assume the total market volume is 100, and the region exports 5 in iteration 1 and 20 in iteration 2.
+*'  The price anticipation is then (5 - 20) / 100 = -15%
+*'  The regional optimisation will act as if prices were 15% lower than they are in iteration 2, which will reduce its exports.
+*'  Value -15% is multiplied by factor p80_priceAnticipStrength specific to each trade item and by fade-out factor sm_fadeoutPriceAnticip.
+q80_priceAnticipation(ttot,regi,trade)..
+  v80_priceAnticipation(ttot,regi,trade)
+  =e=
+    sm_fadeoutPriceAnticip
+  * p80_priceAnticipStrength(trade)
+  * (p80_netXport0(ttot,regi,trade) - v80_netXport(ttot,regi,trade)
+    - (p80_taxrev0(ttot,regi) - vm_taxrev(ttot,regi)) $ (sameas(trade,"good") and ttot.val > 2005))
+  / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps);
+
+
+*' The intertemporal trade balance of each region must be zero. Its terms are:
 *' 1. foreign assets in 2005
-*' 2. sum over all time steps of (time step duration * net exports in this time step):
+*' 2. sum over all timesteps of (timestep duration * net exports in this timestep):
 *'   a) net agricultural exports
 *'   b) difference of net exports compared to previous iteration, adjusted for price anticipation
 q80_budg_intertemp(regi)..
   0 =e=
   pm_nfa_start(regi) * pm_pvp("2005","good") !! net value foreign assets in 2005
 + sum(ttot $ (ttot.val >= 2005),
-    pm_ts(ttot) !! duration of the time step (average between previous and next time steps)
+    pm_ts(ttot) !! duration of the timestep (average between previous and next timesteps)
   * ( pm_pvp(ttot,"good") * pm_NXagr(ttot,regi) !! net value agricultural exports
     + vm_capacityTradeBalance(ttot,regi) !! trade balance for 24_trade capacity realisation
     + sum(trade $ (not tradeSe(trade) and not tradeCap(trade)),
-        (vm_Xport(ttot,regi,trade) - vm_Mport(ttot,regi,trade)) * pm_pvp(ttot,trade) !! net value of exports
-      * ( 1
-        +   sm_fadeoutPriceAnticip * p80_priceAnticipStrength(trade)
-          * ( (pm_Xport0(ttot,regi,trade) - p80_Mport0(ttot,regi,trade)) - (vm_Xport(ttot,regi,trade) - vm_Mport(ttot,regi,trade))
-              - (p80_taxrev0(ttot,regi) - vm_taxrev(ttot,regi)) $ (sameas(trade,"good") and ttot.val > 2005))
-          / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps)
-        )
+          v80_netXport * pm_pvp(ttot,trade) !! net value of exports
+        * (1 + v80_priceAnticipation(ttot,regi,trade)) !! price anticipation effect
       )
     )
   );
 
 *' Quadratic adjustment costs penalising deviations of trade volumes from previous iteration.
+*' This cost directly enters the budget equation to penalise deviations from previous iteration.
+*' Formula: cost = factor * price * (trade balance deviation)́^2 / trade volume
+*'               = factor * revenue deviation * reltive trade deviation
 q80_costAdjNash(ttot,regi) $ (ttot.val >= cm_startyear) ..
   vm_costAdjNash(ttot,regi)
-  =e= sum(trade $ (not tradeSe(trade)),
-        p80_costAdjNash_factor(trade)
-      * pm_pvp(ttot,trade)
-      * power((pm_Xport0(ttot,regi,trade) - p80_Mport0(ttot,regi,trade)) - (vm_Xport(ttot,regi,trade) - vm_Mport(ttot,regi,trade)), 2)
-      / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps)
-    );
+  =e=
+  sum(trade $ (not tradeSe(trade)),
+      p80_costAdjNash_factor(trade)
+    * pm_pvp(ttot,trade)
+    * power(p80_netXport0(ttot,regi,trade) - v80_netXport(ttot,regi,trade), 2)
+    / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps)
+  );
 
-*' link between permit budget and emission budget
+*' Constrain regional permit budget to given regional emission budget: permits cannot exceed remaining budget after cm_startyear
 q80_budgetPermRestr(regi) $ (cm_emiscen = 6 or cm_emiscen = 4) ..
-  sum(ttot$(ttot.val < sm_endBudgetCO2eq and ttot.val >= cm_startyear), pm_ts(ttot) * vm_perm(ttot,regi))
-  + sum(ttot$(ttot.val = sm_endBudgetCO2eq), pm_ts(ttot) / 2 * vm_perm(ttot,regi))  =l=
-  pm_budgetCO2eq(regi) - sum(ttot $((ttot.val >= 2005) and (ttot.val < cm_startyear)), pm_ts(ttot) * vm_co2eq(ttot,regi));
+    sum(ttot $ (ttot.val < sm_endBudgetCO2eq and ttot.val >= cm_startyear), pm_ts(ttot) * vm_perm(ttot,regi))
+  + sum(ttot $ (ttot.val = sm_endBudgetCO2eq), pm_ts(ttot) / 2 * vm_perm(ttot,regi))
+  =l=
+  pm_budgetCO2eq(regi) - sum(ttot $ (ttot.val >= 2005 and ttot.val < cm_startyear), pm_ts(ttot) * vm_co2eq(ttot,regi));
 
 *' @stop
 *** EOF ./modules/80_optimization/nash/equations.gms

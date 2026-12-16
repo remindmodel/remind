@@ -7,33 +7,34 @@
 *** SOF ./modules/80_optimization/nash/sets.gms
 
 sets
-solveinfo80	"Nash solution stats"
+solveinfo80	"Nash solution stats provided by solver"
 /
-  solvestat, modelstat, resusd, objval
-/
-
-convMessage80   "contains all convergence criteria"
-/
-  infes, surplus, nonopt, taxconv, anticip, globalbudget, peakbudget, regiTarget, regiBudget, NDC,
-  implicitEnergyTarget, cm_implicitPriceTarget, cm_implicitPePriceTarget, damage, DevPriceAnticip, IterationNumber
+*** see documentation: https://www.gams.com/latest/docs/UG_GAMSOutput.html#UG_GAMSOutput_ModelStatus
+  solvestat     "solver status (GAMS model attribute)"
+  modelstat     "model status (2: locally optimal, 4: infeasible, 7: intermediate non-optimal)"
+  resusd        "solver time used in seconds"
+  objval        "objective function value"
 /
 
-activeConvMessage80(convMessage80)   "all active convergence criterias" / /
+convMessage80   "Possible criteria checked to allow convergence"
+/
+  infes                    "a region is infeasible (neither optimal nor intermediate non-optimal)"
+  surplus                  "some trade markets have a residual surplus above tolerance"
+  nonopt                   "non-optimal (status 7) solution too far from last optimal solution"
+  taxconv                  "tax revenues not close enough to zero (if cm_TaxConvCheck = 1)"
+  anticip                  "price anticipation fade-out terms not small enough (check only, not enforced)"
+  globalbudget             "global CO2 budget target not reached within cm_budgetCO2_absDevTol"
+  peakbudget               "peak budget difference above sm_peakbudget_diff_tolerance"
+  regiTarget               "regional emission market target not reached"
+  regiBudget               "regional CO2 budget target not reached"
+  NDC                      "regional NDC emission target not reached within cm_NDC_target_DevTol"
+  implicitEnergyTarget     "quantity target via implicit tax/subsidy not reached"
+  cm_implicitPriceTarget   "final energy price target via implicit tax/subsidy not reached"
+  cm_implicitPePriceTarget "primary energy price target via implicit tax/subsidy not reached"
+  damage                   "damage iteration (temperature and social cost of carbon) not converged"
+  DevPriceAnticip          "monetary deviation due to price anticipation above tolerance"
+  IterationNumber          "minimum number of iterations not reached (needed for coupling with other models)"
+/
 ;
-
-activeConvMessage80("infes") = YES;
-activeConvMessage80("surplus") = YES;
-activeConvMessage80("nonopt") = YES;
-activeConvMessage80("IterationNumber") = YES;
-if(cm_TaxConvCheck = 1, activeConvMessage80("taxconv") = YES;);
-***activeConvMessage80("anticip") = YES;
-activeConvMessage80("globalbudget") = YES;
-$if %carbonprice% == "functionalForm" activeConvMessage80("peakbudget") = YES;
-activeConvMessage80("DevPriceAnticip") = YES;
-$if not "%cm_emiMktTarget%" == "off" activeConvMessage80("regiTarget") = YES;
-$if not "%cm_implicitQttyTarget%" == "off" activeConvMessage80("implicitEnergyTarget") = YES;
-$if not "%cm_implicitPriceTarget%" == "off" activeConvMessage80("cm_implicitPriceTarget") = YES;
-$if not "%cm_implicitPePriceTarget%" == "off" activeConvMessage80("cm_implicitPePriceTarget") = YES;
-$if not "%internalizeDamages%" == "off" activeConvMessage80("damage") = YES;
 
 *** EOF ./modules/80_optimization/nash/sets.gms

@@ -8,32 +8,30 @@
 
 parameter
 *** parameters for adjustments within one iteration. These cause price anticipation
-p80_priceAnticipStrength(all_enty)            "Parameter governing price anticipation on commodity markets"
+p80_priceAnticipStrength(all_enty) "Parameter governing price anticipation on commodity markets"
 
 *** parameters for adjustments between different iterations
-p80_costAdjNash_factor(all_enty)              "Adjustment costs for changes of trade pattern between iterations"
-p80_priceElasticity_longTerm(all_enty)              "Long term price adjustment elasticity"
-p80_priceElasticity_shortTerm(all_enty)             "Short term price adjustment elasticity"
-p80_priceCorrect_longTerm(all_enty,iteration)       "Long term price correction factor"
-p80_priceCorrect_shortTerm(tall,all_enty,iteration) "Short term price correction factor"
+p80_costAdjNash_factor(all_enty)                  "Adjustment costs for changes of trade pattern between iterations"
+p80_priceElasticity_intertemp(all_enty)           "Long term price adjustment elasticity"
+p80_priceElasticity_yearly(all_enty)              "Short term price adjustment elasticity"
+p80_priceCorrect_intertemp(all_enty,iteration)    "Long term price correction factor"
+p80_priceCorrect_yearly(tall,all_enty,iteration)  "Short term price correction factor"
+p80_priceCorrect_booster(tall,all_enty,iteration) "Multiplcation of short-term price correction factor when surplus keeps the same sign over several iterations"
 
 *** prices and market volumes
-p80_pvp_itr(ttot,all_enty,iteration)          "Price on commodity markets per iteration"
-p80_pvpFallback(ttot,all_enty)                "Helper parameter. Price path from input/prices_NASH.inc. Only used if reading prices from gdx fails."
 p80_regiMarketVolume(ttot,all_regi,all_enty)  "Regional market volume of a trade item, used for normalisation [amount of trade item]"
 p80_globMarketVolume(ttot,all_enty)           "Global market volume of a trade item, used for normalisation [amount of trade item]"
 p80_surplus(tall,all_enty,iteration)          "Surplus on commodity market"
 p80_intertempSurplusRevenue(all_enty)         "Aggregated intertemporal value of the surplus [T$2017]"
 p80_intertempMarketRevenue(all_enty)          "Aggregated intertemporal market volume [T$2017]"
+p80_pvpFallback(ttot,all_enty)                "Helper parameter. Price path from input/prices_NASH.inc. Only used if reading prices from gdx fails."
 p80_defic_trade(all_enty)                     "Surplus in monetary terms over all times on commodity markets [T$2017]"
 p80_defic_sum(iteration)                      "Surplus in monetary terms over all times on all commodity markets combined [T$2017] (NOTE: to compare this number with the Negishi defic_sum, divide by around 100)"
 p80_defic_sum_rel(iteration)                  "Surplus monetary value over all times on all commodity markets combined, normalized to consumption [%]"
 
 *** Parameters to track model results over iterations to help diagnose convergence problems
-p80_priceCorrect_shortTerm_copy(tall,all_enty,iteration)   "auxiliary parameter to remember short term price correction factor in percent, before new convergence adjustments"
-o80_counter_iteration_trade_ttot(ttot,all_enty,iteration)  "auxiliary parameter to display in which iteration and for which item (ttot, trade) additional convergence measures were taken"
-o80_trackSurplusSign(ttot,all_enty,iteration)              "auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations"
-o80_SurplusOverTolerance(ttot,all_enty,iteration)          "auxiliary parameter to track in which iterations which item surpassed the tolerance (positive/negative)"
+p80_pvp_iter(ttot,all_enty,iteration)          "Price on commodity markets per iteration"
+p80_surplusSignCounter(ttot,all_enty,iteration)              "auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations"
 p80_surplusMax_iter(all_enty,iteration,tall) "Diagnostics for Nash: Worst residual market surplus until given year, absolute value [TWa, T$, GtC]"
 p80_surplusMax2100(all_enty)                 "Worst residual market surplus until 2100, absolute value [TWa, T$, GtC]"
 p80_surplusMaxRel(all_enty,iteration,tall)   "Diagnostics for Nash: Worst residual market surplus until given year, in per cent."
@@ -43,9 +41,9 @@ p80_Xport_iter(ttot,all_regi,all_enty,iteration)          "Exports over iteratio
 p80_prodPe_iter(ttot,all_regi,all_enty,iteration)         "PE production over iterations"
 p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration)     "Fuel extraction over iterations"
 
-p80_Mport0(tall,all_regi,all_enty)            "Imports in last iteration"
+p80_Mport0(tall,all_regi,all_enty)           "Imports in last iteration"
+p80_netXport0(tall,all_regi,all_enty)        "Net exports in last iteration"
 p80_taxrev0(tall,all_regi)                   "vm_taxrev from last iteration"
-p80_taxrev_agg(tall,iteration)               "vm_taxrev globally from last iteration"
 
 
 p80_handle(all_regi)                       "parallel mode handle parameter"
@@ -57,12 +55,11 @@ p80_repy_nashitr_solitr(all_regi,solveinfo80,iteration,sol_itr)   "summary repor
 p80_messageFailedMarket(tall,all_enty)     "nash display helper"
 p80_messageShow(convMessage80)             "nash display helper"
 p80_trackConsecFail(all_regi)              "Parameter to keep track of consecutive solve failures of regions in Nash mode."
-
-p80_curracc(ttot,all_regi)                 "current account"
+o80_repyDeviation(all_regi)                "Deviation of the objective function from the last optimal solution"
 
 pm_cumEff(tall,all_regi,all_in)            "parameter for spillover externality (aggregated productivity level)"
 
-p80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "Price change of a trade good due to the price anticipation effect [Percent]"
+p80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "Price change of a trade good due to the price anticipation effect [%]"
 o80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "only for display: Price change of a trade good due to price anticipation. If nothing is displayed, all values are <0.1% [Percent, rounded to 0.1%]"
 o80_PriceChangePriceAnticipRegMaxIter(ttot,iteration)   "only for display: Largest absolute value of o80_PriceChangePriceAnticipReg until 2100/2150, tracked over iteration [Percent, rounded to 0.1%]"
 p80_DevPriceAnticipReg(ttot,all_enty,all_regi)          "Deviation of the yearly monetary export/import expenditure due to price change anticipation effect [T$]"
@@ -105,6 +102,9 @@ p80_sccConvergenceMaxDeviation_iter(iteration)    "max deviation of SCC from las
 p80_gmt_conv_iter(iteration)                      "global mean temperature convergence per iteration"
 ;
 
+variable
+v80_netXport(ttot,all_regi,all_enty) "net exports of a trade item (exports-imports)"
+;
 positive variable
 *** adjustment costs for Nash trade algorithm (only non-zero in the nash realization of 80_optimization module)
 vm_costAdjNash(ttot,all_regi)  "Adjustment costs for deviation from the trade structure of the last iteration."
@@ -113,7 +113,7 @@ vm_costAdjNash(ttot,all_regi)  "Adjustment costs for deviation from the trade st
 equations
 q80_budg_intertemp(all_regi)   "interemporal trade balance (Nash mode only)"
 q80_costAdjNash(ttot,all_regi) "calculate Nash adjustment costs (of anticipation of the difference in trade pattern, compared to the last iteration), combined for all markets"
-q80_budgetPermRestr(all_regi)  "constraints regional permit budget to given regional emission budget"
+q80_budgetPermRestr(all_regi)  "constrain regional permit budget to given regional emission budget"
 ;
 
 scalars
@@ -121,11 +121,6 @@ scalars
 *** Denote maximum tolerable deviation from market clearance (goods in M$2017/yr, resources in EJ/yr)
 sm_fadeoutPriceAnticip                     "Helper parameter, describes fadeout of price anticipation during iterations"
 s80_fadeoutPriceAnticipStartingPeriod      "Helper parameter, denotes iteration in which price anticipation fadeout starts"
-s80_dummy                                  "dummy scalar"
-s80_before                                 "value of time step befor current interpolation time step"
-s80_after                                  "value of time step after current interpolation time step"
-s80_numberIterations                       "display helper"
-s80_bool                                   "helper"
 s80_converged                              "if nash converged, this is 1"
 s80_runInDebug                             "Is 1 if regions stayed infeasible in nash and start in debug mode automatically following the parallel mode" /0/
 ;

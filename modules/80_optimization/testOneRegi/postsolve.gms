@@ -8,7 +8,7 @@
 
 o_iterationNumber = iteration.val;
 
-*** AJS: feed updated prices and quantities into the next iteration, ML: adjustments in case of infeasibilities (increase import)
+*** feed updated quantities into the next iteration (prices are fixed in testOneRegi)
 loop(trade $ (not tradeSe(trade)),
   loop(ttot $ (ttot.val >= cm_startyear),
     pm_Xport0(ttot,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(ttot,regi,trade);

@@ -32,6 +32,7 @@ loop(ttot $ (ttot.val >= 2005),
     vm_Mport.l(ttot,regi,trade) $ (vm_Mport.l(ttot,regi,trade) = NA) = 0;
     pm_Xport0(ttot,regi,trade)  = vm_Xport.l(ttot,regi,trade);
     p80_Mport0(ttot,regi,trade) = vm_Mport.l(ttot,regi,trade);
+    p80_netXport0(ttot,regi,trade) = pm_Xport0(ttot,regi,trade) - p80_Mport0(ttot,regi,trade);
 
 *** initialise market volume for different trades; has to match calculation in nash/postsolve
     p80_regiMarketVolume(ttot,regi,"good")  = vm_cons.l(ttot,regi);
@@ -59,11 +60,11 @@ loop(ttot $ (ttot.val > 2005),
 );
 
 *** save prices of the first iteration
-p80_pvp_itr(ttot,trade,"1") $ (not tradeSe(trade)) = pm_pvp(ttot,trade);
+p80_pvp_iter(ttot,trade,"1") $ (not tradeSe(trade)) = pm_pvp(ttot,trade);
 
 *** debug display
-display pm_pvp,p80_regiMarketVolume;
-display pm_Xport0,p80_Mport0;
+display pm_pvp, p80_regiMarketVolume;
+display pm_Xport0, p80_Mport0;
 display p80_surplusMaxTolerance;
 
 *** assign fake values for p80_repyLastOptim which gets initialised in nash/solve

@@ -7,21 +7,14 @@
 *** SOF ./modules/80_optimization/nash/realization.gms
 
 *' @description
-*' Unlike in Negishi-mode, each region forms its own optimization problem in Nash mode.
-*' Regions trade on goods and resource markets, but market-clearing conditions are not part of the optimization itself.
-*' Instead, the Nash-algorithm iteratively computes solutions for all regions including their trade patterns, and adjusts prices
-*' such that the surplus on global markets vanishes. Initial values for trade patterns, prices etc. are taken from the gdx (input.gdx).
+*' In Nash mode, regions are optimised independantly (in parallel), and global trade prices are updated between iterations.
+*' Within an iteration, regions trade on energy, goods and permit markets using fixed global prices.
+*' Between iterations, prices are adjusted to ensure equality between global imports and exports (market-clearing condition).
+*' Initial values for trade patterns, prices etc. are taken from path_gdx (input.gdx).
 *'
-*' Potential benefits of a Nash-solution are a massive reduction in run-time (convergence within a few hours), and more flexibility in treating
-*' inter-regional externalities. Learning-by-doing technologies (teLearn) are included by default and cause an inter-regional spill-over.
-*' This causes a welfare difference between the solution in Nash- and Negishi-mode.
-*' In Nash-mode, a subsidy on the investment cost of learning technologies can be used to internalize this spill-over externality.
-*' This subsidy is implemented in the module 22_subsidizeLearning.
-*'
-*' Without internalizing the learning-by-doing spill-over due to the global learning curve, Nash and Negishi solution differ.
-*' This is the case in the default setting of the corresponding module: cfg$gms$subsidizeLearning <- "off"
-*' In Nash-mode, the subsidy internalizing this externality can be calculated.
-*' When activated by cfg$gms$subsidizeLearning <- "globallyOptimal" the Nash solution should be equivalent to the Negishi solution.
+*' Learning-by-doing technologies (teLearn) cause an inter-regional spill-over: every region benefits from the learning
+*' achieved in other regions. To internalise this externality, the module 22_subsidizeLearning implements a subsidy
+*' on the investment cost of learning technologies.
 
 *####################### R SECTION START (PHASES) ##############################
 $Ifi "%phase%" == "sets" $include "./modules/80_optimization/nash/sets.gms"
@@ -33,6 +26,7 @@ $Ifi "%phase%" == "bounds" $include "./modules/80_optimization/nash/bounds.gms"
 $Ifi "%phase%" == "presolve" $include "./modules/80_optimization/nash/presolve.gms"
 $Ifi "%phase%" == "solve" $include "./modules/80_optimization/nash/solve.gms"
 $Ifi "%phase%" == "postsolve" $include "./modules/80_optimization/nash/postsolve.gms"
+$Ifi "%phase%" == "postsolve" $include "./modules/80_optimization/nash/postsolve_emiscen6.gms"
 $Ifi "%phase%" == "output" $include "./modules/80_optimization/nash/output.gms"
 *######################## R SECTION END (PHASES) ###############################
 *** EOF ./modules/80_optimization/nash/realization.gms
