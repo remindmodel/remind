@@ -202,7 +202,7 @@ MAGICC runs once per parameter set. Report mode runs the full 600-set drawnset a
 
 In report mode each run emits temperature, forcing, ocean heat uptake, CO2, CH4, and N2O concentrations, the atmosphere-to-land and atmosphere-to-ocean carbon fluxes, and the permafrost feedback, configured in `get_magicc7_configurations`. Coupled mode asks only for four: `Surface Air Temperature Change`, `Effective Radiative Forcing|Anthropogenic`, `Net Atmosphere to Land Flux|CO2`, and `Atmospheric Concentrations|CO2` (the default list in `runOpenSCM.py`). Coupled mode also skips all of [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes): `runOpenSCM.py` writes the raw MAGICC output, with no recalibration and no percentiles.
 
-Runs are spread over workers, each a copy of the MAGICC binary in its own directory. The R drivers set `MAGICC_EXECUTABLE_7`, `MAGICC_WORKER_ROOT_DIR`, and `MAGICC_WORKER_NUMBER`. Where their files land, and how to rerun a step by hand, is in [R10](#r10-appendix-debugging-the-climate-step).
+Runs are spread over workers, each a copy of the MAGICC binary in its own directory. The R drivers set `MAGICC_EXECUTABLE_7`, `MAGICC_WORKER_ROOT_DIR`, and `MAGICC_WORKER_NUMBER`. Where their files land, how to rerun a step by hand, and common problems are in [R10](#r10-appendix-debugging-the-climate-step).
 
 ## R4. Inside climate-assessment: from raw runs to reported outcomes
 
@@ -390,3 +390,22 @@ export MAGICC_WORKER_NUMBER=1
 ```
 
 `runOpenSCM.py` writes its output next to its input file, and `ca-harmonize-infill` and `ca-run-climate` into the folder given as their second argument, so with the copy nothing in the run folder changes.
+
+### Common problems
+
+MAGICC's own messages reach `log_climate.txt` only through pymagicc warnings and openscm-runner's `magicc run failed: b'…'` lines; search for `<FATAL>`, `<ERROR>`, `Fortran runtime error`, and `STOP 1`. A `<FATAL>` followed by `STOP 1` is MAGICC refusing a setup on purpose. A `Fortran runtime error: Index …` is an array index out of bounds, a MAGICC bug or a setting the build was not made for.
+
+Most errors below come from a MAGICC binary, a parameter set, and a Python environment that do not belong together. Check `climate_assessment_magicc_bin`, the parameter set file, and `pythonPath` in `cfg.txt` first.
+
+| Symptom | Cause | What to do |
+| --- | --- | --- |
+| Different climate outcomes for the same emissions and parameter set, no error | MAGICC is deterministic, so the fault is in the orchestration: shared files changed under the run. Older Python environments write their emission files into the shared MAGICC install, where concurrent runs overwrite each other; this is how impulse baselines get corrupted. Edits to the shared install change everyone's results. | Use the default `pythonPath`. Compare the inputs MAGICC actually got. |
+| Report mode works, but `<FATAL> NaN forcing found. Terminating` and `STOP 1` appear, inside `magicc run failed` lines | Extreme parameter sets make the forcing blow up, depending on the scenario. openscm-runner drops these members without notice, typically about 11 of the 600, so percentiles cover fewer members. | Count `magicc run failed` in the log. |
+| `Climate assessment output file not found` | The end of a chain, not the cause: a Python step produced no output. | Look for the traceback earlier in the log, and for `…_excluded_scenarios_….csv` (see above). |
+| `Done with harmonization` right after a traceback | When conda is loaded with `module load`, the driver checks only the exit status of the final `module unload`, so a failed Python step looks successful. | Trust the log text, not the "Done" lines. |
+| `ValueError: No runs to append` | Every MAGICC run of the call failed. Coupled mode uses one parameter set, so any MAGICC failure ends here. | The cause is the MAGICC message just above it. |
+| `AssertionError: <MAGICC version>` in `get_magicc7_configurations` | `climate-assessment` checks the MAGICC version. Report mode passes the binary's version, so this points at a binary and environment that do not belong together. | Check `climate_assessment_magicc_bin` and `pythonPath`. |
+| `[read_allcfg] <FATAL> Invalid line in namelist MAGTUNE_PYMAGICC.CFG: <key> = …`, then `STOP 1` | The parameter set holds a key the binary does not know, typically an SLR parameter set used with a binary that lacks those parameters. If the key reads `configurations(1)%nml_allcfgs%…`, the parameter set file has the wrong JSON layout. | Use a parameter set made for the binary, in the `{"configurations": [{"nml_allcfgs": …}]}` layout. |
+| `[find_file] <WARNING> Could not find a file named ….IN`, then `[READDATA] <ERROR> Could not find file` | The parameter set names a MAGICC input file the build does not ship. File names are case-sensitive: `…_LOW.IN` is not `…_low.IN`. The run may still complete. | Compare the file name with the build's `run/` folder. |
+| `Fortran runtime error: Index '-2001' of dimension 1 of array 'slr_ais_sid_contribution' below lower bound of 1` | An early SLR build defaults the `SLR_AIS_*_STARTYEAR` parameters to 0. | Set them to 2002, or use the current SLR build. |
+| `Fortran runtime error: Bad unit number in OPEN statement` in `output_ascii.f90`, then `No runs to append` | A bug in older binaries of the SLR build, fixed since. The fixed binary reports the same version string. | Use the current SLR binary; check its date, not its version. |
