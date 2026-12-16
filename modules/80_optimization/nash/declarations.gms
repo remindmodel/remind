@@ -103,7 +103,8 @@ p80_gmt_conv_iter(iteration)                      "global mean temperature conve
 ;
 
 variable
-v80_netXport(ttot,all_regi,all_enty) "net exports of a trade item (exports-imports)"
+v80_netXport(ttot,all_regi,all_enty)          "net exports of a trade item (exports-imports)"
+v80_priceAnticipation(ttot,all_regi,all_enty) "relative price change anticipated by a region due to its own change of net exports since the last iteration [1]"
 ;
 positive variable
 *** adjustment costs for Nash trade algorithm (only non-zero in the nash realization of 80_optimization module)
@@ -111,6 +112,8 @@ vm_costAdjNash(ttot,all_regi)  "Adjustment costs for deviation from the trade st
 ;
 
 equations
+q80_netXport(ttot,all_regi,all_enty)          "definition of net exports of a trade item (exports-imports)"
+q80_priceAnticipation(ttot,all_regi,all_enty) "price anticipation: relative price change anticipated from the deviation of net exports (and taxes for good) compared to the last iteration"
 q80_budg_intertemp(all_regi)   "interemporal trade balance (Nash mode only)"
 q80_costAdjNash(ttot,all_regi) "calculate Nash adjustment costs (of anticipation of the difference in trade pattern, compared to the last iteration), combined for all markets"
 q80_budgetPermRestr(all_regi)  "constrain regional permit budget to given regional emission budget"
