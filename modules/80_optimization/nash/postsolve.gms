@@ -64,6 +64,7 @@ loop(trade $ (not tradeSe(trade)),
 *' If the surplus remains over several iterations, increase the yearly price correction
 loop(ttot $ (ttot.val >= 2005),
   loop(trade $ (tradePe(trade) or sameas(trade,"good")),
+    p80_priceCorrect_booster(ttot,trade,iteration) = 1; !! default: no boost
     p80_surplusSignCounter(ttot,trade,iteration) = 0; !! initialise counter for how many iterations had the same surplus sign
 
     if(iteration.val > 2 and abs(p80_surplus(ttot,trade,iteration)) > p80_surplusMaxTolerance(trade), !! if surplus is outside tolerance range
@@ -85,7 +86,10 @@ loop(ttot $ (ttot.val >= 2005),
 *' Yearly correction is bossed by a multiplicative factor if the surplus keeps the same sign over several iterations.
 *' To prevent extremely low prices, new prices are at least 5% of the previous price.
 p80_pvp_iter(ttot,trade,iteration+1) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = 
-  pm_pvp(ttot,trade) * max(0.05, 1 - p80_priceCorrect_intertemp(trade,iteration) - p80_priceCorrect_yearly(ttot,trade,iteration) * p80_priceCorrect_booster(ttot,trade,iteration));
+    pm_pvp(ttot,trade) * max(0.05,
+        1 
+        - p80_priceCorrect_intertemp(trade,iteration) 
+        - p80_priceCorrect_yearly(ttot,trade,iteration) * p80_priceCorrect_booster(ttot,trade,iteration));
 
 ***------------------------------------------------------------------------------
 *' #### Output and monitoring

@@ -42,7 +42,7 @@ q80_budg_intertemp(regi)..
   * ( pm_pvp(ttot,"good") * pm_NXagr(ttot,regi) !! net value agricultural exports
     + vm_capacityTradeBalance(ttot,regi) !! trade balance for 24_trade capacity realisation
     + sum(trade $ (not tradeSe(trade) and not tradeCap(trade)),
-          v80_netXport * pm_pvp(ttot,trade) !! net value of exports
+          v80_netXport(ttot,regi,trade) * pm_pvp(ttot,trade) !! net value of exports
         * (1 + v80_priceAnticipation(ttot,regi,trade)) !! price anticipation effect
       )
     )
