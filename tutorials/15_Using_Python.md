@@ -12,7 +12,7 @@ For POSTED, a local environment for `uv` is used and set up automatically.
 `uv` is already installed in the apptainer.
 The environment used for creating the POSTED data for a run can be recreated from `techdata-uv.lock` which is copied into the run folder.
 
-For climate assessment reporting, the `conda` environment to use is configured via the `cfg$pythonPath` variable in `default.cfg`. On the PIK cluster, the `conda` environment can be found in `/p/projects/rd3mod/python/environments/scm_magicc7_hpc/`. It is best practice to clone this default environment into one's home directory when using the PIK cluster, see [`make` commands below](#environment-creation-integrity-and-archiving). Further management of the Python environment, such as updating Python packages environments, is a responsibility of the user.
+For climate assessment reporting, the `conda` environment to use is configured via the `cfg$pythonPath` variable in `default.cfg`. On the PIK cluster, the `conda` environment can be found in `/p/projects/rd3mod/python/environments/climate-assessment/`. It is best practice to clone this default environment into one's home directory when using the PIK cluster, see [`make` commands below](#environment-creation-integrity-and-archiving). Further management of the Python environment, such as updating Python packages environments, is a responsibility of the user.
 
 REMIND scripts do not alter the `conda` environment, ensuring that the environment remains stable and predictable throughout the usage of REMIND. In case a virtual Python environment like `conda` or `venv` is used, the user needs to make sure to activate it before starting a REMIND run.
 
