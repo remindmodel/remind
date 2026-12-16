@@ -1,12 +1,6 @@
 # Climate assessment in REMIND: MAGICC7 and the `15_climate` module
 
-Authors: Tonn Rüter, 11.12.2026
-
-How a REMIND run turns its emissions into climate outcomes with the `climate-assessment` package and the MAGICC7 climate emulator, how those outcomes are reported, and how they feed back into the optimization.
-
-This page assumes you know REMIND, GAMS, and R at a surface level. It does not re-explain gdx files, magclass objects, Nash iterations, or module realizations. It does gloss the climate-pipeline-specific terms (harmonization, infilling, drawnset, SCEN7, TIRF, GSAT) on first use.
-
-The top is an overview and use cases for getting started. The bottom is a reference, R1 to R11, for the detail. The overview links down where it skips something.
+This tutorial explains how a REMIND run turns its emissions into climate outcomes with the `climate-assessment` package and the MAGICC7 climate emulator, how those outcomes are reported, and scenarios in which climate outcomes can be feed back into the optimization. The top is an overview and use cases for getting started. The bottom is a reference, R1 to R10, for the detail. The overview links down where it skips something.
 
 ## Table of contents
 
@@ -18,24 +12,23 @@ Overview
 Use cases
 - [A. Report climate outcomes for a run](#a-report-climate-outcomes-for-a-run)
 - [B. Run with climate feedback: damages and the social cost of carbon](#b-run-with-climate-feedback-damages-and-the-social-cost-of-carbon)
-- [C. Run to a climate target](#c-run-to-a-climate-target)
 
 Setup
-- [How it is triggered](#how-it-is-triggered)
 - [How it is configured](#how-it-is-configured)
+- [Config profiles](#config-profiles)
+- [How REMIND calls the tools](#how-remind-calls-the-tools)
 
 Reference
-- [R1. The REMIND reporting system and where MAGICC7_AR6.R fits](#r1-the-remind-reporting-system-and-where-magicc7_ar6r-fits)
-- [R2. Emission inputs to climate assessment](#r2-emission-inputs-to-climate-assessment)
-- [R3. Harmonization and infilling](#r3-harmonization-and-infilling)
-- [R4. Emulation: openscm-runner and MAGICC](#r4-emulation-openscm-runner-and-magicc)
-- [R5. Inside climate-assessment: from raw runs to reported outcomes](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes)
-- [R6. The climate outcomes](#r6-the-climate-outcomes)
-- [R7. Coupling, interim runs, and the impulse response](#r7-coupling-interim-runs-and-the-impulse-response)
-- [R8. Writing results back into REMIND](#r8-writing-results-back-into-remind)
-- [R9. How REMIND uses the climate quantities](#r9-how-remind-uses-the-climate-quantities)
-- [R10. Appendix: every emission variable](#r10-appendix-every-emission-variable)
-- [R11. Appendix: parameter files and MAGICC input and output](#r11-appendix-parameter-files-and-magicc-input-and-output)
+- [R1. Emission inputs to climate assessment](#r1-emission-inputs-to-climate-assessment)
+- [R2. Harmonization and infilling](#r2-harmonization-and-infilling)
+- [R3. Emulation: openscm-runner and MAGICC](#r3-emulation-openscm-runner-and-magicc)
+- [R4. Inside climate-assessment: from raw runs to reported outcomes](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes)
+- [R5. The climate outcomes](#r5-the-climate-outcomes)
+- [R6. Coupling, interim runs, and the impulse response](#r6-coupling-interim-runs-and-the-impulse-response)
+- [R7. Writing results back into REMIND](#r7-writing-results-back-into-remind)
+- [R8. How REMIND uses the climate quantities](#r8-how-remind-uses-the-climate-quantities)
+- [R9. Appendix: every emission variable](#r9-appendix-every-emission-variable)
+- [R10. Appendix: debugging the climate step](#r10-appendix-debugging-the-climate-step)
 
 ---
 
@@ -61,21 +54,21 @@ in-loop variant (during the solve, not after):
 
 ## The four stages, and the feedback loop
 
-1. **Emissions.** REMIND reports emissions, mapped to IAMC names. See [R2](#r2-emission-inputs-to-climate-assessment).
-2. **Harmonization and infilling.** Emissions are anchored to a shared history and completed to MAGICC's full gas list. See [R3](#r3-harmonization-and-infilling).
-3. **Emulation.** MAGICC7 runs over a parameter ensemble, then `climate-assessment` recalibrates and reduces the ensemble to reported outcomes. See [R4](#r4-emulation-openscm-runner-and-magicc) and [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes).
-4. **Reporting.** The outcomes are appended to the mif. See [R8](#r8-writing-results-back-into-remind).
+1. **Emissions.** REMIND reports emissions, mapped to IAMC names. See [R1](#r1-emission-inputs-to-climate-assessment).
+2. **Harmonization and infilling.** Emissions are anchored to a shared history and completed to MAGICC's emission types. See [R2](#r2-harmonization-and-infilling).
+3. **Emulation.** MAGICC7 runs over a parameter ensemble, then `climate-assessment` recalibrates and reduces the ensemble to reported outcomes. See [R3](#r3-emulation-openscm-runner-and-magicc) and [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes).
+4. **Reporting.** The outcomes are appended to the mif. See [R7](#r7-writing-results-back-into-remind).
 
-The reason the pipeline exists at all is the feedback loop. In coupled runs the climate step runs inside the solve, and its temperature, forcing, and impulse response drive damages, the carbon price, and target seeking. See [R9](#r9-how-remind-uses-the-climate-quantities). If you only read one reference section to understand the why, read R9.
+The reason the pipeline exists at all is the feedback loop. In coupled runs the climate step runs inside the solve, and its temperature, forcing, and impulse response drive damages, the carbon price, and target seeking. See [R8](#r8-how-remind-uses-the-climate-quantities). If you only read one reference section to understand the why, read R8.
 
 ## Report mode versus iteration mode
 
 The same tools run two ways, and the split governs almost everything.
 
 - **Report mode** is an output script, `MAGICC7_AR6.R`, run after the solve. It produces the reported outcomes using the full 600-member drawnset. The drawnset is the calibrated ensemble of MAGICC parameter sets.
-- **Iteration mode** is driven from GAMS `postsolve.gms` during the solve, through `climateAssessmentInterimRun.R`. It runs a single parameter set for speed and feeds two quantities back into the optimization.
+- **Iteration mode** is driven from GAMS `postsolve.gms` during the solve, through `climateAssessmentInterimRun.R`. It runs a single parameter set for speed and feeds temperature and radiative forcing back into the optimization, plus sea-level rise if `cm_SLR` is on.
 
-Impulse mode is a variant of iteration mode that builds the temperature impulse response. See [R7](#r7-coupling-interim-runs-and-the-impulse-response).
+Impulse mode is a variant of iteration mode that builds the temperature impulse response. See [R6](#r6-coupling-interim-runs-and-the-impulse-response).
 
 ---
 
@@ -83,119 +76,80 @@ Impulse mode is a variant of iteration mode that builds the temperature impulse 
 
 ## A. Report climate outcomes for a run
 
-The default. You want MAGICC temperature, forcing, concentrations, and probabilities reported next to the economic results.
+The default. You want MAGICC temperature, forcing, concentrations, and probabilities reported next to all other REMIND results.
 
-- **Switched on by** listing `MAGICC7_AR6` in `cfg$output`. After the solve, `output.R` runs it.
-- **You get** the full outcome set at many percentiles, appended to the mif under the prefix `MAGICC7 AR6|`. See [R6](#r6-the-climate-outcomes).
-- **Detail** in [R1](#r1-the-remind-reporting-system-and-where-magicc7_ar6r-fits), [R4](#r4-emulation-openscm-runner-and-magicc), [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes), [R8](#r8-writing-results-back-into-remind).
+- **Switched on by default**, since `MAGICC7_AR6` is listed in `cfg$output`. After a REMIND run completes, `output.R` runs it. It reads the mif, so `reporting` must come earlier in `cfg$output`.
+- **You get** the full outcome set at various percentiles, appended to the mif under the prefix `MAGICC7 AR6|`. See [R5](#r5-the-climate-outcomes).
+- **Detail** in [R3](#r3-emulation-openscm-runner-and-magicc), [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes), [R7](#r7-writing-results-back-into-remind).
 
 ## B. Run with climate feedback: damages and the social cost of carbon
 
 A cost-benefit or social-optimal run, where warming costs the economy and emissions are priced at their own future damage.
 
-- **Switched on by** the `magicc7_ar6` climate realization, a `50_damages` realization plus the matching `51_internalizeDamages` realization, and the TIRF switch. See [How it is triggered](#how-it-is-triggered) and [tutorial 21](21_SocialCostOfCarbon.md#how-to-switch-it-on).
-- **You get** temperature-driven damages on output, and a carbon price equal to the social cost of carbon, recomputed each iteration. See [R9](#r9-how-remind-uses-the-climate-quantities).
-- **Detail** in [R7](#r7-coupling-interim-runs-and-the-impulse-response) and [R9](#r9-how-remind-uses-the-climate-quantities).
+- **Switched on by** three settings together (see also [tutorial 21](21_SocialCostOfCarbon.md#how-to-switch-it-on)):
+  - the `magicc7_ar6` realization of the `15_climate` module (`cfg$gms$climate <- "magicc7_ar6"`; the default is `off`). Its `postsolve.gms` runs `climateAssessmentInterimRun.R` from the second iteration onward.
+  - a `50_damages` realization plus the matching `51_internalizeDamages` realization.
+  - `cm_magicc_temperatureImpulseResponse = on` (default `off`). It adds the impulse response as an extra in-loop step, about 10 minutes of runtime.
+- **You get** temperature-driven damages on output, and a carbon price equal to the social cost of carbon, recomputed each iteration. See [R8](#r8-how-remind-uses-the-climate-quantities).
+- **Detail** in [R6](#r6-coupling-interim-runs-and-the-impulse-response) and [R8](#r8-how-remind-uses-the-climate-quantities).
 
-## C. Run to a climate target
-
-A run that holds a forcing or peak-temperature target rather than optimizing cost against benefit.
-
-- **Switched on by** the `magicc7_ar6` climate realization together with either `45_carbonprice/temperatureNotToExceed` (needs `cm_magicc_temperatureImpulseResponse = on`; `main.gms` marks it "test and verify before using it"), or the `15_climate` forcing-target adjustment (`cm_iterative_target_adj = 2` with `cm_emiscen = 9`).
-- **You get** a carbon price nudged between iterations until the forcing or temperature target is met.
-- **Detail** in [R7](#r7-coupling-interim-runs-and-the-impulse-response) and [R9](#r9-how-remind-uses-the-climate-quantities).
-
-To broaden the reported variable set, for example sea level rise, is not a separate use case. It is a reporting configuration, covered under [config profiles](#how-it-is-configured).
+To broaden the reported variable set, for example sea level rise, is not a separate use case. It is a reporting configuration, covered under [config profiles](#config-profiles).
 
 ---
 
 # Setup
 
-## How it is triggered
-
-- **Report mode** is triggered by `cfg$output`. With `MAGICC7_AR6` listed, `output.R` runs it after the solve. It depends on the mif, so `reporting` must come earlier in the vector.
-- **Coupled mode** is triggered by the `15_climate` module using its `magicc7_ar6` realization (`cfg$gms$climate <- "magicc7_ar6"`; the default is `off`). Its `postsolve.gms` runs `climateAssessmentInterimRun.R` from the second iteration onward.
-- **The impulse response** is an extra in-loop step, gated by `cm_magicc_temperatureImpulseResponse` (default `off`, adds about 10 minutes of runtime). Target seeking is controlled by `cm_iterative_target_adj` and `cm_emiscen`.
-
 ## How it is configured
 
-Settings live in `default.cfg` and are read into `cfg` by `climateAssessmentConfig` when the climate step starts.
+The keys are set in `config/default.cfg` (or per scenario) and written to the run's `cfg.txt`. When a climate step starts, `climateAssessmentConfig(outputDir, mode)` from `remindClimateAssessment` reads them from `cfg.txt`, with `mode` one of `report`, `iteration` or `impulse`.
 
-| Key in `default.cfg` | Controls | Default |
-| --- | --- | --- |
-| `climate_assessment_infiller_db` | the infiller database for missing gases | the vetted AR6 infiller database |
-| `climate_assessment_magicc_bin` | the MAGICC binary | MAGICC v7.5.3 |
-| `climate_assessment_magicc_prob_file_reporting` | the drawnset for report mode | full drawnset, 600 sets |
-| `climate_assessment_magicc_prob_file_iteration` | the drawnset for coupled mode | a single-set file |
-| `climate_assessment_archive` | whether to tar the climate data | `FALSE` |
-| `climate_assessment_magicc_extra_config` | profile: raw MAGICC variables to write | empty, AR6 default |
-| `climate_assessment_output_variables_file` | profile: variables to collect back | empty |
-| `climate_assessment_variable_definitions_file` | profile: final names and units | empty |
-| `pythonPath` | the conda env with `climate-assessment` | the cluster env |
+| Key | Controls | Used in | Default |
+| --- | --- | --- | --- |
+| `climate_assessment_infiller_db` | the infiller database for missing gases | both modes | the vetted AR6 infiller database |
+| `climate_assessment_magicc_bin` | the MAGICC binary | both modes | MAGICC v7.5.3 |
+| `climate_assessment_magicc_prob_file_reporting` | the MAGICC parameter sets | report mode | the AR6 drawnset, 600 sets |
+| `climate_assessment_magicc_prob_file_iteration` | the MAGICC parameter sets | coupled mode | `RCP20_50.json`, one set despite the name |
+| `climate_assessment_archive` | whether to tar the climate data | both modes | `FALSE` |
+| `climate_assessment_magicc_extra_config` | profile: raw MAGICC variables to write | report mode | empty |
+| `climate_assessment_output_variables_file` | profile: variables to collect back | report mode | empty |
+| `climate_assessment_variable_definitions_file` | profile: final names and units | report mode | empty |
+| `climate_assessment_output_variables_file_iteration` | the variables MAGICC reports in the interim and impulse runs | coupled mode | empty: temperature, anthropogenic forcing, land CO2 flux, CO2 concentration |
+| `pythonPath` | the conda env with `climate-assessment` | both modes | `/p/projects/rd3mod/python/environments/climate-assessment` |
 
-### Config profiles
+## Config profiles
 
-The last three keys form a profile, a matched trio that lets REMIND report a wider MAGICC variable set without touching Python. Empty keys give the built-in AR6 set.
+The three profile keys form a matched set that lets report mode report a wider MAGICC variable set without changing Python code. Empty keys give the built-in AR6 set.
 
 | Profile file | Emulator flag | Effect |
 | --- | --- | --- |
-| `..._magicc_extra_config.json` | `--magicc-extra-config` | sets MAGICC `out_dynamic_vars`, the raw `DAT_*` variables to write |
-| `..._output_variables_report.json` | `--output-variables-file` | the variables `climate-assessment` collects back from openscm-runner |
-| `..._variable_definitions.csv` | `--variable-definitions-file` | the final name and unit for each collected variable |
+| `<profile>_magicc_extra_config.json` | `--magicc-extra-config` | sets MAGICC `out_dynamic_vars`, the raw `DAT_*` variables to write |
+| `<profile>_output_variables_report.json` | `--output-variables-file` | the variables `climate-assessment` collects back from openscm-runner |
+| `<profile>_variable_definitions.csv` | `--variable-definitions-file` | the final name and unit for each collected variable |
 
-A variable must appear in all three. Two profiles ship with `remindClimateAssessment` under `inst/variableProfiles/`: `pbo` (ocean pCO2 and stratospheric chlorine, standard MAGICC) and `slr` (sea-level rise, needs an SLR-capable MAGICC build and matching parameter set). Enabling `slr` also means pointing `climate_assessment_magicc_bin` and `pythonPath` at a compatible build and environment.
+A variable must appear in all three files, usually under a different name in each. Two profiles ship with `remindClimateAssessment` in [`inst/variableProfiles/`](https://github.com/pik-piam/remindClimateAssessment/tree/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles); its [README](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/README.md) explains the naming and how to add a variable.
 
-### How REMIND invokes the tools
+- **`pbo`** adds ocean-surface pCO2 and stratospheric chlorine and works with the standard MAGICC binary: [`pbo_magicc_extra_config.json`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/pbo_magicc_extra_config.json), [`pbo_output_variables_report.json`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/pbo_output_variables_report.json), [`pbo_variable_definitions.csv`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/pbo_variable_definitions.csv).
+- **`slr`** adds sea-level rise and its components. It needs an SLR-capable MAGICC binary (`default.cfg` has its path commented out next to `climate_assessment_magicc_bin`) and a matching parameter set: [`slr_magicc_extra_config.json`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/slr_magicc_extra_config.json), [`slr_output_variables_report.json`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/slr_output_variables_report.json), [`slr_variable_definitions.csv`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/slr_variable_definitions.csv). A fourth file, [`slr_output_variables_iteration.json`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/variableProfiles/slr_output_variables_iteration.json), is for coupled mode (see below).
 
-Report mode calls the installed console commands `ca-harmonize-infill` then `ca-run-climate`. Runs before September 2026 called loose `run_harm_inf.py` and `run_clim.py` scripts instead. Either way REMIND runs only those two steps. It never runs the optional categorisation command that `climate-assessment` also provides. See the note at the end of [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes).
+The three profile keys have no effect in coupled mode, which does not call `ca-run-climate` (next section). Coupled mode has a single key instead, `climate_assessment_output_variables_file_iteration`, with the same format as `<profile>_output_variables_report.json`. Empty keeps the built-in set of `runOpenSCM.py`. To pass sea-level rise to GAMS (`cm_SLR = on`), point it at `slr_output_variables_iteration.json`, which adds `Sea Level Rise` to the built-in set; this also needs the SLR-capable MAGICC binary.
+
+## How REMIND calls the tools
+
+| | Report mode | Coupled mode: interim run | Coupled mode: impulse run |
+| --- | --- | --- | --- |
+| Script | `scripts/output/single/MAGICC7_AR6.R` | `scripts/input/climateAssessmentInterimRun.R` | `scripts/input/climateAssessmentImpulseResponse.R` |
+| Harmonization and infilling | `ca-harmonize-infill` | `ca-harmonize-infill` | none, reuses the interim run's result |
+| Emulation | `ca-run-climate`: MAGICC with all parameter sets, then `climate-assessment`'s post-processing ([R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes)) | `runOpenSCM.py --endyear 2250`: MAGICC with one parameter set, raw output | `runOpenSCM.py --endyear 2200` |
+| Output variables | built-in AR6 set, or a profile | built-in set, or `climate_assessment_output_variables_file_iteration` | same as the interim run |
+| Result | `MAGICC7 AR6\|` rows appended to the mif | `p15_climate.gdx`, read in `15_climate/magicc7_ar6/postsolve.gms` | `p15_impulse.gdx`, read in the same `postsolve.gms` |
+
+`ca-harmonize-infill` and `ca-run-climate` are the two console commands of the `climate-assessment` package. [`runOpenSCM.py`](https://github.com/pik-piam/remindClimateAssessment/blob/daf8882983db61a1e9c7e659c4dfd5b8dafb1324/inst/runOpenSCM.py) ships with `remindClimateAssessment` and calls openscm-runner directly, so coupled mode skips the post-processing. All commands run in the conda environment at `pythonPath`. REMIND never runs `climate-assessment`'s categorisation; see the note at the end of [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes). Report-mode runs from before September 2026 called the scripts `run_harm_inf.py` and `run_clim.py` instead, so their logs look different.
 
 ---
 
 # Reference
 
-## R1. The REMIND reporting system and where MAGICC7_AR6.R fits
-
-REMIND results are produced after the solve by output scripts, not by the solve itself. The driver is `output.R`, run as `Rscript output.R --comp=single`. It reads `cfg$output`, a vector of script names, and for each one runs `scripts/output/single/<name>.R` against the run directory. `runSingle` either sources the script in-process into a temporary environment or launches it as its own `Rscript scripts/output/single/<name>.R --outputdir=<dir>`. Each script guards its argument parsing on `source_include`, so it also runs standalone.
-
-Order in `cfg$output` is load-bearing:
-
-```r
-cfg$output <- c("reporting", "reportCEScalib", "MAGICC7_AR6", "fixOnRef", ...)
-```
-
-`reporting` builds the mif. `MAGICC7_AR6` runs later and reads it.
-
-### How reporting builds the mif
-
-The `reporting` script calls `remind2::convGDX2MIF(gdx, file = REMIND_generic_<scenario>.mif, ...)`. convGDX2MIF is an accumulator. It mbinds the output of each `report*()` function onto one magclass object:
-
-```r
-output <- mbind(output, reportMacroEconomy(gdx, ...))
-output <- mbind(output, reportPE(gdx, ...))
-output <- mbind(output, reportFE(gdx, ...))
-...
-output <- mbind(output, reportEmi(gdx, output, ...))                   # reuses reportFE output
-output <- mbind(output, reportEmiForClimateAssessment(gdx, output, ...))
-...
-write.report(output, file = ..., ndigit = 7)
-```
-
-Each `report*()` reads `vm_*` and `pm_*` symbols from the gdx with `gdx2::readGDX`, converts units, aggregates to the reporting regions and time set, and returns a magclass object whose third dimension holds variables named `Name (unit)`. Reporters that reuse quantities built earlier take the accumulated `output` as an argument, which is why `reportEmi` is passed `output` and runs after `reportFE`. `write.report` serializes to the mif, the semicolon-separated IAMC table with columns Model, Scenario, Region, Variable, Unit, then one column per year. The `+` tokens in some variable names encode the summation hierarchy. `piamutils::deletePlus` writes a copy without them, `REMIND_generic_<scenario>_withoutPlus.mif`.
-
-For climate, the relevant reporters are `reportEmi` (the main `Emi|...` tree), `reportAirPollutantEmissions` (BC, OC, SO2, NOx, CO, VOC, NH3), and `reportEmiForClimateAssessment` (a dedicated minimal `Emi|CA|...` set). See [R2](#r2-emission-inputs-to-climate-assessment).
-
-### What MAGICC7_AR6.R is, and is not
-
-MAGICC7_AR6.R is just another single output script. It does not run inside the solve, and it does not run MAGICC inside R. It orchestrates the external `climate-assessment` pipeline and folds the result back into the mif that `reporting` already wrote. Its shape:
-
-1. `cfg <- climateAssessmentConfig(outputDir, "report")`, which collects paths, the conda env, the MAGICC binary, the infiller database, and the drawnset, and queries the MAGICC version.
-2. read `REMIND_generic_<scenario>.mif`, pull the climate-relevant emissions with `emissionDataForClimateAssessment`, and write the climate-assessment input csv.
-3. `condaRun` the two console commands, `ca-harmonize-infill` then `ca-run-climate`, in the run's conda env, with MAGICC worker environment variables set.
-4. read the climate-assessment output, clean and rename it with `cleanUpClimateAssessment`, and append it to the same mif with `appendClimateAssessmentToMif`.
-
-So MAGICC7_AR6.R is the report-mode entry point, strictly downstream of the gdx and the mif. The in-loop coupling is a different mechanism, described in [R7](#r7-coupling-interim-runs-and-the-impulse-response): there GAMS `15_climate/postsolve.gms` calls `climateAssessmentInterimRun.R`, staged in the run directory, during the solve, rather than as an output script after it.
-
-## R2. Emission inputs to climate assessment
+## R1. Emission inputs to climate assessment
 
 The climate tools consume IAMC-named emissions, not REMIND variables. The bridge is `piamInterfaces::generateIIASASubmission`, called inside `emissionDataForClimateAssessment`, with a named mapping table. The two modes use different sources and different mappings.
 
@@ -211,13 +165,13 @@ The climate tools consume IAMC-named emissions, not REMIND variables. The bridge
 
 **Iteration mode** reads the gdx directly through `reportEmiForClimateAssessment` and uses the `climateassessment` mapping, which draws from the `Emi|CA|...` set. That reporter is a trimmed copy of `reportEmi`: global values only, no bunker subtraction, and `Emi|CA|CO2|Energy and Industrial Processes` computed as total minus land use rather than built up from sectors. The point is a cheap, self-consistent minimal set for the in-loop run.
 
-Both paths submit three CO2 series: total, energy-and-industrial, and AFOLU. The next stage keeps only the two sectors (see [R3](#r3-harmonization-and-infilling)). The full variable-by-variable source, status, and method is in [R10](#r10-appendix-every-emission-variable).
+Both paths submit three CO2 series: total, energy-and-industrial, and AFOLU. The next stage keeps only the two sectors (see [R2](#r2-harmonization-and-infilling)). The full variable-by-variable source, status, and method is in [R9](#r9-appendix-every-emission-variable).
 
-## R3. Harmonization and infilling
+## R2. Harmonization and infilling
 
 One command, `ca-harmonize-infill`, runs two steps.
 
-**Harmonization** anchors each scenario's emissions to a shared history in a base year, then blends back to the model trajectory, so later climate results reflect the scenario and not reporting differences in the recent past. The base year is 2015. The engine is `aneris`, called as `aneris.convenience.harmonise_all` once per scenario. Before harmonizing, the emissions are interpolated onto annual steps from 2015 to 2100, so the harmonized and infilled emissions end in 2100; any later year is an extrapolation made downstream (see [R4](#r4-emulation-openscm-runner-and-magicc)). Only the species in `HARMONIZATION_VARIABLES` that are present in the input are harmonized. Each species uses either an explicit override method or the aneris decision tree.
+**Harmonization** anchors each scenario's emissions to a shared history in a base year, then blends back to the model trajectory, so later climate results reflect the scenario and not reporting differences in the recent past. The base year is 2015. The engine is `aneris`, called as `aneris.convenience.harmonise_all` once per scenario. Before harmonizing, the emissions are interpolated onto annual steps from 2015 to 2100, so the harmonized and infilled emissions end in 2100; any later year is an extrapolation made downstream (see [R3](#r3-emulation-openscm-runner-and-magicc)). Only the species in `HARMONIZATION_VARIABLES` that are present in the input are harmonized. Each species uses either an explicit override method or the aneris decision tree.
 
 | Method | Species | Rationale |
 | --- | --- | --- |
@@ -240,17 +194,17 @@ For the six tree species, which are positive, nonzero in 2015, and do not go neg
 
 Output is `<name>_harmonized_infilled.csv`, the full emissions input for emulation.
 
-## R4. Emulation: openscm-runner and MAGICC
+## R3. Emulation: openscm-runner and MAGICC
 
 Report mode calls `ca-run-climate`, whose entry point `clim_cli` calls `climate_assessment` in `climate/__init__.py`. Coupled mode calls the lighter `runOpenSCM.py` in `remindClimateAssessment`. Both reach `openscm_runner.run` for the MAGICC7 model. openscm-runner is a thin wrapper over reduced-complexity climate models. It does not contain MAGICC. It launches the external binary and collects results through `pymagicc`, the Python interface to MAGICC's native files.
 
-MAGICC runs once per parameter set. Report mode runs the full 600-set drawnset and summarizes a spread. Coupled mode runs a single set. Report-mode runs span 1750 to 2105 (the `climate-assessment` default); the interim runs of coupled mode go to 2250 (`--endyear 2250` in `climateAssessmentInterimRun.R`) and the impulse runs to 2200. Since the harmonized and infilled emissions end in 2100 ([R3](#r3-harmonization-and-infilling)), `runOpenSCM.py` holds every species constant at its 2100 value up to the end year (it writes the result to `..._harmonized_infilled_extrapolated.csv`).
+MAGICC runs once per parameter set. Report mode runs the full 600-set drawnset and summarizes a spread. Coupled mode runs a single set. Report-mode runs span 1750 to 2105 (the `climate-assessment` default); the interim runs of coupled mode go to 2250 (`--endyear 2250` in `climateAssessmentInterimRun.R`) and the impulse runs to 2200. Since the harmonized and infilled emissions end in 2100 ([R2](#r2-harmonization-and-infilling)), `runOpenSCM.py` holds every species constant at its 2100 value up to the end year (it writes the result to `..._harmonized_infilled_extrapolated.csv`).
 
-In report mode each run emits temperature, forcing, ocean heat uptake, CO2, CH4, and N2O concentrations, the atmosphere-to-land and atmosphere-to-ocean carbon fluxes, and the permafrost feedback, configured in `get_magicc7_configurations`. Coupled mode asks only for four: `Surface Air Temperature Change`, `Effective Radiative Forcing|Anthropogenic`, `Net Atmosphere to Land Flux|CO2`, and `Atmospheric Concentrations|CO2` (the default list in `runOpenSCM.py`). Coupled mode also skips all of [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes): `runOpenSCM.py` writes the raw MAGICC output, with no recalibration and no percentiles.
+In report mode each run emits temperature, forcing, ocean heat uptake, CO2, CH4, and N2O concentrations, the atmosphere-to-land and atmosphere-to-ocean carbon fluxes, and the permafrost feedback, configured in `get_magicc7_configurations`. Coupled mode asks only for four: `Surface Air Temperature Change`, `Effective Radiative Forcing|Anthropogenic`, `Net Atmosphere to Land Flux|CO2`, and `Atmospheric Concentrations|CO2` (the default list in `runOpenSCM.py`). Coupled mode also skips all of [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes): `runOpenSCM.py` writes the raw MAGICC output, with no recalibration and no percentiles.
 
-Runs are spread over workers, each a copy of the MAGICC binary in its own directory. The R drivers set `MAGICC_EXECUTABLE_7`, `MAGICC_WORKER_ROOT_DIR`, and `MAGICC_WORKER_NUMBER`. The file contract is in [R11](#r11-appendix-parameter-files-and-magicc-input-and-output).
+Runs are spread over workers, each a copy of the MAGICC binary in its own directory. The R drivers set `MAGICC_EXECUTABLE_7`, `MAGICC_WORKER_ROOT_DIR`, and `MAGICC_WORKER_NUMBER`. Where their files land, and how to rerun a step by hand, is in [R10](#r10-appendix-debugging-the-climate-step).
 
-## R5. Inside climate-assessment: from raw runs to reported outcomes
+## R4. Inside climate-assessment: from raw runs to reported outcomes
 
 `ca-run-climate` does more than run MAGICC. When the runs return, `climate-assessment` reshapes, recalibrates, and reduces the raw ensemble before writing anything. This is `climate/post_process.py`, and it is where the reported outcomes, including the percentiles, are made.
 
@@ -269,11 +223,11 @@ The batches are combined, every name gets the prefix `AR6 climate diagnostics`, 
 
 - The step above, inside `ca-run-climate`, computes the quantiles. It always runs, so REMIND always gets them.
 - `do_postprocess` adds an IPCC temperature category, a completeness label, and plots. It runs only in the full `workflow` command or a standalone `postprocess` command. REMIND calls neither, so those labels are absent from REMIND runs.
-- The REMIND side then renames and appends, which is [R8](#r8-writing-results-back-into-remind).
+- The REMIND side then renames and appends, which is [R7](#r7-writing-results-back-into-remind).
 
-## R6. The climate outcomes
+## R5. The climate outcomes
 
-The reported outcomes carry the fixed prefix `AR6 climate diagnostics`, a tag, not a meaning. Each is a yearly series at the percentiles from [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes).
+The reported outcomes carry the fixed prefix `AR6 climate diagnostics`, a tag, not a meaning. Each is a yearly series at the percentiles from [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes).
 
 - **Surface temperature** in Kelvin, as an anomaly. A raw GSAT, a recalibrated GSAT, and a raw GMST, which blends sea surface and land air temperature (GMST is not recalibrated).
 - **Effective radiative forcing** in W/m^2, total and by agent: CO2, CH4, N2O, ozone, aerosols, the fluorinated and Montreal gases, and summary baskets.
@@ -284,25 +238,25 @@ The reported outcomes carry the fixed prefix `AR6 climate diagnostics`, a tag, n
 
 Peak warming, the year of peak warming, and the single-value exceedance probabilities are computed too, but they sit in the `meta` sheet and do not reach the mif.
 
-Report mode appends the full set to the mif, for the years 2005 to 2100. The mif periods after 2100 (2110, 2130, 2150) are `NA` for every `MAGICC7 AR6|` variable, because `climate-assessment` cuts its output at 2100 ([R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes) step 3). Coupled mode pulls only two, temperature and anthropogenic forcing.
+Report mode appends the full set to the mif, for the years 2005 to 2100. The mif periods after 2100 (2110, 2130, 2150) are `NA` for every `MAGICC7 AR6|` variable, because `climate-assessment` cuts its output at 2100 ([R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes) step 3). Coupled mode pulls only two, temperature and anthropogenic forcing.
 
-## R7. Coupling, interim runs, and the impulse response
+## R6. Coupling, interim runs, and the impulse response
 
-Coupled mode runs the climate step inside the solve, from `remind/modules/15_climate/magicc7_ar6/postsolve.gms`, from the second iteration onward. It unloads `fulldata_postsolve.gdx`, runs `climateAssessmentInterimRun.R`, and loads back `p15_forc_magicc` and `pm_globalMeanTemperature`. The interim script builds the minimal `Emi|CA|...` emissions, harmonizes and infills them, runs MAGICC through `runOpenSCM.py` with the single-set drawnset, and maps the two quantities to those GAMS names.
+Coupled mode runs the climate step inside the solve, from `remind/modules/15_climate/magicc7_ar6/postsolve.gms`, from the second iteration onward. It unloads `fulldata_postsolve.gdx`, runs `climateAssessmentInterimRun.R`, and loads back `p15_forc_magicc`, `pm_globalMeanTemperature` and, with `cm_SLR = on`, `pm_globalMeanSLR`. The interim script builds the minimal `Emi|CA|...` emissions, harmonizes and infills them, runs MAGICC through `runOpenSCM.py` with the single-set drawnset, and maps the results to those GAMS names. It also writes the CO2 concentration as `p15_co2_conc`, which no GAMS code reads.
 
-GAMS holds `pm_globalMeanTemperature` constant after 2100, although the interim run delivers it up to 2250. With `cm_magicc_calibrateTemperature2000 = HADCRUT4`, temperature is then shifted so the 2006 to 2015 anomaly equals 0.97 K, which is a different calibration from report mode. The default, `uncalibrated`, skips this shift. A forcing-target run (`cm_iterative_target_adj = 2`, `cm_emiscen = 9`) then multiplies the carbon price between iterations by the ratio of achieved to target forcing (each minus an offset, raised to the power 1.2), and holds the price after 2110 at its 2110 value.
+GAMS holds `pm_globalMeanTemperature` constant after 2100, although the interim run delivers it up to 2250. With `cm_magicc_calibrateTemperature2000 = HADCRUT4`, temperature is then shifted so the 2011 to 2020 anomaly equals 1.09 K, which is a different calibration from report mode. The default, `uncalibrated`, skips this shift. Sea-level rise arrives in mm and is converted to m, held constant after 2250, and, with `HADCRUT4`, shifted so that it is 0.2 m in 2018. A forcing-target run (`cm_iterative_target_adj = 2`, `cm_emiscen = 9`) then multiplies the carbon price between iterations by the ratio of achieved to target forcing (each minus an offset, raised to the power 1.2), and holds the price after 2110 at its 2110 value.
 
 ### The temperature impulse response function
 
-The TIRF, `pm_temperatureImpulseResponseCO2(tall,tall)` in K per GtCO2, measures how much an extra tonne of CO2 in a pulse year warms each later response year. It exists for the damage modules, which need the marginal temperature effect of emissions. It is built by `climateAssessmentImpulseResponse.R` as a finite difference: a baseline run against a run with a 1 GtC pulse added to energy CO2 in a chosen year, for the pulse years 2020, 2030, …, 2110 and 2130, with the difference divided by the pulse size. It does not harmonize or infill again; it reuses the `..._harmonized_infilled.csv` of the interim run of the same iteration. Emissions after 2100 are held at their 2100 level, and the pulse runs end in 2200. The 2020 response, shifted back ten years, stands in for a 2010 pulse. The response of the 2130 pulse is copied to a pulse in 2250, and all other pulse years are interpolated, so pulses after 2100 only get 70 to 90 years of response. See [tutorial 21](21_SocialCostOfCarbon.md) for what this means for the social cost of carbon. The pulse goes on energy CO2, not land use, to avoid spurious regrowth. It is rebuilt after iterations 2 to 10, then after every fifth iteration, gated by `cm_magicc_temperatureImpulseResponse`, and written to `pm_magicc_temperatureImpulseResponse.gdx`. Like the interim run, it uses the single-set drawnset, so the TIRF is a single-parameter-set finite difference, not an ensemble.
+The TIRF, `pm_temperatureImpulseResponseCO2(tall,tall)` in K per GtCO2, measures how much an extra tonne of CO2 in a pulse year warms each later response year. It exists for the damage modules, which need the marginal temperature effect of emissions. It is built by `climateAssessmentImpulseResponse.R` as a finite difference: a baseline run against a run with a 1 GtC pulse added to energy CO2 in a chosen year, for the pulse years 2020, 2030, …, 2110 and 2130, with the difference divided by the pulse size. It does not harmonize or infill again; it reuses the `..._harmonized_infilled.csv` of the interim run of the same iteration. Emissions after 2100 are held at their 2100 level, and the pulse runs end in 2200. The 2020 response, shifted back ten years, stands in for a 2010 pulse. The response of the 2130 pulse is copied to a pulse in 2250, and all other pulse years are interpolated, so pulses after 2100 only get 70 to 90 years of response. See [tutorial 21](21_SocialCostOfCarbon.md) for what this means for the social cost of carbon. The pulse goes on energy CO2, not land use, to avoid spurious regrowth. It is rebuilt after iterations 2 to 10, then after every fifth iteration, gated by `cm_magicc_temperatureImpulseResponse`, and written to `p15_impulse.gdx`. With `cm_SLR = on`, the same pulse runs also give the sea-level impulse response `pm_slrImpulseResponseCO2`, in m per GtCO2. Like the interim run, it uses the single-set drawnset, so the TIRF is a single-parameter-set finite difference, not an ensemble.
 
-## R8. Writing results back into REMIND
+## R7. Writing results back into REMIND
 
-[R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes) is the postprocessing inside `climate-assessment`. This is the REMIND-side step that lands results where REMIND reads them.
+[R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes) is the postprocessing inside `climate-assessment`. This is the REMIND-side step that lands results where REMIND reads them.
 
 ### Weight by mode
 
-- Every coupling iteration does a light write-back: map two quantities to a small gdx for the solver.
+- Every coupling iteration does a light write-back: map a few quantities to a small gdx for the solver.
 - The heavy write-back happens once, in report mode.
 - The impulse response is written on its own schedule.
 
@@ -312,23 +266,27 @@ In `MAGICC7_AR6.R`: read `..._IAMC_climateassessment.xlsx`; take the mif's perio
 
 ### Coupled mode
 
-The interim script maps `Surface Air Temperature Change` to `pm_globalMeanTemperature` and anthropogenic forcing to `p15_forc_magicc`, and writes the gdx the solver loads next pass. The impulse script writes the TIRF gdx.
+The interim script maps `Surface Air Temperature Change` to `pm_globalMeanTemperature`, anthropogenic forcing to `p15_forc_magicc`, the CO2 concentration to `p15_co2_conc`, and, if MAGICC reported it, `Sea Level Rise` to `pm_globalMeanSLR`. It writes them to `p15_climate.gdx`, which the solver loads next pass. The impulse script writes the TIRF, and the sea-level impulse response if reported, to `p15_impulse.gdx`.
 
 ### Reference periods, three not to confuse
 
 - Harmonization anchor, 2015, an emissions reference.
-- Report-mode temperature recalibration, 0.85 K over 1850 to 1900 against 1995 to 2014, the AR6 convention, see [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes) step 2.
-- Coupled-mode temperature recalibration, 0.97 K over 2006 to 2015, only with `cm_magicc_calibrateTemperature2000 = HADCRUT4`.
+- Report-mode temperature recalibration, 0.85 K over 1850 to 1900 against 1995 to 2014, the AR6 convention, see [R4](#r4-inside-climate-assessment-from-raw-runs-to-reported-outcomes) step 2.
+- Coupled-mode temperature recalibration, 1.09 K over 2011 to 2020, only with `cm_magicc_calibrateTemperature2000 = HADCRUT4`.
 
 The two temperature recalibrations differ by design, and the coupled one is optional. The report value is for reporting against AR6. The coupled value, raw MAGICC output of a single parameter set, held after 2100 and shifted only with `HADCRUT4`, is what the damage and target logic actually use, so `pm_globalMeanTemperature` is not the same number as the reported `MAGICC7 AR6|Surface Temperature (GSAT)`.
 
-## R9. How REMIND uses the climate quantities
+## R8. How REMIND uses the climate quantities
 
-This closes the loop. Three quantities cross from the climate side into the GAMS optimization, read at the start of the next iteration.
+This closes the loop. Temperature, forcing, sea-level rise, and the two impulse responses cross from the climate side into the GAMS optimization, read at the start of the next iteration.
 
 ### Temperature becomes economic damage
 
 The `50_damages` realizations turn `pm_globalMeanTemperature` into a damage factor, a fraction of GDP lost to warming. COACCH, for example, fits a quadratic, `p50_damage = c0 * (c1/100 * (T - 0.6) + c2/100 * (T - 0.6)^2)`, and forms `pm_damage` as a factor on regional `pm_GDPGross`. It also forms `pm_damageMarginal`, the derivative with respect to temperature. On its own this is passive, output falls but emissions are not yet priced.
+
+### Sea-level rise becomes coastal damage
+
+With `cm_SLR = on`, `50_damages/ACCREU` turns `pm_globalMeanSLR` into a separate sea-level damage, a power law in the rise since 2020, alongside the temperature damage. `51_internalizeDamages/ACCREUitr` adds the matching term to the social cost of carbon: the sea-level impulse response times the marginal sea-level damage. All other realizations ignore sea-level rise.
 
 ### The impulse response becomes the carbon price
 
@@ -344,9 +302,9 @@ For target runs, `45_carbonprice/temperatureNotToExceed` sets a price from a fir
 - `51_internalizeDamages` prices the externality, turning marginal damage into a carbon price, the social cost of carbon. This is the cost-benefit machinery and the TIRF's reason to exist.
 - `45_carbonprice/temperatureNotToExceed` and the `15_climate` budget adjustment enforce a guardrail or target instead of, or alongside, cost-benefit.
 
-## R10. Appendix: every emission variable
+## R9. Appendix: every emission variable
 
-Read from a real report-mode run, so it reflects behaviour, not only configuration (last checked in December 2026 with `climate-assessment` 0.1.4a0+remind.020 and piamInterfaces 0.66.0). Status is one of Harmonized (REMIND reports it, anchored and carried), Infilled (REMIND does not report it, estimated from energy-and-industrial CO2), or Infilled with the REMIND value unused (reported but under a name the harmonizer does not match). Names drop the leading `Emissions|`. Sources are report-mode `AR6` names.
+Read from a real report-mode run, so it reflects behaviour, not only configuration (last checked in December 2026 with `climate-assessment` 0.1.4a0+remind.020). Status is one of Harmonized (REMIND reports it, anchored and carried), Infilled (REMIND does not report it, estimated from energy-and-industrial CO2), or Dropped (REMIND reports it, but `climate-assessment` cannot use it). Names drop the leading `Emissions|`. Sources are report-mode `AR6` names.
 
 ### Carbon dioxide
 
@@ -381,37 +339,54 @@ Missing instances are infilled with Quantile Rolling Windows.
 | HFC125, 134a, 143a, 227ea, 23, 32, 43-10 | `Emi\|HFC\|...` | Harmonized | `constant_ratio` |
 | SF6 | `Emi\|SF6` | Harmonized | `constant_ratio` |
 | PFC, basket | `Emi\|PFC` | Harmonized | `reduce_ratio_2150_cov` |
-| PFC\|CF4, C2F6, C6F14 | `Emi\|CF4`, etc., submitted as `Emissions\|CF4` | Infilled, REMIND value unused | RMS Closest |
-| HFC245fa | `Emi\|HFC\|HFC245fa` | reported but dropped | none |
+| PFC\|CF4, C2F6, C6F14 | `Emi\|CF4`, `Emi\|C2F6`, `Emi\|C6F14` | Harmonized | `reduce_ratio_2150_cov` |
+| HFC245fa | `Emi\|HFC\|HFC245fa` | Dropped | none |
 
 ### Never reported by REMIND, infilled from energy-and-industrial CO2
 
-Other PFCs C3F8, C4F10, C5F12, C7F16, C8F18, cC4F8. Montreal and ozone gases CCl4, CFC11, CFC12, CFC113, CFC114, CFC115, CH2Cl2, CH3Br, CH3CCl3, CH3Cl, CHCl3, HCFC22, HCFC141b, HCFC142b, Halon1202, Halon1211, Halon1301, Halon2402. Minor others NF3, SO2F2, and HFCs 152a, 236fa, 245ca, 365mfc. All except HFC245ca are infilled from the CMIP6 SSP file shipped with `climate-assessment`, not from the AR6 infiller database (see [R3](#r3-harmonization-and-infilling)).
+Other PFCs C3F8, C4F10, C5F12, C7F16, C8F18, cC4F8. Montreal and ozone gases CCl4, CFC11, CFC12, CFC113, CFC114, CFC115, CH2Cl2, CH3Br, CH3CCl3, CH3Cl, CHCl3, HCFC22, HCFC141b, HCFC142b, Halon1202, Halon1211, Halon1301, Halon2402. Minor others NF3, SO2F2, and HFCs 152a, 236fa, 245ca, 365mfc. All except HFC245ca are infilled from the CMIP6 SSP file shipped with `climate-assessment`, not from the AR6 infiller database (see [R2](#r2-harmonization-and-infilling)).
 
-### Three quirks
+### Two quirks
 
 1. **CO2 total** never reaches MAGICC. Because REMIND reports both sectors, `check_reported_co2` removes the total before harmonization. MAGICC takes the two sectors, and the infilling lead is energy-and-industrial CO2.
-2. **Individual PFCs.** REMIND submits `Emissions|CF4` and so on, but the harmonizer expects `Emissions|PFC|CF4`. The names do not match, so the reported values are dropped and the per-gas PFCs reaching MAGICC are infilled. The aggregate `Emissions|PFC` is harmonized, so the total is respected. This looks like an unintended naming mismatch (observed in October 2026, still the case in December 2026). The `climateassessment` mapping of iteration mode submits the same `Emissions|CF4` names, so coupled runs have the same quirk.
-3. **HFC245fa** is reported but absent from the harmonizer's history, so it is dropped. The isomer HFC245ca, which REMIND does not report, is infilled instead.
+2. **HFC245fa** goes by a different name inside `climate-assessment`, which calls it HFC245ca. It infills HFC245ca and renames it to HFC245fa when it writes the MAGICC input. REMIND's own `Emi|HFC|HFC245fa` is never read, so MAGICC gets the infilled value in place of REMIND's. The effect is negligible: HFC245fa is below 0.1 % of total GHG emissions in CO2 equivalents.
 
-## R11. Appendix: parameter files and MAGICC input and output
+## R10. Appendix: debugging the climate step
 
-### Parameter files
+### Where the files are
 
-The infiller database (see [R3](#r3-harmonization-and-infilling)), the drawnset of MAGICC parameter sets, the MAGICC binary, and an optional profile trio (see [config profiles](#how-it-is-configured)). Each drawnset entry is one MAGICC namelist configuration, with physical parameters such as climate sensitivity.
+All three drivers log to `log_climate.txt` in the run folder. The log is appended to, never overwritten, and holds each Python command as it was run (the line after `condaRun -- About to run`), the `MAGICC_*` variables it was run with, and the full Python output, including tracebacks. Start there.
 
-### Does each mode use all parameter sets
+Intermediate files go to `climate-assessment-data/` in the run folder. Their names start with a mode prefix and the scenario name `<scen>`: `ar6_climate_assessment_` (report mode), `ar6_iteration_` (interim run), and `ar6_emissions_impulse_` (impulse run).
 
-Each mode runs every set in its own file, and the files differ sharply. Report mode uses the reporting drawnset, 600 sets, and reports percentiles across them. Iteration and impulse mode use the iteration file, which holds a single set, so one MAGICC run per scenario and no spread. This is deliberate, the in-loop climate needs a fast central estimate. The count is not hard-coded; the driver counts configurations in the named file and passes that as `--num-cfgs`.
+| Step | Report mode | Interim run | Impulse run |
+| --- | --- | --- | --- |
+| REMIND emissions, as handed to `climate-assessment` | `<prefix><scen>.csv` | same | none |
+| Lead variable check | `…_checkedinput_lead.csv` | same | none |
+| Harmonized and infilled | `…_harmonized_infilled.csv` (and `.xlsx`) | same | `…_harmonized_infilled.csv`: the interim run's file, extended to 2200, as 22 pulse scenarios |
+| Emissions as MAGICC gets them | none | `…_harmonized_infilled_extrapolated.csv`, held constant to 2250 | same, to 2200 |
+| MAGICC output | `…_IAMC_climateassessment.xlsx` (percentiles), `…_rawoutput.xlsx` (every parameter set) | `…_IAMC_climateassessment.xlsx`, raw, one parameter set | same, 22 scenarios |
+| Handed to REMIND | rows in `REMIND_generic_<scen>.mif` | `p15_climate.gdx` | `p15_impulse.gdx` |
 
-### What MAGICC consumes
+Three things to know when reading them:
 
-Per run, openscm-runner and pymagicc prepare: a SCEN7 emissions file per scenario, with names and units mapped to MAGICC conventions, for example Sulfur to SOx and VOC to NMVOC; a namelist, one drawnset set plus a common block that enables the requested outputs and sets the span (1750 to 2105 in report mode; in coupled mode `runOpenSCM.py` sets only the end year, 2250 for interim runs and 2200 for impulse runs); and a per-worker copy of the MAGICC program folder.
+- **Only the last climate iteration is on disk.** The file names carry no iteration number, so each interim and impulse run overwrites the files of the previous one, and `fulldata_postsolve.gdx`, the input of the interim run, is overwritten in every iteration too. `climate_assessment_archive` would keep a tar per call, but at the time of writing it crashes the interim run (`associateVariablesAndFiles` is not defined in `climateAssessmentInterimRun.R`).
+- **A rejected scenario leaves a file, not an error.** If `climate-assessment` rejects the emissions, it writes `…_excluded_scenarios_<reason>.csv` (reasons: `noconfidence`, `noCO2orCO2EnIPreported`, `toofarfromhistorical`, `unexpectednegatives`) and produces no output. The driver only notices the missing output and stops with `Climate assessment output file not found`.
+- **`climate-assessment-data/workers/`** holds the per-worker copies of MAGICC while it runs. The drivers remove the folder only if it is empty, so content left there means MAGICC died mid-run.
 
-### What MAGICC produces
+### Rerunning a step by hand
 
-Binary output per run, read back by pymagicc and collected by openscm-runner into one table. In report mode: temperature, the forcings, ocean heat uptake, the CO2, CH4, and N2O concentrations, the land and ocean carbon fluxes, and the permafrost feedback, which then enter [R5](#r5-inside-climate-assessment-from-raw-runs-to-reported-outcomes). In coupled mode: the four variables listed in [R4](#r4-emulation-openscm-runner-and-magicc), written as they are.
+Rerun in the environment the run used. On the PIK cluster that is the piam-apptainer shell, started in the run folder so that its `.Rprofile` loads the run's own `renv` library.
 
-### Worker isolation
+- **Report mode** reads only the mif, so it can be rerun at any time, for example with `Rscript output.R` and `MAGICC7_AR6` selected. It replaces the climate rows already in the mif rather than duplicating them.
+- **An interim or impulse run** can be rerun from the run folder with `Rscript climateAssessmentInterimRun.R` (needs `fulldata_postsolve.gdx`) or `Rscript climateAssessmentImpulseResponse.R` (needs the interim run's `…_harmonized_infilled.csv`). Both overwrite `p15_climate.gdx` or `p15_impulse.gdx`.
+- **A single Python step**, to try another parameter set or output variable for instance: copy `climate-assessment-data/` to a scratch folder, set the three variables, and paste the command from `log_climate.txt` with its paths pointed at the copy:
 
-SCEN7 file names derive from scenario and model names and are not unique across concurrent runs. With a worker root set, each run stages its emissions in a fresh temporary subdirectory, so parallel runs do not clobber each other. Without one, the older shared location is used, the source of a past race condition.
+```bash
+export MAGICC_EXECUTABLE_7=<climate_assessment_magicc_bin from cfg.txt>
+export MAGICC_WORKER_ROOT_DIR=<scratch>/workers   # must exist
+export MAGICC_WORKER_NUMBER=1
+<command from log_climate.txt>
+```
+
+`runOpenSCM.py` writes its output next to its input file, and `ca-harmonize-infill` and `ca-run-climate` into the folder given as their second argument, so with the copy nothing in the run folder changes.
