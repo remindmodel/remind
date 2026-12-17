@@ -7,8 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### input data/calibration
 
+
+- **core** Integrate POSTED to eventually replace values from `generisdata_tech.prn`
+  [[#2547]([github.com/remindmodel/remind/pull/2547](https://github.com/remindmodel/remind/pull/2547))]
 - **core** New Fgas scenarios, including a new scenario format
   [[#2506]([github.com/remindmodel/remind/pull/2506](https://github.com/remindmodel/remind/pull/2506))]
+- **core** Remove no longer needed harmonization between industry FE demands and IEA Energy balances
+  [[#2556]([github.com/remindmodel/remind/pull/2556](https://github.com/remindmodel/remind/pull/2556))]
 
 ### changed
 
@@ -52,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### removed
 
+- **20_growth** Delete realization `spillover`
+  [[#2536](https://github.com/remindmodel/remind/pull/2536)]
 - **scripts** Drop the `gdxrrw`/`gdx` R dependency from REMIND scripts; GDX writes now use `gamstransfer`-based `quitte::write.gdx`
   [[#2485](https://github.com/remindmodel/remind/pull/2485)]
 - **core** Remove switch cm_techcosts

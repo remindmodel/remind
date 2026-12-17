@@ -305,13 +305,12 @@ getMagpieData <- function(path_to_report = "report.mif", mapping) {
   rem <- mag |>
     inner_join(mapping, by = c("variable" = "mag"),          # combine tables keeping relevant variables only
                relationship = "many-to-one",                 # each row in x (mag) matches at most 1 row in y (mapping)
-               unmatched = c("drop", "error"))            |> # drop rows from x that are not in y, error: all rows in y must be in x
+               unmatched = c("drop", "error"))            |> # drop vars from the reporting (x) that are not in the mapping (y), error: all mapping vars (y) must be in the reporting (x)
     mutate(value = value * factorMag2Rem)                 |> # apply unit conversion
-    group_by(period, region, enty, parameter, unit)             |> # define groups for summation, include unit to keep it (needed for export of air pollutants to REMIND reporting)
+    group_by(period, region, enty, parameter, unit)       |> # define groups for summation, include unit to keep it (needed for export of air pollutants to REMIND reporting)
     summarise(value = sum(value), .groups = "drop")       |> # sum MAgPIE emissions (variable) that have the same enty in remind
     rename(ttot = period, regi = region)                  |> # use REMIND set names
     filter(regi != "World", between(ttot, 2005, 2150))     # keep REMIND time horizon and remove World region
-
 
   # write data to gdx, that will be read by REMIND in the next Nash iteration.
   # If you change the structure of rem, check whether writeToGdx needs to be adjusted.
