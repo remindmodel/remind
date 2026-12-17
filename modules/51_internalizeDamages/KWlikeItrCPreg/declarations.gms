@@ -7,6 +7,15 @@
 *** SOF ./modules/51_internalizeDamages/KWlikeItrCPreg/declarations.gms
 
 parameters
+p51_SCCies(all_regi)	"intertemporal elasticity of substitution for SCC calculation"
+p51_SCCprtp(all_regi)	"pure rate of time preference for SCC calculation"
+$ifthen not "%cm_SCCies%" == "off"
+p51_extRegiSCCies(ext_regi)	"SCC elasticity (extended regions)" / %cm_SCCies% /
+$endif
+$ifthen not "%cm_SCCprtp%" == "off"
+p51_extRegiSCCprtp(ext_regi)	"SCC time preference (extended regions)" / %cm_SCCprtp% /
+$endif
+
 
 p51_marginalDamageCumul(tall,tall,all_regi) "marginal cumulative damage damages"
 p51_scc(tall,all_regi) "Social cost of carbon (due to GDP damages) [$ per tCO2eq]"

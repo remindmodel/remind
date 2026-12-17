@@ -60,6 +60,10 @@ runClimateEmulatorCmd <- paste(
   "--scenario-batch-size", 1,
   "--probabilistic-file", cfg$probabilisticFile
 )
+# Optional output variables replacing the built-in set, e.g. to add 'Sea Level Rise'
+if (!is.null(cfg$outputVariablesFile)) {
+  runClimateEmulatorCmd <- paste(runClimateEmulatorCmd, "--output-variables-file", cfg$outputVariablesFile)
+}
 
 runTimes <- c(runTimes, "set_up_assessment end" = Sys.time())
 
@@ -107,16 +111,25 @@ cat(
 
 runTimes <- c(runTimes, "write_gdx start" = Sys.time())
 
-# Map climate assessment variables to REMIND/GAMS
+climateAssessmentData <- read.quitte(cfg$climateAssessmentFile)
+
+# Map climate assessment variables to REMIND/GAMS, always passed on
 varmap <- c(
   'Surface Air Temperature Change'            = 'pm_globalMeanTemperature',
-  'Effective Radiative Forcing|Anthropogenic' = 'p15_forc_magicc'
+  'Effective Radiative Forcing|Anthropogenic' = 'p15_forc_magicc',
+  'Atmospheric Concentrations|CO2'            = 'p15_co2_conc'
 )
+# Passed on only if MAGICC reported them (see climate_assessment_output_variables_file_iteration)
+optionalVarmap <- c(
+  'Sea Level Rise' = 'pm_globalMeanSLR'
+)
+isReported <- names(optionalVarmap) %in% climateAssessmentData$variable
+varmap <- c(varmap, optionalVarmap[isReported])
 
 # Postprocess by renaming IAMC-style `period` (year) column to REMIND compatible `tall` set & using this as sole index 
 # `dimCol`, No need to further rename variables since during iterative call to climate assessment the variables names 
 # are not expanded as in `MAGICC7_AR6.Report`/the standard call to `run_climate` in `climate-assessment`
-read.quitte(cfg$climateAssessmentFile) %>% 
+climateAssessmentData %>% 
   rename(tall = period) %>% 
   write.gdx(file.path(outputDir, "p15_climate.gdx"), varmap = varmap, dimCols = c("tall"))
 
