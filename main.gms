@@ -252,8 +252,8 @@ $setGlobal macro  singleSectorGr  !! def = singleSectorGr
 $setGlobal welfare  utilitarian  !! def = utilitarian
 *'---------------------    04_PE_FE_parameters    ------------------------------
 *'
-*' * (iea2014): new PE-FE parameters based on IEA 2014
-$setGlobal PE_FE_parameters  iea2014  !! def = iea2014
+*' * (iea): new PE-FE parameters based on recent IEA Energy Balances (currently 2024)
+$setGlobal PE_FE_parameters  iea  !! def = iea
 *'---------------------    05_initialCap    ------------------------------------
 *'
 *' * (on):      load existing CES parameters matching model configuration

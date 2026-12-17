@@ -55,7 +55,7 @@ $setGlobal macro  singleSectorGr  !! def = singleSectorGr
 ***---------------------    02_welfare    ---------------------------------------
 $setGlobal welfare  utilitarian  !! def = utilitarian
 ***---------------------    04_PE_FE_parameters    ------------------------------
-$setGlobal PE_FE_parameters  iea2014  !! def = iea2014
+$setGlobal PE_FE_parameters  iea  !! def = iea
 ***---------------------    05_initialCap    ------------------------------------
 $setGlobal initialCap  on             !! def = on
 ***---------------------    11_aerosols    --------------------------------------
