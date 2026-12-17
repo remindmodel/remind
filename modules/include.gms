@@ -44,6 +44,5 @@ $include "./modules/52_internalizeLCAimpacts/module.gms"
 $include "./modules/53_adaptation/module.gms"
 $include "./modules/70_water/module.gms"
 $include "./modules/80_optimization/module.gms"
-$include "./modules/81_codePerformance/module.gms"
 *######################## R SECTION END (MODULES) ##############################
 *** EOF ./modules/include.gms

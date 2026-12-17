@@ -114,8 +114,6 @@ $setGlobal internalizeDamages  off               !! def = off
 $setglobal water  off                 !! def = off
 ***---------------------    80_optimization    ----------------------------------
 $setGlobal optimization  nash         !! def = nash
-***---------------------    81_codePerformance    -------------------------------
-$setGlobal codePerformance  off       !! def = off
 
 ***-----------------------------------------------------------------------------
 ***                     SWITCHES and FLAGS
