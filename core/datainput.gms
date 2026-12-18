@@ -187,6 +187,16 @@ fm_dataglob("learn", te)$(sameAs(te, "biopyronly") OR sameAs(te, "biopyrhe") OR
 *** prepare coalchp for regionalization
 p_inco0(ttot, regi, "coalchp") = 1.3 * p_inco0(ttot, regi, "pc");
 
+*** nuclear and coal China overwrites to be removed when new IEA 2025 data is merged
+*** source: https://anthropoceneinstitute.com/research/china-nuclear-costs/
+p_inco0("2015", "CHA", "tnrs") = 2341;
+p_inco0("2020", "CHA", "tnrs") = 2341;
+*** source: https://doi.org/10.1038/s41467-021-27671-0 in supplementary information
+p_inco0("2015", "CHA", "pc") = 550;
+p_inco0("2020", "CHA", "pc") = 550;
+
+
+
 ***---------------------------------------------------------------------------
 *** SSP-dependent technology assumptions
 ***---------------------------------------------------------------------------
@@ -370,6 +380,9 @@ $include "./core/input/pm_risk_premium.cs4r"
 $offdelim
 /;
 
+*** TODO: shift this overwrite into input data
+p_risk_premium_constr("CHA") = 0;
+
 *** calculate turnkey costs, which are the sum of the overnight costs and the "interest during construction” (IDC)
 loop(te $ (fm_dataglob("constrTme",te) > 0),
   p_tkpremused(regi,te) = 1 / fm_dataglob("constrTme",te)
@@ -380,7 +393,8 @@ loop(te $ (fm_dataglob("constrTme",te) > 0),
                                   + p_risk_premium_constr(regi) !! also use regionalised financing costs
 *** nuclear sees 3% higher interest rates during construction time due to higher construction time risk
 *** see "The economic future of nuclear power - A study conducted at The University of Chicago" (2004)
-                                  + 0.03 $ sameas(te,"tnrs")
+*** not for China however, https://www.nature.com/articles/d41586-025-02341-z
+                                  + 0.03 $ (sameas(te,"tnrs") and not sameas(regi,"CHA"))
                               ) ** (integ.val - 0.5) - 1
     );
 );
