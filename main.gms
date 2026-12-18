@@ -379,20 +379,13 @@ $setglobal emicapregi  none           !! def = none
 *'
 *' This module defines the carbon price pm_taxCO2eq, with behaviour across regions governed by similar principles (e.g. global targets, or all following NDC or NPi policies).
 *'
-*' * (functionalForm): [REMIND default for peak budget and end-of-century budget runs]
-*' * Carbon price trajectory follows a prescribed functional form (linear/exponential) - either until peak year or until end-of-century -
-*' * and can be endogenously adjusted to meet CO2 budget targets  - either peak or end-of-century - that are formulated in terms of total cumulated CO2 emissions from 2020 (cm_budgetCO2from2020).
-*' *  For global targets, flexible choices for regional carbon price differentiation.
-*' *    Four main design choices:
-*' *    [Global anchor trajectory]: The realization uses a global anchor trajectory based on which the regional carbon price trajectories are defined.
-*' *                                The functional form (linear/exponential) of the global anchor trajectory is chosen via cm_taxCO2_functionalForm [default = linear].
-*' *                                The (initial) carbon price in cm_startyear is chosen via cm_taxCO2_startyear. This value is endogenously adjusted to meet CO2 budget targets if cm_iterative_target_adj is set to 5, 7, or 9.
-*' *                                (linear):      The linear curve is determined by the two points (cm_taxCO2_historicalYr, cm_taxCO2_historical) and either (cm_startyear, cm_taxCO2_startyear) or (cm_peakBudgYr, cm_taxCO2_peakBudgYr) - see describtions of switches for more details. 
-*' *                                               By default, cm_taxCO2_historicalYr is the last timestep before cm_startyear, and cm_taxCO2_historical is the carbon price in that timestep in the reference run (path_gdx_ref) - computed as the maximum of pm_taxCO2eq over all regions.
-*' *                                (exponential): The exponential curve is determined by exponential growth rate (cm_taxCO2_expGrowth).
-*' *    [Post-peak behaviour]:      The global anchor trajectory can be adjusted after reaching the peak of global CO2 emissions in cm_peakBudgYr. See cm_iterative_target_adj and 45_carbonprice/functionalForm/realization.gms for details.
-*' *    [Regional differentiation]: Regional carbon price differentiation relative to global anchor trajectory is chosen via cm_taxCO2_regiDiff [default = initialSpread10].
-*' *                                In addition, the carbon prices provided by path_gdx_ref can be used as a lower bound based on the switch cm_taxCO2_lowerBound_path_gdx_ref [def = on].
+*' * (functionalForm): REMIND default for peak budget and end-of-century budget runs
+*'     * [Carbon price trajectory] follows a prescribed functional form (linear/exponential) - either until peak year or until end-of-century - and can be endogenously adjusted to meet CO2 budget targets - either peak or end-of-century - that are formulated in terms of total cumulated CO2 emissions from 2020 (cm_budgetCO2from2020). For global targets, flexible choices for regional carbon price differentiation.
+*'     * [Global anchor trajectory]: The realization uses a global anchor trajectory based on which the regional carbon price trajectories are defined. The functional form (linear/exponential) of the global anchor trajectory is chosen via cm_taxCO2_functionalForm [default = linear]. The (initial) carbon price in cm_startyear is chosen via cm_taxCO2_startyear. This value is endogenously adjusted to meet CO2 budget targets if cm_iterative_target_adj is set to 5, 7, or 9.
+*'         * (linear): The linear curve is determined by the two points (cm_taxCO2_historicalYr, cm_taxCO2_historical) and either (cm_startyear, cm_taxCO2_startyear) or (cm_peakBudgYr, cm_taxCO2_peakBudgYr) - see descriptions of switches for more details. By default, cm_taxCO2_historicalYr is the last timestep before cm_startyear, and cm_taxCO2_historical is the carbon price in that timestep in the reference run (path_gdx_ref) - computed as the maximum of pm_taxCO2eq over all regions.
+*'         * (exponential): The exponential curve is determined by exponential growth rate (cm_taxCO2_expGrowth).
+*'     * [Post-peak behaviour]: The global anchor trajectory can be adjusted after reaching the peak of global CO2 emissions in cm_peakBudgYr. See cm_iterative_target_adj and 45_carbonprice/functionalForm/realization.gms for details.
+*'     * [Regional differentiation]: Regional carbon price differentiation relative to global anchor trajectory is chosen via cm_taxCO2_regiDiff [default = initialSpread10]. In addition, the carbon prices provided by path_gdx_ref can be used as a lower bound based on the switch cm_taxCO2_lowerBound_path_gdx_ref [def = on].
 *' * (expoLinear): 4.5% exponential increase until cm_expoLinear_yearStart, transitioning into linear increase thereafter
 *' * (exogenous): carbon price is specified using an external input file or using the switch cm_regiExoPrice. Requires cm_emiscen = 9 and cm_iterative_target_adj = 0
 *' * (temperatureNotToExceed): [see realization for details. Test and verify before using it! ]
@@ -400,14 +393,12 @@ $setglobal emicapregi  none           !! def = none
 *' * (NPi): National Policies Implemented, extrapolation of historical (until 2020) carbon prices
 *' * (none): no tax policy (combined with all emiscens except emiscen = 9)
 *' * (functionalFormRegi): [Under development!] Regional EOC budgets
-*' *    [General carbon price shape]: A global anchor trajectory is used to set the functional form that can be linear/exponential, set via cm_taxCO2_functionalForm, 
-*' *                                The starting conditions are set as for functionalForm (see above), unless path_gdx is provided. Then, information from input.gdx is used for the first iteration.
-*' *                                Linear carbon shapes can be either shifted up and down in cm_startyear or the slope can be endogenously adjusted to meet the target via [cm_CPslopeAdjustment].
-*' *    [peaking behavior]:         The carbon price path can be chosen to peak in a specified year or in 2100 via [cm_taxCO2_Shape] and [cm_peakBudgYr]. 
-*' *                                When a peaking shape is chosen, the peak year is set for all regions the same, and is not adjusted endogenously, i.e. it differs from the regional and global peak years!
-*' *    [regional carbon budgets]:  Carbon budgets can currently only be determined for 2100. The global [cm_budgetCO2from2020] is multiplied with each region's share in it, given by [cm_budgetCO2from2020RegiShare].
-*' *                                The carbon prices provided by path_gdx_ref can be used as a lower bound based on the switch cm_taxCO2_lowerBound_path_gdx_ref [def = on]. BEWARE: This may lead to overachievement of the region's
-*' *                                EOC budget.
+*'     * [General carbon price shape]: A global anchor trajectory is used to set the functional form that can be linear/exponential, set via cm_taxCO2_functionalForm, 
+*'       The starting conditions are set as for functionalForm (see above), unless path_gdx is provided. Then, information from input.gdx is used for the first iteration.
+*'       Linear carbon shapes can be either shifted up and down in cm_startyear or the slope can be endogenously adjusted to meet the target via [cm_CPslopeAdjustment].
+*'     * [peaking behavior]: The carbon price path can be chosen to peak in a specified year or in 2100 via [cm_taxCO2_Shape] and [cm_peakBudgYr]. 
+*'       When a peaking shape is chosen, the peak year is set for all regions the same, and is not adjusted endogenously, i.e. it differs from the regional and global peak years!
+*'     * [regional carbon budgets]: Carbon budgets can currently only be determined for 2100. The global [cm_budgetCO2from2020] is multiplied with each region's share in it, given by [cm_budgetCO2from2020RegiShare]. The carbon prices provided by path_gdx_ref can be used as a lower bound based on the switch cm_taxCO2_lowerBound_path_gdx_ref [def = on]. BEWARE: This may lead to overachievement of the region's EOC budget.
 ***  (exponential) is superseded by (functionalForm): For a globally uniform, exponentially increasing carbonprice path until end of century [in combination with cm_iterative_target_adj = 0 or 5], set cm_taxCO2_functionalForm = exponential, cm_taxCO2_regiDiff = none, cm_taxCO2_interpolation = off, cm_taxCO2_lowerBound_path_gdx_ref = off, cm_peakBudgYr = 2100, and choose the initial carbonprice in cm_startyear via cm_taxCO2_startyear.
 ***  (linear) is superseded by (functionalForm): For a globally uniform, linearly increasing carbonprice path until end of century [in combination with cm_iterative_target_adj = 0 or 5], set cm_taxCO2_functionalForm = linear, cm_taxCO2_regiDiff = none, cm_taxCO2_interpolation = off, cm_taxCO2_lowerBound_path_gdx_ref = off, cm_peakBudgYr = 2100, and choose the initial carbonprice in cm_startyear via cm_taxCO2_startyear. [Adjust historical reference point (cm_taxCO2_historicalYr, cm_taxCO2_historical) if needed.]
 
@@ -551,7 +542,7 @@ parameter
   cm_taxCO2_startyear = -1;     !! def = -1  !! regexp = -1|is.nonnegative
 *' * (-1): default setting equivalent to no carbon tax, or cm_taxCO2_peakBudgYr being used to specify carbon tax instead of cm_taxCO2_startyear
 *' * (any number >= 0): CO2 tax in start year [if cm_iterative_target_adj eq 0];
-*' *                    initialization of CO2 tax in start year [if cm_iterative_target_adj eq 5, 7, 8 or 9]
+*' initialization of CO2 tax in start year [if cm_iterative_target_adj eq 5, 7, 8 or 9]
 parameter
   cm_taxCO2_peakBudgYr    "level of co2 tax in peak budget year (cm_peakBudgYr) in $ per t CO2eq"
 ;
@@ -562,7 +553,7 @@ parameter
 *'
 *' * (-1): default setting equivalent to switch not being used
 *' * (any number >= 0): CO2 tax in peak budget year (cm_peakBudgYr) [if cm_iterative_target_adj eq 0];
-*' *                    initialization of CO2 tax in peak budget year (cm_peakBudgYr) [if cm_iterative_target_adj eq 5, 7, 8 or 9]
+*' initialization of CO2 tax in peak budget year (cm_peakBudgYr) [if cm_iterative_target_adj eq 5, 7, 8 or 9] 
 parameter
   cm_taxCO2_expGrowth         "growth rate of carbon tax"
 ;
@@ -945,23 +936,24 @@ parameter
   c_ccsinjecratescen        "CCS injection rate factor applied to total regional storage potentials, yielding an upper bound on annual injection"
 ;
   c_ccsinjecratescen    = 1;         !! def = 1  !! regexp = [0-6]
-*' This switch determines the upper bound of the annual CCS injection rate.
-*' CCS here refers to carbon sequestration, carbon capture is modelled separately.
-*' *   (0) no "CCS" as in no carbon sequestration at all. Note: there can still be carbon capture unless this is turned off as well via cm_co2capture...
-*' *   (1) reference case: 0.005; max 19.7 GtCO2/yr globally
-*' *   (2) lower estimate: 0.0025; max 9.8 GtCO2/yr globally
-*' *   (3) upper estimate: 0.0075; max 29.5 GtCO2/yr globally
-*' *   (4) unconstrained: 1; max 3900 GtCO2/yr globally
-*' *   (5) sustainability case: 0.001; max 3.9 GtCO2/yr globally
-*' *   (6) intermediate estimate: 0.0022; max 8.6 GtCO2/yr globally
+*' This switch determines the upper bound of the annual CCS injection rate. CCS here refers to carbon sequestration, carbon capture is modelled separately.
+*'
+*' *  (0): no "CCS" as in no carbon sequestration at all. Note: there can still be carbon capture unless this is turned off as well via cm_co2capture.
+*' *  (1): reference case: 0.005; max 19.7 GtCO2/yr globally
+*' *  (2): lower estimate: 0.0025; max 9.8 GtCO2/yr globally
+*' *  (3): upper estimate: 0.0075; max 29.5 GtCO2/yr globally
+*' *  (4): unconstrained: 1; max 3900 GtCO2/yr globally
+*' *  (5): sustainability case: 0.001; max 3.9 GtCO2/yr globally
+*' *  (6): intermediate estimate: 0.0022; max 8.6 GtCO2/yr globally
 *'
 parameter
   cm_ccscapratescen          "CCS capture rate"
 ;
   cm_ccscapratescen      = 1;         !! def = 1  !! regexp = 1|2
 *' This flag determines the CO2 capture rate of selected carbon capture technologies
-*' *   (1) reference (90%)
-*' *   (2) increased capture rate (99%)
+*'
+*' * (1): reference (90%)
+*' * (2): increased capture rate (99%)
 *'
 
 Parameter c_geoStorPotScen "select the amount of geological storage potential for CO2 offshore and onshore"
@@ -970,9 +962,10 @@ Parameter c_geoStorPotScen "select the amount of geological storage potential fo
 c_geoStorPotScen = 3;    !! def = 3  !! regexp = [1-3]
 
 *' This switch determines the upper bound of the total geological storage potential for CO2 (onshore + offshore).
-*' *   (1) high: technical potential without any exclusion layers applied
-*' *   (2) low: applying all exclusion layers described in Gidden 2025, Table S1 of https://zenodo.org/records/15657543
-*' *   (3) old: formerly used scenario when there was only one grade
+*'
+*' * (1): high: technical potential without any exclusion layers applied
+*' * (2): low: applying all exclusion layers described in Gidden 2025, Table S1 of https://zenodo.org/records/15657543
+*' * (3): old: formerly used scenario when there was only one grade
 
 parameter
   c_export_tax_scen         "choose which oil export tax is used in the model. 0 = none, 1 = fix"
@@ -1000,15 +993,15 @@ parameter
   cm_CPslopeAdjustment        "Only used with [functionalFormRegi], determines whether the entire path is shifted up and down or the slope of is adjusted endogenously"
 ;
   cm_CPslopeAdjustment = 1;         !! def = 1    !! regexp = 0|1
-*' (0): no adjustment of the slope; i.e. carbon price shape chosen from the input-gdx and the curve is shifted up and down from cm_startyear
-*' (1): endogenous adjustment of the slope, i.e. linear increase to the highest carbon price
+*' * (0): no adjustment of the slope; i.e. carbon price shape chosen from the input-gdx and the curve is shifted up and down from cm_startyear
+*' * (1): endogenous adjustment of the slope, i.e. linear increase to the highest carbon price
 *'
 parameter
   cm_useInputGdxForCarbonPrice     "Only used with [functionalFormRegi], determines whether the carbon price information from the input.gdx is used for the first iteration's carbon price."
 ;
   cm_useInputGdxForCarbonPrice = 0;     !! def = 0   !! regexp = 0|1
-*' (0): Input.gdx information *is not* used in 45_carbonprice/functionalFormRegi/datainput.gms
-*' (1): Input.gdx information *is* used to in 45_carbonprice/functionalFormRegi/datainput.gms
+*' * (0): Input.gdx information *is not* used in 45_carbonprice/functionalFormRegi/datainput.gms
+*' * (1): Input.gdx information *is* used to in 45_carbonprice/functionalFormRegi/datainput.gms
 *'
 parameter
   cm_NDC_target_DevTol  "allowed NDC emissions target deviation relative to target emissions [45_carbonprice = NDC]"
@@ -1056,6 +1049,7 @@ parameter
 *' distributes it between regions based on the size of the exclusive economic zones. This approach should only be
 *' chosen when the tax approach inhibits convergence. See q33_OAE_EEZ_limit for further reasoning.
 *' Both limitation approaches affect ocean uptake, i.e. gross OAE. 
+*'
 *' * (1): ocean alkalinity enhancement is included
 *' * (0): not included
 *'
@@ -1093,8 +1087,10 @@ parameter
 ;
   cm_33_EW_rockRemPot            = 0.3;   !! def = 0.3 t CO2 / t basalt
 *' Theoretical potential is influenced by the chemical composition of the rock, in particular calcium and magnesium content. 
+*'
 *' * (0.3): 0.3 t CO2 / t basalt is the commonly used average, see e.g. Strefler et al 2018 (SI-A Table A-1)
 *' * (0.2-0.4): 0.2 and 0.4 t CO2 / t basalt are a lower and upper bound in Strefler et al 2018 (SI-A Table A-1) 
+*'
 *' The theoretical potential may not be reached due to different loss pathways (dissolution through strong acids;
 *' secondary mineral formation (esp. clays); secondary carbonate formation (where carbon retention is only temporary)) which 
 *' strongly depend on the local soil conditions. Reduction below 50% of the theoretical potential is well possible. 
@@ -1254,6 +1250,7 @@ parameter
 ;
   cm_TaxConvCheck = 1;  !! def = 1, which means tax convergence check is on  !! regexp = 0|1
 *'  switches tax convergence check in nash mode on and off (check that tax revenue in all regions, periods be smaller than 0.1% of GDP)
+*'
 *' * 0 (off)
 *' * 1 (on), default
 *'
@@ -1285,6 +1282,7 @@ parameter
 *'  cm_flex_tax "switch for flexibility tax/subsidy, switching it on activates a tax on a number of technologies with flexible or inflexible electricity input."
 *'  technologies with flexible eletricity input get a subsidy corresponding to the lower-than-average electricity prices that they see, while
 *'  inflexible technologies get a tax corresponding to the higher-than-average electricity prices that they see
+*'
 *' * (0) flexibility tax off
 *' * (1) flexibility tax on
 *'
@@ -1306,6 +1304,7 @@ parameter
 ;
   cm_VRE_supply_assumptions = 0;  !! def = 0  !! regexp = [0-3]
 *' Modifies investment cost (inco0), floorcost and learning rate parameters for VRE and storage.
+*'
 *' * (1) optimistic: reduces floor costs and investment costs and increases learning rates by around 10%. Also halves storage needs.
 *' * (2) pessimistic: increases floor costs and investment costs and decreases learning rates by around 10%.
 *' * (3) very pessimistic: increases floor costs and investment costs and decreases learning rates by around 30%.
@@ -1329,7 +1328,7 @@ parameter
   cm_BioSupply_Adjust_EU      "factor for scaling sub-EU bioenergy supply curves"
 ;
   cm_BioSupply_Adjust_EU = 3; !! def 3, 3*bioenergy supply slope obtained from input data
-*' scales bioenergy supply curves in EU regions (mainly used to match EUR H12/ 3 /GJ from 2030 onward, and 30$/GJ from 2040 onward, and 40$/GJ from 2040 onward.
+*' scales bioenergy supply curves in EU regions (mainly used to match EUR H12/ 3 /GJ from 2030 onward, and 30$ /GJ from 2040 onward, and 40$ /GJ from 2040 onward.
 *' scales slope of bioenergy supply curves in EU subregions (mainly used to match EUR H12/Magpie bioenergy potential)
 *' switch can be removed once supply curves for EU subregions are fixed in input data
 *'
@@ -1364,8 +1363,8 @@ parameter
   cm_EnSecScen_limit = 0;  !! def = 0
 *' This switch is used to represent a limited gas supply in a energy security scenario. [EJ per yr]
 *'
-*' * (0)                default, equals "off", no limit imposed
-*' * (any other number) limit of gas demand from 2025 on in Germany in EJ/yr
+*' * (0): default, equals "off", no limit imposed
+*' * (any other number): limit of gas demand from 2025 on in Germany in EJ/yr
 *'
 parameter
   c_SlackMultiplier   "Multiplicative factor to up/downscale the slack size for v_changeProdStartyearSlack"
@@ -1422,7 +1421,6 @@ parameter
 *' *  (1): CEDS2025 emissions (mapped to GAINS sectors) are used as baseyear (2020) emissions
 *' *  (2): GAINS2025 emissions (from baseline scenario) are used as baseyear (2020) emissions
 *'
-*'
 ***-----------------------------------------------------------------------------
 *' ####                     FLAGS
 ***-----------------------------------------------------------------------------
@@ -1460,18 +1458,21 @@ $setglobal cm_rcp_scen  rcp45         !! def = "rcp45"  !! regexp = none|rcp20|r
 *'      are not comparable with runs made with the earlier input revision (8.27fgas). MESSAGEKAFull changed in the same way
 $setglobal cm_fgas_scen  MESSAGEKAImplemented  !! def = "MESSAGEKAImplemented"  !! regexp = MESSAGEHigh|MESSAGEVeryLow|MESSAGEMedium|MESSAGEKAFull|MESSAGEKAImplemented
 *' cm_NDC_targetYear            "choose years for which NDC emissions targets can be applied" [requires 45_carbonprice = NDC]
-*' * Examples on how to use:
-*' *  "2030" means that only 2030 target are included
-*' *  "2030, 2035, 2050" means that 2030, 2035 and 2050 targets are included
+*'
+*' Examples on how to use:
+*'
+*' * "2030" means that only 2030 target are included
+*' * "2030, 2035, 2050" means that 2030, 2035 and 2050 targets are included
 *' * Note: including target years here does not mean they are automcatically considered in the carbonprice NDC realization. 
 *' * Depending on the p45_minRatioOfCoverageToMax parameter, each region receives the target year with the highest share of emissions covered under NDCs.
 $setglobal cm_NDC_targetYear  2030, 2035    !! def = "2030, 2035"
 *' cm_targetDelay            "delays NDC and LTS targets beyond the default target years"
-*' *  (prisma): PRISMA asymetric rollback delays NDC and LTS target per region:
-*'      *   10 years delay for "Transition leaders": EUR, NEU, JPN (e.g. 2030 NDC shifted to 2040, 2035 NDC shifted to 2045, and 2050 NZ target shifted to 2060)
-*'      *   20 years delay for "Diversifying economies": LAM, USA, CAZ, IND, CHA, SSA, OAS
-*'      *   30 years delay for "Fossil-dependant": REF, MEA
-*'      *   Exceptions apply for some regions: the delay might deviate by 5 years due to model 10-year timesteps after 2060
+*' (prisma): PRISMA asymetric rollback delays NDC and LTS target per region:
+*'
+*' * 10 years delay for "Transition leaders": EUR, NEU, JPN (e.g. 2030 NDC shifted to 2040, 2035 NDC shifted to 2045, and 2050 NZ target shifted to 2060)
+*' * 20 years delay for "Diversifying economies": LAM, USA, CAZ, IND, CHA, SSA, OAS
+*' * 30 years delay for "Fossil-dependant": REF, MEA
+*' * Exceptions apply for some regions: the delay might deviate by 5 years due to model 10-year timesteps after 2060
 $setglobal cm_targetDelay  off     !! def = "off"
 
 *' cm_ReferenceCapacities            "using capacity pathways of reference scenario"
@@ -1481,37 +1482,44 @@ $setglobal cm_ReferenceCapacities  off     !! def = "off"
 *' cm_CO2PriceLimit            "sets regional upper limit for CO2 prices."
 *' This serves to not force regions to reach e.g., NDC emissions targets at extremly high CO2 prices in the near-term. 
 *' Instead, regions go "as close as still plausible" to their NDC targets. 
-*' * Examples on how to use:
-*' *  "2030.EUR 150" means that EUR has maximum CO2 price of 150 USD/tCO2 in 2030. 
-*' *  For the development after the target year, the switch cm_NDC_CO2PriceLimit_continuation determines whether or not an upper limit on CO2 prices is imposed.
-*' *  By default 2030 CO2 prices are limited to 150 USD/tCO2 in EUR, 80 USD/tCO2 in CAZ, USA, JPN and NEU, 50 USD/tCO2 in REF and MEA, 40 USD/tCO2 in LAM and CHA, 30 USD/tCO2 in OAS, 15 USD/tCO2 in IND and 10 USD/tCO2 in SSA.
-*' *  If set to "off", no CO2 price limits are applied in any region.
-*' *  For policy scenarios: 2030.EUR 200, 2030.(CAZ,USA, JPN, NEU) 80, 2030.(REF,MEA) 50, 2030.(LAM, CHA) 40, 2030.OAS 30, 2030.IND 15, 2030.SSA 10
+*' Examples on how to use:
+*'
+*' * "2030.EUR 150" means that EUR has maximum CO2 price of 150 USD/tCO2 in 2030. 
+*' * For the development after the target year, the switch cm_NDC_CO2PriceLimit_continuation determines whether or not an upper limit on CO2 prices is imposed.
+*' * By default 2030 CO2 prices are limited to 150 USD/tCO2 in EUR, 80 USD/tCO2 in CAZ, USA, JPN and NEU, 50 USD/tCO2 in REF and MEA, 40 USD/tCO2 in LAM and CHA, 30 USD/tCO2 in OAS, 15 USD/tCO2 in IND and 10 USD/tCO2 in SSA.
+*' * If set to "off", no CO2 price limits are applied in any region.
+*' * For policy scenarios: 2030.EUR 200, 2030.(CAZ,USA, JPN, NEU) 80, 2030.(REF,MEA) 50, 2030.(LAM, CHA) 40, 2030.OAS 30, 2030.IND 15, 2030.SSA 10
 $setglobal cm_CO2PriceLimit   off   !! def = "off" 
 *' cm_NDC_CO2PriceLimit_continuation "switch to determine whether CO2 price limits in NDC realization are applied only in the specified target year or also in subsequent years" [requires 45_carbonprice = NDC]
-*' *  (on): CO2 price limits are applied not only in the specified target year but also in subsequent targett years (e.g. 2035), carbon price limit triples over 5-year time period (e.g. between 2030-35) but is at least 200$/tCO2 from 2035 on, needs cm_CO2PriceLimit to be non-zero
-*' *  (off): CO2 price limits are only applied in the specified target year, but not in subsequent years
+*'
+*' * (on): CO2 price limits are applied not only in the specified target year but also in subsequent targett years (e.g. 2035), carbon price limit triples over 5-year time period (e.g. between 2030-35) but is at least 200$/tCO2 from 2035 on, needs cm_CO2PriceLimit to be non-zero
+*' * (off): CO2 price limits are only applied in the specified target year, but not in subsequent years
 $setglobal cm_NDC_CO2PriceLimit_continuation  on     !! def = "on"  !! regexp = on|off
 *' cm_NDC_postTargetDevelopment            "choose assumption on co2 price trajectory after NDC target years" [requires 45_carbonprice = NDC]
-*' *  (constant):                     carbon price remains constant after the last NDC target year
-*' *  (global_conv):                  carbon price converges across regions to a global value of 100$/tCO2 by 2100
+*'
+*' * (constant):                     carbon price remains constant after the last NDC target year
+*' * (global_conv):                  carbon price converges across regions to a global value of 100$/tCO2 by 2100
 $setglobal cm_NDC_postTargetDevelopment  constant    !! def = "constant"
 *' cm_NDC_CO2PriceMinimum            "choose assumption on minimal co2 price after first NDC target year" [requires 45_carbonprice = NDC]
-*' *  (zero):                         no minimum carbon price after first NDC target year, i.e. carbon price can decrease to zero after first NDC target year
-*' *  (NPi):                          carbon price cannot fall below carbon price of NPi run as this represent the development of current policies
-*' *  (NonDecreasing):                carbon price cannot decrease after first NDC target year, but can increase or remain constant 
+*'
+*' * (zero):                         no minimum carbon price after first NDC target year, i.e. carbon price can decrease to zero after first NDC target year
+*' * (NPi):                          carbon price cannot fall below carbon price of NPi run as this represent the development of current policies
+*' * (NonDecreasing):                carbon price cannot decrease after first NDC target year, but can increase or remain constant 
 $setglobal cm_NDC_CO2PriceMinimum  NonDecreasing     !! def = "NonDecreasing"  !! regexp = zero|NPi|NonDecreasing
 *' cm_NDC_TargetCheckConv            "choose whether iterations should go on until all NDC emissions targets are fullfilled" [requires 45_carbonprice = NDC]
 *' This setting determines whether compliance with NDC emissions targets should be a criterion for convergence of REMIND. 
-*' *  (on):                         runs only converges if all NDC emissions targets are met within the tolerance defined by cm_NDC_target_DevTol
-*' *  (off):                        runs can converge even if some NDC emissions targets are not met within the tolerance defined by cm_NDC_target_DevTol, e.g. because of very high CO2 prices needed to meet them in the near-term
+*'
+*' * (on):                         runs only converges if all NDC emissions targets are met within the tolerance defined by cm_NDC_target_DevTol
+*' * (off):                        runs can converge even if some NDC emissions targets are not met within the tolerance defined by cm_NDC_target_DevTol, e.g. because of very high CO2 prices needed to meet them in the near-term
 $setglobal cm_NDC_TargetCheckConv  on      !! def = "on"  !! regexp = on|off
 *' cm_NPi_version            "choose version year of NPi targets for min and max targets in the form of conditional vs. unconditional"
-*' *  (2024_cond):   minimum technology targets are included from NewClimate latest policy modeling protocol in 2025
-*' *  (2024_uncond): maximal technology targets are included from NewClimate latest policy modeling protocol in 2025
+*'
+*' * (2024_cond):   minimum technology targets are included from NewClimate latest policy modeling protocol in 2025
+*' * (2024_uncond): maximal technology targets are included from NewClimate latest policy modeling protocol in 2025
 $setglobal cm_NPi_version  2025_cond    !! def = "2025_cond"  !! regexp = 2025_(un)?cond
 
 *' cm_LTSexcludeRegi: comma-separated list of regions (H12) for which LTS should be ignored
+*'
 *' *  (off):   apply all hard-coded LTS of module 46 (see datainput)
 *' *  (USA):   by default, USA targets are ignored because of withdrawal from all climate agreements 
 *' *  (USA, OAS):   removing several regions
@@ -1567,6 +1575,7 @@ $setglobal cm_maxProdBiolc  off  !! def = off  !! regexp = off|is.nonnegative
 *** For example: "EU27_regi 7.5, DEU 1.5".
 $setGLobal cm_bioprod_regi_lim off  !! def off
 *' cm_GDPpopScen  "assumptions about future GDP and population development"
+*'
 *'  * (SSP1):  SSP1 fastGROWTH medCONV
 *'  * (SSP2):  SSP2 medGROWTH medCONV
 *'  * (SSP3):  SSP3 slowGROWTH slowCONV
@@ -1576,6 +1585,7 @@ $setGLobal cm_bioprod_regi_lim off  !! def off
 *'  * (SSP2IndiaMedium|SSP2IndiaHigh):   special India scenario
 $setglobal cm_GDPpopScen   SSP2  !! def = SSP2  !! regexp = SSP[1-5]|SDP(_EI|_MC|_RC)?|SSP2IndiaMedium|SSP2IndiaHigh
 *' c_techAssumptScen flag defines an energy technology scenario according to SSP narratives
+*'
 *'  * (SSP1) optimistic for VRE, storage, BEV; pessimistic for nuclear and CCS
 *'  * (SSP2) reference scenario - default investment costs & learning rates
 *'  * (SSP3) optimistic for basic fossil technologies; pessimistic for nuclear and VRE
@@ -1599,6 +1609,7 @@ $setGlobal cm_gas_scen  medGas         !! def = medGas  !! regexp = lowGas|medGa
 ***  (highCoal): high
 $setGlobal cm_coal_scen  medCoal        !! def = medCoal  !! regexp = 0|lowCoal|medCoal|highCoal
 *' c_ccsinjecrateRegi  "regional upper bound of the CCS injection rate, overwrites for specified regions the settings set with c_ccsinjecratescen"
+*'
 *'  * ("off") no regional differentiation
 *'  * ("GLO 0.005") reproduces c_ccsinjecratescen = 1
 *'  * ("GLO 0.00125, CAZ_regi 0.0045, CHA_regi 0.004, EUR_regi 0.0045, IND_regi 0.004, JPN_regi 0.002, USA_regi 0.002") "example that is taylored such that NDC goals are achieved without excessive CCS in a delayed transition scenario. Globally, 75% reduction, 10% reduction in CAZ etc. compared to reference case with c_ccsinjecratescen = 1"
@@ -1916,7 +1927,8 @@ $setglobal cm_inco0Factor  off !! def = off
 *' *  or list of techs with respective factor to change p_inco0 value by a multiplication factor. (ex. "windon 0.33, spv 0.33" makes investment costs for windon and spv 3 times cheaper)
 $setglobal cm_inco0RegiFactor  off  !! def = off
 *' switch from standard to low and high CO2 transport & storage cost.
-*' Warning: it applies absolute values; only use it in combination with default c_techAssumptScen SSP2. 
+*' Warning: it applies absolute values; only use it in combination with default c_techAssumptScen SSP2.
+*'
 *'  * (low): old estimate before 03/2024; ~7.5 USD/tCO2 in 2035. Also applies tech_stat=2 and constrTme=0
 *'  * (med): new main estimate; 12 USD/tCO2 at all times (similar to ~11.4 USD/tCO2 average of saline formations, on- and offshore DOG fields in Budinis et al 2017)
 *'  * (high): upper estimate; ~20USD/tCO2 (constant), assuming upper end of storage cost and long transport distances
@@ -2198,10 +2210,11 @@ $setglobal cm_subsec_model_steel  processes  !! def = processes  !! regexp = pro
 $setglobal cm_tech_bounds_2025  on  !! def = on  !! regexp = on|off
 *' c_NearTermProjectCompletion
 *' Choose assumptions on completion rates, i.e. the share of planned capacity additions of technologies in the near-term that will actually be completed and start operation. 
-*'  This would effect, for example, the share of planned/under construction coal power projects that will reach completion in the first future time step. 
-*'  The implementation serves to set near-term bounds in the model. There are two options:
-*'  (conservative) conservative assumptions on completion rates (high completion rates of fossil technologies, low completion rates of clean technologies)
-*'  (transformative) transformative assumptions on completion rates (low completion rates of fossil technologies, high completion rates of clean technologies)
+*' This would effect, for example, the share of planned/under construction coal power projects that will reach completion in the first future time step. 
+*' The implementation serves to set near-term bounds in the model. There are two options:
+*'
+*' * (conservative) conservative assumptions on completion rates (high completion rates of fossil technologies, low completion rates of clean technologies)
+*' * (transformative) transformative assumptions on completion rates (low completion rates of fossil technologies, high completion rates of clean technologies)
 $setglobal c_NearTermProjectCompletion  conservative  !! def = conservative  !! regexp = conservative|transformative
 *** cm_VREminCap_Ger
 *** activate bounds lower bounds for capacities of VRE technologies in Germany by 2030 based on different trend assessment of the current project pipeline
@@ -2222,15 +2235,17 @@ $setGlobal c_scaleEmiHistorical  on  !! def = on  !! regexp = off|on
 $SetGlobal cm_quick_mode  off          !! def = off  !! regexp = off|on
 $setGLobal cm_debug_preloop  off    !! def = off  !! regexp = off|on
 *' cm_APssp "air pollution SSP"
-*' (SSP1-5): SSP selection for emission factors based on GAINS2025 data
-*' (FROMGDPSSP): Shortcut to copy SSP from all_GDPpopScen
+*'
+*' * (SSP1-5): SSP selection for emission factors based on GAINS2025 data
+*' * (FROMGDPSSP): Shortcut to copy SSP from all_GDPpopScen
 $setGlobal cm_APssp  FROMGDPSSP          !! def = FROMGDPSSP !! regexp = SSP1|SSP2|SSP3|SSP4|SSP5|FROMGDPSSP
 *' cm_APscen "air pollution scenario"
-*' (CLE): Current Legislation Emissions (differentiated by SSP, available for SSP1-5)
-*' (SLE): Stronger Legislation Emissions (differentiated by SSP, available for SSP1-5)
-*' (MTFR):  Maximum Technically Feasible Reduction (not differentiated by SSP)
-*' (SMIPbySSP): ScenarioMIP default scenario (differentiated by SSP, available for SSP1, SSP2, SSP3 and SSP5)
-*' (SMIPVLLO): ScenarioMIP VLLO scenario (not differentiated by SSP)
+*'
+*' * (CLE): Current Legislation Emissions (differentiated by SSP, available for SSP1-5)
+*' * (SLE): Stronger Legislation Emissions (differentiated by SSP, available for SSP1-5)
+*' * (MTFR):  Maximum Technically Feasible Reduction (not differentiated by SSP)
+*' * (SMIPbySSP): ScenarioMIP default scenario (differentiated by SSP, available for SSP1, SSP2, SSP3 and SSP5)
+*' * (SMIPVLLO): ScenarioMIP VLLO scenario (not differentiated by SSP)
 $setGlobal cm_APscen  SMIPbySSP          !! def = SMIPbySSP !! regexp = CLE|SLE|MTFR|SMIPbySSP|SMIPVLLO 
 $setglobal cm_CES_configuration  indu_subsectors-buil_simple-tran_edge_esm-GDPpop_SSP2-En_SSP2-Kap_debt_limit-Reg_62eff8f7   !! this will be changed by start_run()
 $setglobal c_CES_calibration_iterations  10     !!  def  =  10
@@ -2240,8 +2255,9 @@ $setglobal c_testOneRegi_region  EUR       !! def = EUR  !! regexp = [A-Z]{3}
 *' cm_taxrc_RE     "switch to define whether tax on (CO2 content of) energy imports is recycled to additional direct investments in renewables (wind, solar and storage)"
 $setglobal cm_taxrc_RE  none   !! def = none   !! regexp = none|REdirect
 *' cm_emifacs_baseyear "base year for deriving nonCO2 emission factors/econometric estimates/scaling factors"
-*' (2005): Uses EDGAR data with 2005 as base year, and Lucas et al. 2007 IMAGE for N2O baselines
-*' (2020): Uses CEDS2024 data with 2020 as base year, and Harmsen et al. 2022 IMAGE for N2O baselines
+*'
+*' * (2005): Uses EDGAR data with 2005 as base year, and Lucas et al. 2007 IMAGE for N2O baselines
+*' * (2020): Uses CEDS2024 data with 2020 as base year, and Harmsen et al. 2022 IMAGE for N2O baselines
 $setGlobal cm_emifacs_baseyear  2020          !! def = 2005
 *** Switches to choose Marginal Abatement Cost Curves (MACCs) version (PBL_2007, PBL_2022) and scenarios (Default, Pessismistic, Optimistic)
 $setGlobal cm_nonco2_macc_version  PBL_2022    !! def = PBL_2007
