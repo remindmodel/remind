@@ -35,12 +35,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     [[#2527](https://github.com/remindmodel/remind/pull/2527)]
 - **45_carbonprice** Refactoring of NDC emissions target calculation and implementation
   [[#2487](https://github.com/remindmodel/remind/pull/2487)]
-
+- **04_PE_FE_parameters** Rename realization from iea2014 to iea
+  [[#2561](https://github.com/remindmodel/remind/pull/2561)]
 ### added
 
 - **50_damages, 51_internalizeDamages, 53_adaptation** ACCREU damages: new realizations `50_damages/ACCREU` (non-SLR, SLR, labor benefit and mortality damages),
   `51_internalizeDamages/ACCREUitr` and the new module `53_adaptation` (`off`, `ACCREU`) with switches `adaptation`, `cm_SLR`, `cm_mortality`, `cm_adaCostExogenous`, `cm_adaLim`,
-  `cm_SCCies`, `cm_SCCprtp` and `path_gdx_adaptationCosts`. The ACCREU coefficient files are not part of the input data yet and have to be provided manually 
+  `cm_SCCies`, `cm_SCCprtp` and `path_gdx_adaptationCosts`. The ACCREU coefficient files are not part of the input data yet and have to be provided manually
   [[#2553](https://github.com/remindmodel/remind/pull/2553)]
 - **15_climate** `magicc7_ar6`: with `cm_SLR = on`, sea level rise and its impulse response are taken from MAGICC during the iterations.
   This needs `cfg$climate_assessment_output_variables_file_iteration` pointing to a file that includes `Sea Level Rise`,
@@ -65,6 +66,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   [[#2507](https://github.com/remindmodel/remind/pull/2507)]
 - **37_industry** Remove unused switch cm_steel_secondary_max_share_scenario
   [[#2533](https://github.com/remindmodel/remind/pull/2533)]
+- **81_codePerformance** Remove no longer used module
+  [[#2561](https://github.com/remindmodel/remind/pull/2561)]
 
 ### fixed
 

@@ -52,7 +52,7 @@ $setGlobal c_description  "REMIND standalone template"
 * For now, all realizations must be declared to initialize the core set module2realization
 
 ***---------------------    04_PE_FE_parameters    ------------------------------
-$setGlobal PE_FE_parameters  iea2014  !! def = iea2014
+$setGlobal PE_FE_parameters  iea  !! def = iea
 ***---------------------    05_initialCap    ------------------------------------
 $setGlobal initialCap  on             !! def = on
 ***---------------------    11_aerosols    --------------------------------------
@@ -107,8 +107,6 @@ $setGlobal internalizeDamages  off               !! def = off
 $setglobal water  off                 !! def = off
 ***---------------------    80_optimization    ----------------------------------
 $setGlobal optimization  nash         !! def = nash
-***---------------------    81_codePerformance    -------------------------------
-$setGlobal codePerformance  off       !! def = off
 ***-----------------------------------------------------------------------------
 ***                     SWITCHES and FLAGS
 ***-----------------------------------------------------------------------------
@@ -327,7 +325,7 @@ $batinclude "./modules/include.gms"    declarations
 ***          DATAINPUT
 *--------------------------------------------------------------------------
 $include    "./core/datainput.gms";
-$include    "./modules/04_PE_FE_parameters/iea2014/datainput.gms"; !! required if core/bounds.gms is included
+$include    "./modules/04_PE_FE_parameters/iea/datainput.gms"; !! required if core/bounds.gms is included
 $include    "./modules/29_CES_parameters/load/datainput.gms"; !! required if core/bounds.gms is included
 *$include "./modules/00_EXAMPLE/REALIZATION/datainput.gms";
 *$include "./modules/00_EXAMPLE_dependency/dep_REALIZATION/datainput.gms";  !! if necessary
@@ -349,7 +347,7 @@ $include    "./core/equations.gms";
 ***           PRELOOP   Calculations before the Negishi-loop starts
 ***                     (e.g. initial calibration of macroeconomic module)
 *--------------------------------------------------------------------------
-$include    "./modules/04_PE_FE_parameters/iea2014/preloop.gms";  !! required if core/bounds.gms is included
+$include    "./modules/04_PE_FE_parameters/iea/preloop.gms";  !! required if core/bounds.gms is included
 $include    "./modules/05_initialCap/on/preloop.gms";  !! required if core/bounds.gms is included
 $include    "./modules/29_CES_parameters/load/preloop.gms";  !! required if core/bounds.gms is included
 *$include "./modules/EXAMPLE/REALIZATION/preloop.gms";  !! if necessary

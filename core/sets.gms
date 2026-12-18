@@ -906,7 +906,6 @@ sets
        adaptation
        water
        optimization
-       codePerformance
        /
 
 module2realisation(modules,*) "mapping of modules and active realisations" /
@@ -945,7 +944,6 @@ module2realisation(modules,*) "mapping of modules and active realisations" /
        adaptation . %adaptation%
        water . %water%
        optimization . %optimization%
-       codePerformance . %codePerformance%
       /
 ;
 ***######################### R SECTION END (MODULES) ################################

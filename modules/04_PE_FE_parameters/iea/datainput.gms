@@ -4,13 +4,13 @@
 *** |  AGPL-3.0, you are granted additional permissions described in the
 *** |  REMIND License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: remind@pik-potsdam.de
-*** SOF ./modules/04_PE_FE_parameters/iea2014/datainput.gms
+*** SOF ./modules/04_PE_FE_parameters/iea/datainput.gms
 
 parameter f04_IO_input(tall,all_regi,all_enty,all_enty,all_te) "Energy input based on IEA data"
 /
 $offlisting
 $ondelim
-$include "./modules/04_PE_FE_parameters/iea2014/input/f04_IO_input.cs4r"
+$include "./modules/04_PE_FE_parameters/iea/input/f04_IO_input.cs4r"
 $offdelim
 $onlisting
 /
@@ -44,7 +44,7 @@ parameter f04_IO_output(tall,all_regi,all_enty,all_enty,all_te) "Energy output b
 /
 $offlisting
 $ondelim
-$include "./modules/04_PE_FE_parameters/iea2014/input/f04_IO_output.cs4r"
+$include "./modules/04_PE_FE_parameters/iea/input/f04_IO_output.cs4r"
 $offdelim
 $onlisting
 /
@@ -425,4 +425,4 @@ loop(regi,
 
 display pm_histfegrowth, pm_data;
 
-*** EOF ./modules/04_PE_FE_parameters/iea2014/datainput.gms
+*** EOF ./modules/04_PE_FE_parameters/iea/datainput.gms
