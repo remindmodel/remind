@@ -461,7 +461,7 @@ $setGlobal adaptation  off               !! def = off
 *'
 *' * (off): no water demand taken into account
 *' * (heat): as exogenous only that vintage structure in combination with time dependent cooling shares as vintages and efficiency factors are also considered and demand is a function of excess heat as opposed to electricity output
-$setglobal water  heat                 !! def = heat
+$setglobal water  off                 !! def = off
 *'---------------------    80_optimization    ----------------------------------
 *'
 *' * (nash): Nash solution. Adjust cm_nash_autoconverge to needs.
