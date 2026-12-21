@@ -57,6 +57,7 @@ Imports:
     processx,
     purrr,
     quitte (>= 0.3149.0),
+    qgraph,
     R.utils,
     raster,
     readr,
