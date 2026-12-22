@@ -61,10 +61,11 @@ loop(trade $ (not tradeSe(trade)),
 );
 
 
-*' If the surplus remains over several iterations, increase the yearly price correction
+*' Adaptive step size: if the surplus keeps the same sign over several iterations,
+*' increase the yearly price correction by a multiplicative factor to speed up convergence. 
 loop(ttot $ (ttot.val >= 2005),
   loop(trade $ (tradePe(trade) or sameas(trade,"good")),
-    p80_priceCorrect_booster(ttot,trade,iteration) = 1; !! default: no boost
+    p80_priceCorrect_stepSize(ttot,trade,iteration) = 1; !! default step size
     p80_surplusSignCounter(ttot,trade,iteration) = 0; !! initialise counter for how many iterations had the same surplus sign
 
     if(iteration.val > 2 and abs(p80_surplus(ttot,trade,iteration)) > p80_surplusMaxTolerance(trade), !! if surplus is outside tolerance range
@@ -72,10 +73,10 @@ loop(ttot $ (ttot.val >= 2005),
         p80_surplusSignCounter(ttot,trade,iteration) = 1 + p80_surplusSignCounter(ttot,trade,iteration-1);
       );
 
-*** After 10 iterations, if the surplus keeps the same sign, apply a multiplicative factor on price correction to speed up convergence
-*** The multiplicative factor follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
+*** After 10 iterations, if the surplus keeps the same sign, increase the step size of the price correction to speed up convergence
+*** The step size follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
       if(iteration.val > 10,
-        p80_priceCorrect_booster(ttot,trade,iteration) = max(1, p80_surplusSignCounter(ttot,trade,iteration) - 3);
+        p80_priceCorrect_stepSize(ttot,trade,iteration) = max(1, p80_surplusSignCounter(ttot,trade,iteration) - 3);
       );
     ); !! if surplus is outside tolerance range
   ); !! trade
@@ -83,13 +84,13 @@ loop(ttot $ (ttot.val >= 2005),
 
 
 *' Prices for the next iterations are obtained from prices of the previous iterations with different corrections.
-*' Yearly correction is bossed by a multiplicative factor if the surplus keeps the same sign over several iterations.
+*' Yearly correction step size increases if the surplus keeps the same sign over several iterations.
 *' To prevent extremely low prices, new prices are at least 5% of the previous price.
 p80_pvp_iter(ttot,trade,iteration+1) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = 
     pm_pvp(ttot,trade) * max(0.05,
         1 
         - p80_priceCorrect_intertemp(trade,iteration) 
-        - p80_priceCorrect_yearly(ttot,trade,iteration) * p80_priceCorrect_booster(ttot,trade,iteration));
+        - p80_priceCorrect_yearly(ttot,trade,iteration) * p80_priceCorrect_stepSize(ttot,trade,iteration));
 
 ***------------------------------------------------------------------------------
 *' #### Output and monitoring
@@ -549,7 +550,7 @@ display "Carbon tax tracked over iterations of 45_carbonprice/functionalForm/pos
 display "Carbon tax difference to last iteration for global targets of 45_carbonprice/functionalForm/postsolve:", pm_taxCO2eq_anchor_iterationdiff;
 
 display "Display effect of additional convergence push:";
-display p80_surplusSignCounter, p80_priceCorrect_booster, p80_priceCorrect_yearly, p80_priceCorrect_booster, p80_pvp_iter;
+display p80_surplusSignCounter, p80_priceCorrect_stepSize, p80_priceCorrect_yearly, p80_priceCorrect_stepSize, p80_pvp_iter;
 
 
 

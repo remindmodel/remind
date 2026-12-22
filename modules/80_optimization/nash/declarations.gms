@@ -16,7 +16,7 @@ p80_priceElasticity_intertemp(all_enty)           "Long term price adjustment el
 p80_priceElasticity_yearly(all_enty)              "Short term price adjustment elasticity"
 p80_priceCorrect_intertemp(all_enty,iteration)    "Long term price correction factor"
 p80_priceCorrect_yearly(tall,all_enty,iteration)  "Short term price correction factor"
-p80_priceCorrect_booster(tall,all_enty,iteration) "Multiplcation of short-term price correction factor when surplus keeps the same sign over several iterations"
+p80_priceCorrect_stepSize(tall,all_enty,iteration) "Multiplcation of short-term price correction factor when surplus keeps the same sign over several iterations"
 
 *** prices and market volumes
 p80_regiMarketVolume(ttot,all_regi,all_enty)  "Regional market volume of a trade item, used for normalisation [amount of trade item]"
