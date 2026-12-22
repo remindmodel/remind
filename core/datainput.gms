@@ -188,10 +188,13 @@ fm_dataglob("learn", te)$(sameAs(te, "biopyronly") OR sameAs(te, "biopyrhe") OR
 p_inco0(ttot, regi, "coalchp") = 1.3 * p_inco0(ttot, regi, "pc");
 
 *** nuclear and coal China overwrites to be removed when new IEA 2025 data is merged
-*** source: https://anthropoceneinstitute.com/research/china-nuclear-costs/
-p_inco0("2015", "CHA", "tnrs") = 2341;
-p_inco0("2020", "CHA", "tnrs") = 2341;
-*** source: https://doi.org/10.1038/s41467-021-27671-0 in supplementary information
+*** recent nuclear power overnight costs in China based on
+*** https://anthropoceneinstitute.com/research/china-nuclear-costs/ -> report 2600$/kW including 14% financing cost to be substracted to get overnight costs
+*** and Liu et al. (2025), https://doi.org/10.1038/d41586-025-02341-z
+p_inco0("2015", "CHA", "tnrs") = 2230;
+p_inco0("2020", "CHA", "tnrs") = 2230;
+*** overnight costs of ultra-supercritical coal power in China from Zhang & Chen (2022)
+*** https://doi.org/10.1038/s41467-021-27671-0, supplementary table 3
 p_inco0("2015", "CHA", "pc") = 550;
 p_inco0("2020", "CHA", "pc") = 550;
 
@@ -380,6 +383,8 @@ $include "./core/input/pm_risk_premium.cs4r"
 $offdelim
 /;
 
+*** remove additional financing costs for China as energy technologies in China often receive cheap state loans / guarantees
+*** for nuclear see e.g. Liu et al. (2025), https://www.nature.com/articles/d41586-025-02341-z
 *** TODO: shift this overwrite into input data
 p_risk_premium_constr("CHA") = 0;
 
@@ -393,7 +398,7 @@ loop(te $ (fm_dataglob("constrTme",te) > 0),
                                   + p_risk_premium_constr(regi) !! also use regionalised financing costs
 *** nuclear sees 3% higher interest rates during construction time due to higher construction time risk
 *** see "The economic future of nuclear power - A study conducted at The University of Chicago" (2004)
-*** not for China however, https://www.nature.com/articles/d41586-025-02341-z
+*** not for China however, see https://www.nature.com/articles/d41586-025-02341-z
                                   + 0.03 $ (sameas(te,"tnrs") and not sameas(regi,"CHA"))
                               ) ** (integ.val - 0.5) - 1
     );
@@ -511,7 +516,8 @@ loop(te $ (teNoLearn(te) and teRegTechCosts(te)),
 *** all regions converge and stabilise at the technology cost data given in generisdata_tech.prn
   pm_inco0_t(ttot,regi,te) $ (ttot.val > 2020)
       = macro_clamped_interpolate(ttot.val, 2020, c_teNoLearnConvEndYr, p_inco0("2020",regi,te), fm_dataglob("inco0",te));
-*** China likely continues to have lower costs in the future
+*** assume that China continues to have lower costs in the long-term for technologies that increase costs over time (e.g. nuclear, coal power)
+*** converging to 50% of the cost level between current Chinese costs and long-term global level
   p_chinaConvergence(te) = min(0.5 * (fm_dataglob("inco0",te) + p_inco0("2020","CHA",te)), fm_dataglob("inco0",te));
   pm_inco0_t(ttot,"CHA",te) $ (ttot.val > 2020)
       = macro_clamped_interpolate(ttot.val, 2020, c_teNoLearnConvEndYr, p_inco0("2020","CHA",te), p_chinaConvergence(te));
