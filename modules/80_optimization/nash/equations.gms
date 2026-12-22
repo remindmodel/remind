@@ -19,14 +19,14 @@ q80_netXport(ttot,regi,trade)..
 *'  The price anticipation is then (5 - 20) / 100 = -15%
 *'  The regional optimisation will act as if prices were 15% lower than they are in iteration 2, which will reduce its exports.
 *'  Value -15% is multiplied by factor p80_priceAnticipStrength specific to each trade item and by fade-out factor sm_fadeoutPriceAnticip.
-q80_priceAnticipation(ttot,regi,trade)..
-  v80_priceAnticipation(ttot,regi,trade)
+q80_priceAnticipation(t,regi,trade)..
+  v80_priceAnticipation(t,regi,trade)
   =e=
     sm_fadeoutPriceAnticip
   * p80_priceAnticipStrength(trade)
-  * (p80_netXport0(ttot,regi,trade) - v80_netXport(ttot,regi,trade)
-    - (p80_taxrev0(ttot,regi) - vm_taxrev(ttot,regi)) $ (sameas(trade,"good") and ttot.val > 2005))
-  / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps);
+  * (p80_netXport0(t,regi,trade) - v80_netXport(t,regi,trade)
+    - (p80_taxrev0(t,regi) - vm_taxrev(t,regi)) $ (sameas(trade,"good") and t.val > 2005))
+  / (p80_regiMarketVolume(t,regi,trade) + sm_eps);
 
 
 *' The intertemporal trade balance of each region must be zero. Its terms are:
@@ -52,14 +52,14 @@ q80_budg_intertemp(regi)..
 *' This cost directly enters the budget equation to penalise deviations from previous iteration.
 *' Formula: cost = factor * price * (trade balance deviation)́^2 / trade volume
 *'               = factor * revenue deviation * reltive trade deviation
-q80_costAdjNash(ttot,regi) $ (ttot.val >= cm_startyear) ..
-  vm_costAdjNash(ttot,regi)
+q80_costAdjNash(t,regi) ..
+  vm_costAdjNash(t,regi)
   =e=
   sum(trade $ (not tradeSe(trade)),
       p80_costAdjNash_factor(trade)
-    * pm_pvp(ttot,trade)
-    * power(p80_netXport0(ttot,regi,trade) - v80_netXport(ttot,regi,trade), 2)
-    / (p80_regiMarketVolume(ttot,regi,trade) + sm_eps)
+    * pm_pvp(t,trade)
+    * power(p80_netXport0(t,regi,trade) - v80_netXport(t,regi,trade), 2)
+    / (p80_regiMarketVolume(t,regi,trade) + sm_eps)
   );
 
 *' Constrain regional permit budget to given regional emission budget: permits cannot exceed remaining budget after cm_startyear
