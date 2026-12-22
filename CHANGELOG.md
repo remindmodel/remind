@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### changed
 
+- **core** Regionalize coalchp investment cost and decrease some Chinese investment cost
+  [[#2555](https://github.com/remindmodel/remind/pull/2555)]
 - **15_climate** `magicc7_ar6`: global mean temperature is now calibrated to 1.09 K over 2011-2020 (was 0.97 K over 2006-2015).
   This shifts `pm_globalMeanTemperature` for all damage realizations, `16_downscaleTemperature` and `45_carbonprice/temperatureNotToExceed`
   [[#2553](https://github.com/remindmodel/remind/pull/2553)]
