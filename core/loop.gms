@@ -33,7 +33,7 @@ execute_loadpoint "input";
 ***-------------------------------------------------------------------
 ***         start iteration loop
 ***-------------------------------------------------------------------
-loop(iteration $ (iteration.val <= cm_iteration_max and s80_converged = 0),
+loop(iteration $ (iteration.val <= cm_iteration_max and sm_runConverged = 0),
   if(iteration.val = cm_iteration_max,
     option solprint = on
   );

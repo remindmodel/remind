@@ -207,10 +207,10 @@ display s80_fadeoutPriceAnticipStartingPeriod, sm_fadeoutPriceAnticip;
 *' #### Convergence criteria
 ***------------------------------------------------------------------------------
 *** Iterations continue if any of the convergence criteria is not met
-*** Criteria are contained in convMessage80(surplus,infes,nonopt), and continuing means that s80_converged = 0
+*** Criteria are contained in convMessage80(surplus,infes,nonopt), and continuing means that sm_runConverged = 0
 
 *** reset indicators
-s80_converged = 1; !! assume all the criteria are met
+sm_runConverged = 1; !! assume all the criteria are met
 p80_messageShow(convMessage80) = NO;   
 p80_messageFailedMarket(ttot,all_enty) = NO;
 
@@ -220,7 +220,7 @@ loop(trade $ (not tradeSe(trade)),
   p80_messageFailedMarket(t,trade) $ (abs(p80_surplus(t,trade,iteration)) > p80_surplusMaxTolerance(trade)) = YES;
   if(   p80_surplusMax_iter(trade,iteration,"2100") > p80_surplusMaxTolerance(trade)
      or p80_surplusMax_iter(trade,iteration,"2150") > p80_surplusMaxTolerance(trade) * 10,
-    s80_converged = 0;                 
+    sm_runConverged = 0;                 
     p80_messageShow("surplus") = YES;
   );
 );
@@ -229,7 +229,7 @@ loop(trade $ (not tradeSe(trade)),
 *' criterion "infes": is any region neither optimal nor intermediate non-optimal? then it is infeasible 
 loop(regi,
   if(p80_repy(regi,"modelstat") ne 2 and p80_repy(regi,"modelstat") ne 7, !! 2 is optimal, 7 nonopt,            
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("infes") = YES;
   );
 
@@ -239,7 +239,7 @@ loop(regi,
 *** If the objective value does not differ too much from the last known optimal solution, accept this solution as if it were optimal
   p80_convNashObjVal_iter(iteration,regi) = p80_repy(regi,'objval') - p80_repyLastOptim(regi,'objval');
   if(iteration.val > 1 and p80_repy(regi,"modelstat") = 7 and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance,
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("nonopt") = YES;
   );
 ); !! loop over regi
@@ -248,7 +248,7 @@ loop(regi,
 *' criterion: are the anticipation terms sufficiently small? (only for checking, not enforced)
 p80_fadeoutPriceAnticip_iter(iteration) = sm_fadeoutPriceAnticip;
 if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip, 
-  !! s80_converged = 0; !! not an active convergence criterion
+  !! sm_runConverged = 0; !! not an active convergence criterion
   p80_messageShow("anticip") = YES;
 );
 
@@ -256,7 +256,7 @@ if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip,
 *' criterion "Deviation due to price anticipation": are the resulting deviations sufficiently small?
 *** compare to 1/10th of the cutoff for goods imbalance 
 if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFactor * p80_surplusMaxTolerance("good"),
-  s80_converged = 0;                
+  sm_runConverged = 0;                
   p80_messageShow("DevPriceAnticip") = YES;
 );
 
@@ -264,7 +264,7 @@ if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFact
 *' criterion "Were there enough iterations": a minimum number of EDGE-T and MAgPIE iterations are required 
 if(sum(edgeTransportIter $ (edgeTransportIter.val <= iteration.val), 1) < 5
    or (sm_magpieIter < sm_magpieIterEnd and cm_MAgPIE_Nash = 1),
-  s80_converged = 0;                
+  sm_runConverged = 0;                
   p80_messageShow("IterationNumber") = YES;
 );
 
@@ -276,7 +276,7 @@ loop(regi,
     p80_convNashTaxrev_iter(iteration,t,regi) = vm_taxrev.l(t,regi) / vm_cesIO.l(t,regi,"inco");
     if (cm_TaxConvCheck = 1,
       if(abs(p80_convNashTaxrev_iter(iteration,t,regi)) > cm_TaxConv_tolerance,
-        s80_converged = 0;
+        sm_runConverged = 0;
         p80_messageShow("taxconv") = YES;
       );
     );
@@ -288,7 +288,7 @@ loop(regi,
 $ifthen.emiMkt not "%cm_emiMktTarget%" == "off" 
 loop((ttot,ttot2,ext_regi,emiMktExt) $ pm_emiMktTarget_dev(ttot,ttot2,ext_regi,emiMktExt),
   if(not(pm_allTargetsConverged(ext_regi) = 1),
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("regiTarget") = YES;
   );
 );
@@ -308,7 +308,7 @@ loop((t,regi) $ pm_NDCEmiTargetDeviation(t,regi),
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_CO2PriceLimit(t,regi) > 0 
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_taxCO2eq(t,regi) < 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC
   ,
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("NDC") = YES;
     pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
   );
@@ -325,7 +325,7 @@ loop((ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup) $ pm_implicit
     if(not ((sameas(taxType,"tax") and p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) < 0) 
         or  (sameas(taxType,"sub") and p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) > 0)),
       if(not(pm_implicitQttyTarget_isLimited(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) = 1), !! no tax update either by reaching target or due to tax changes not affecting quantities  
-        s80_converged = 0;
+        sm_runConverged = 0;
         p80_messageShow("implicitEnergyTarget") = YES;
       );
     );
@@ -338,7 +338,7 @@ $endif.cm_implicitQttyTarget
 $ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
 loop((t,regi,entyFe,entySe,sector) $ pm_implicitPriceTarget(t,regi,entyFe,entySe,sector),
   if((pm_implicitPrice_NotConv(regi,sector,entyFe,entySe,t)), 
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("cm_implicitPriceTarget") = YES;
   );
 );  
@@ -349,7 +349,7 @@ $endIf.cm_implicitPriceTarget
 $ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
 loop((t,regi,entyPe) $ pm_implicitPePriceTarget(t,regi,entyPe),
   if((pm_implicitPePrice_NotConv(regi,entyPe,t)), 
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("cm_implicitPePriceTarget") = YES;
   );
 );  
@@ -365,14 +365,14 @@ p80_globalBudget_absDev_iter(iteration) = sm_globalBudget_absDev;
 if (
 $if "%internalizeDamages%" == "off"  abs
     (p80_globalBudget_absDev_iter(iteration)) > cm_budgetCO2_absDevTol,
-  s80_converged = 0;
+  sm_runConverged = 0;
   p80_messageShow("globalbudget") = YES;
 );
 
 
 *** check whether difference in cumulative emissions between both time steps is within sm_peakbudget_diff_tolerance
 if (cm_iterative_target_adj = 9 and abs(sm_peakbudget_diff) > sm_peakbudget_diff_tolerance,
-  s80_converged = 0;
+  sm_runConverged = 0;
   p80_messageShow("peakbudget") = YES;
 );
 $endIf.carbonprice
@@ -386,7 +386,7 @@ $ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
 p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
 loop(regi $ (abs(p80_regionalBudget_absDev_iter(iteration,regi)) > pm_regionalBudget_absDevTol(regi)),
   if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0 or pm_taxCO2eq("2100",regi) > 1 * sm_DptCO2_2_TDpGtC,
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("regiBudget") = YES;
   );
 );  
@@ -398,7 +398,7 @@ p80_sccConvergenceMaxDeviation_iter(iteration) = pm_sccConvergenceMaxDeviation;
 p80_gmt_conv_iter(iteration) = pm_gmt_conv;
 $ifthen.internalizeDamages not "%internalizeDamages%" == "off"
   if(p80_sccConvergenceMaxDeviation_iter(iteration) > cm_sccConvergence or p80_gmt_conv_iter(iteration) > cm_tempConvergence,
-    s80_converged = 0;
+    sm_runConverged = 0;
     p80_messageShow("damage") = YES;
   );
 $endIf.internalizeDamages

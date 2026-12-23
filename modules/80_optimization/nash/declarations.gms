@@ -122,7 +122,6 @@ q80_budgetPermRestr(all_regi)  "constrain regional permit budget to given region
 scalars
 sm_fadeoutPriceAnticip                     "Helper parameter, describes fadeout of price anticipation during iterations"
 s80_fadeoutPriceAnticipStartingPeriod      "Helper parameter, denotes iteration in which price anticipation fadeout starts"
-s80_converged                              "if nash converged, this is 1"
 s80_runInDebug                             "Is 1 if regions stayed infeasible in nash and start in debug mode automatically following the parallel mode" /0/
 ;
 

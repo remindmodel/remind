@@ -61,8 +61,6 @@ p80_priceElasticity_intertemp("perm") = 0.04;
 
 
 *** --------------- Initialise convergence process parameters ---------------
-s80_converged = 0;
-
 s80_fadeoutPriceAnticipStartingPeriod = 0;
 sm_fadeoutPriceAnticip = 1;
 

@@ -11,7 +11,7 @@ option decimals = 3;
 display "################################################################################################";
 display "####################################  Nash Solution Report  ####################################";
 display "################################################################################################";
-if(s80_converged = 0, !! end with failure message if max number of iterations is reached without convergence
+if(sm_runConverged = 0, !! end with failure message if max number of iterations is reached without convergence
   display "################# Run did NOT converge within the maximum number of iterations #################"
   display "#### The reasons for failing to converge are listed in the 'Convergence diagnostics' above.";
 else !! successful convergence

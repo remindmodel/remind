@@ -594,6 +594,7 @@ sm_CES_calibration_iteration "current calibration iteration number, loaded from 
 sm_magpieIter                "Count the number of MAgPIE iterations, starting with zero" /0/
 sm_magpieIterEnd             "Number of MAgPIE iterations that have to be performed. Equals the number of elements defined in the set magpieIter"
 sm_updateMagpieData          "Boolean defined in core/presolve indicating if MAgPIE is running in the current Nash iteration (1) or not (0)" /0/
+sm_runConverged              "Boolean that determines when the run can stop: 1 if nash converged, 0 otherwise" /0/
 ;
 
 sm_magpieIterEnd = card(magpieIter);
