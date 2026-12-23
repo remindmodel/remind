@@ -19,9 +19,7 @@ cm_tempConvergence,		           switch,      not needed
 pm_sccConvergenceMaxDeviation,	   parameter,   ???
 pm_gmt_conv,			           parameter,   ???
 pm_budgetCO2eq,                    parameter,   ???
-pm_capCum0,                        parameter,   ???
 pm_cesdata,                        parameter,   ???
-pm_co2eq0,                         parameter,   ???
 pm_emicapglob,                     parameter,   ???
 pm_emiMktCurrent,                  input,       ??
 pm_emiMktRefYear,                  parameter,   ???

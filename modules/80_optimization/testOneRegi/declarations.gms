@@ -11,8 +11,6 @@ p80_priceAnticipStrength(all_enty) "Parameter governing price anticipation on co
 p80_regiMarketVolume(ttot,all_regi,all_enty) "Regional market volume of a trade item, used for normalisation [amount of trade item]"
 p80_Mport0(tall,all_regi,all_enty) "Imports in last iteration"
 p80_taxrev0(tall,all_regi) "vm_taxrev from last iteration"
-pm_cumEff(tall,all_regi,all_in) "parameter for spillover externality (aggregated productivity level)"
-pm_fuExtrForeign(ttot,all_regi,all_enty,rlf) "foreign fuel extraction"
 ;
 
 positive variable

@@ -19,9 +19,6 @@ $ifThen.cm_CO2PriceLimit not "%cm_CO2PriceLimit%" == "off"
 );                                  
 $endif.cm_CO2PriceLimit
 
-*AJS* we need those in nash
-pm_capCum0(ttot,regi,teLearn)$( (ttot.val ge 2005) and  (pm_SolNonInfes(regi) eq 1)) = vm_capCum.l(ttot,regi,teLearn);
-pm_co2eq0(ttot,regi)$( (ttot.val ge 2005) and  (pm_SolNonInfes(regi) eq 1)) = vm_co2eq.l(ttot,regi);
 
 
 *** Calculate total FE demand of previous iteration or input gdx.

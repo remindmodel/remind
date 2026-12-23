@@ -11,7 +11,6 @@ pm_ts, parameter, ???
 qm_budget, equation, ???
 cm_startyear, switch, ???
 pm_SolNonInfes, parameter, ???
-pm_capCum0,parameter,???
 qm_deltaCapCumNet,equation,???
 sm_fadeoutPriceAnticip,scalar,???
 vm_costTeCapital,varaible,???

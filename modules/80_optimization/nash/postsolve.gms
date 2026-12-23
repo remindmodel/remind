@@ -164,7 +164,7 @@ loop(trade $ (not tradeSe(trade)),
     p80_fuExtr_iter(ttot,regi,entyPe,rlf,iteration) = vm_fuExtr.l(ttot,regi,entyPe,rlf);
   );
 
-*** AJS: calculate maximum residual surplus on markets, absolute and relative
+*** calculate maximum residual surplus on markets, absolute and relative
   loop(ttot $ (ttot.val >= cm_startyear),
     p80_surplusMax_iter(trade,iteration,ttot) =     smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)));
     p80_surplusMaxRel(trade,iteration,ttot) = 100 * smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)) / p80_globMarketVolume(ttot2,trade));

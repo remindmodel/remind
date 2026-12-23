@@ -74,7 +74,6 @@ parameters
 
 *** emissions parameters for nash algorithm
 pm_co2eqForeign(tall,all_regi)                       "emissions, which are part of the climate policy, of other regions (nash relevant)."
-pm_co2eq0(tall,all_regi)                             "Total greenhouse gas emissions from last iteration based on vm_co2eq used in nash algorithm [GtCeq]"
 
 ;
 
@@ -109,15 +108,15 @@ p_oldFloorCostdata(all_regi,all_te)                  "print old floor cost data 
 pm_tsu2opTimeYr(ttot,opTimeYr)                       "auxiliary parameter to map time steps to past time steps: counts the number of model timesteps between years ttot-opTimeYr and ttot, used for q_transPe2se and q_cap equations [unitless]" 
 
 *** parameters used for endogenous technology learning implementation
-pm_capCum0(tall,all_regi,all_te)                     "Total cumulated capacity of learning technologies from last iteration used for learning curves based on vm_capCum [TW] or [GtC/yr]"
 p_capCum(tall, all_regi,all_te)                      "Total cumulated capacity of learning technologies from input.gdx used for learning curves based on vm_capCum [TW] or [GtC/yr]"
 pm_capCumForeign(ttot,all_regi,all_te)               "Total cumulated capacity of learning technologies of all other regions except regi [TW] or [GtC/yr]"
-p_learnDeltaGlob(all_te)                              "Investment costs that can be reduced through learning = inco0 - floorcost. Unit: $/kW"
-p_learnDeltaRegi(all_regi,all_te)                     "Investment costs that can be reduced through learning = inco0 - floorcost, based on regional investment costs. Unit: $/kW"
+p_learnDeltaGlob(all_te)                             "Investment costs that can be reduced through learning = inco0 - floorcost. Unit: $/kW"
+p_learnDeltaRegi(all_regi,all_te)                    "Investment costs that can be reduced through learning = inco0 - floorcost, based on regional investment costs. Unit: $/kW"
 p_learnExpGlob(all_te)                               "exponent in learning equation, based on global data"
 p_learnMultGlob(all_te)                              "multiplicative parameter in learning equation, based on global data"
-p_learnExpRegi(all_regi,all_te)                       "exponent in learning equation, based on regional investment costs"
-p_learnMultRegi(all_regi,all_te)                      "multiplicative parameter in learning equation, based on regional investment costs"
+p_learnExpRegi(all_regi,all_te)                      "exponent in learning equation, based on regional investment costs"
+p_learnMultRegi(all_regi,all_te)                     "multiplicative parameter in learning equation, based on regional investment costs"
+pm_cumEff(tall,all_regi,all_in)                      "parameter for spillover externality (aggregated productivity level)"
 
 *** early retirement parameters
 pm_regiEarlyRetiRate(ttot,all_regi,all_te)           "regional early retirement rate, maximum allowed annual increase in the share of early retired capacity of a technology for which early retirement is allowed [1/year]"
@@ -286,6 +285,8 @@ vm_costTeCapital(ttot,all_regi,all_te)               "specific (per capacity) te
 *** energy supply and demand variables
 *** primary energy variables
 vm_fuExtr(ttot,all_regi,all_enty,rlf)                "production (extraction) of primary energy fossil fuels, biomass and uranium (before trade)  [TWa, Uranium: Mt Ur]"
+pm_fuExtrForeign(ttot,all_regi,all_enty,rlf)         "production (extraction) of primary energy in other regions"
+
 *** consider renaming vm_prodPe as production varibles should be before trade?
 vm_prodPe(ttot,all_regi,all_enty)                    "primary energy production (after trade but not including PE production for MAC curves, e.g. capturing methane leakage) [TWa, Uranium: Mt Ur]"
 vm_demPe(tall,all_regi,all_enty,all_enty,all_te)     "primary energy demand [TWa, Uranium: Mt Ur]"

@@ -48,8 +48,8 @@ p80_priceAnticipStrength("perm") = 0.2;
 
 *** short term price adjustment elasticity
 p80_priceElasticity_yearly(tradePe) = 0.3;
-p80_priceElasticity_yearly("pebiolc") = 0.8; !! AJS: bio market seems to like this
-p80_priceElasticity_yearly("peur") = 0.2; !! uranium market is more sensitive, so choose a lower short-term factor
+p80_priceElasticity_yearly("pebiolc") = 0.8;
+p80_priceElasticity_yearly("peur") = 0.2;
 p80_priceElasticity_yearly("good") = 0.25;
 p80_priceElasticity_yearly("perm") = 0.8;
 $ifi %banking% == "banking"    p80_priceElasticity_yearly("perm") = 0.2;  !! in banking mode, the permit market reacts more sensitively.
@@ -87,24 +87,16 @@ vm_emiTe.l(ttot,regi,"CO2") $ (ttot.val >= 2005) = NA;
 vm_fuExtr.l(ttot,regi,tradePe,rlf) $ (ttot.val >= 2005) = 0;
 vm_prodPe.l(ttot,regi,tradePe) $ (ttot.val >= 2005) = 0;    
 vm_taxrev.l(ttot,regi) $ (ttot.val > 2005) = 0;
-vm_co2eq.l(ttot,regi) = 0;
 vm_emiAll.l(ttot,regi,enty) = 0;
 p80_repy(all_regi,solveinfo80) = 0;
 p80_repy_iteration(all_regi,solveinfo80,iteration) = 0;
 p80_repy_nashitr_solitr(all_regi,solveinfo80,iteration,sol_itr) = 0;
-pm_capCumForeign(ttot,regi,teLearn) $ (ttot.val >= 2005)=0;
 qm_co2eqCum.m(regi) = 0;
 q80_budgetPermRestr.m(regi) = 0;
 
 *** read in price paths as fallback option
-*** p80_pvpFallback(ttot,trade) = 0;
 $include "./modules/80_optimization/nash/input/prices_NASH.inc";
 
-*** --------------- Emissions initialisation ---------------
-*** emissions, which are part of the climate policy, of other regions (nash relevant)
-*** MLB 20140109: initialisation of climate externality is sensitive
-*** may be overwritten in nash/presolve
-pm_co2eqForeign(t, regi) = (1 - pm_shPerm(t,regi)) * pm_emicapglob(t); !! (1 - emission permit shares) * global emission cap
 
 $ifthen.emiopt %emicapregi% == "none"
 if (cm_emiscen = 6, !! budget

@@ -6,21 +6,15 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./core/datainput.gms
 
-*** technical. initialize parameters so that they are read from gdx
+*** Initialise to avoid compilation errors in presolve if variable not in input.gdx
 vm_co2eq.l(ttot,regi) = 0;
 vm_emiAll.l(ttot,regi,enty) = 0;
 vm_emiCO2Sector.l(ttot,all_regi,emi_sectors) = 0;
 pm_taxCO2eqSum(ttot,regi) = 0;
-
-*** initialize parameter (avoid compilation errors)
-*** do this at the start of datainput to prevent accidental overwriting
-pm_SolNonInfes(regi) = 1; !! assume the starting point came from a feasible solution
-pm_capCum0(ttot,regi,teLearn)$( (ttot.val ge 2005) and  (pm_SolNonInfes(regi) eq 1)) = 0;
-
-*** Initialise to avoid compilation errors in presolve if variable not in input.gdx
 vm_demFeForEs.L(t,regi,entyFe,esty,teEs) = 0;
 vm_demFeForEs.L(t,regi,fe2es(entyFe,esty,teEs)) = 0.1;
 
+pm_SolNonInfes(regi) = 1; !! assume the starting point came from a feasible solution
 *** -------- initial declaration of parameters for iterative target adjustment
 pm_taxCO2eq_anchor_iterationdiff(t) = 0;
 

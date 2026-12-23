@@ -16,7 +16,7 @@ p80_priceElasticity_intertemp(all_enty)           "Long term price adjustment el
 p80_priceElasticity_yearly(all_enty)              "Short term price adjustment elasticity"
 p80_priceCorrect_intertemp(all_enty,iteration)    "Long term price correction factor"
 p80_priceCorrect_yearly(tall,all_enty,iteration)  "Short term price correction factor"
-p80_priceCorrect_stepSize(tall,all_enty,iteration) "Multiplcation of short-term price correction factor when surplus keeps the same sign over several iterations"
+p80_priceCorrect_stepSize(tall,all_enty,iteration) "Multiplication of short-term price correction factor when surplus keeps the same sign over several iterations"
 
 *** prices and market volumes
 p80_regiMarketVolume(ttot,all_regi,all_enty)  "Regional market volume of a trade item, used for normalisation [amount of trade item]"
@@ -44,6 +44,10 @@ p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration)     "Fuel extraction over 
 p80_Mport0(tall,all_regi,all_enty)           "Imports in last iteration"
 p80_netXport0(tall,all_regi,all_enty)        "Net exports in last iteration"
 p80_taxrev0(tall,all_regi)                   "vm_taxrev from last iteration"
+p80_effGr0(ttot,all_regi,all_in)             "efficiency (cesdata eff times vm_effGr) in last iteration, used for spillover externality"
+p80_fuExtr0(ttot,all_regi,all_enty,rlf)      "fuel extraction in last iteration"
+p80_co2eq0(ttot,all_regi)                    "total greenhouse gas emissions (vm_co2eq) in last iteration [GtCeq]"
+p80_capCum0(ttot,all_regi,all_te)            "cumulated capacity of learning technologies (vm_capCum) in last iteration [TW] or [GtC/yr]"
 
 
 p80_handle(all_regi)                       "parallel mode handle parameter"
@@ -56,8 +60,6 @@ p80_messageFailedMarket(tall,all_enty)     "nash display helper"
 p80_messageShow(convMessage80)             "nash display helper"
 p80_trackConsecFail(all_regi)              "Parameter to keep track of consecutive solve failures of regions in Nash mode."
 o80_repyDeviation(all_regi)                "Deviation of the objective function from the last optimal solution"
-
-pm_cumEff(tall,all_regi,all_in)            "parameter for spillover externality (aggregated productivity level)"
 
 p80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "Price change of a trade good due to the price anticipation effect [%]"
 o80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "only for display: Price change of a trade good due to price anticipation. If nothing is displayed, all values are <0.1% [Percent, rounded to 0.1%]"
@@ -88,8 +90,6 @@ p80_count                                    "count regions with feasible soluti
 
 p80_SolNonOpt(all_regi)                      "solve status"
 
-pm_fuExtrForeign(ttot,all_regi,all_enty,rlf) "foreign fuel extraction"
-
 p80_convNashTaxrev_iter(iteration,ttot,all_regi)  "deviation of tax revenue relative to GDP per iteration, thus 0.01 means 1 percent [1]"
 p80_convNashObjVal_iter(iteration,all_regi)       "deviation of objective value to objective value from last iteration per iteration"
 p80_fadeoutPriceAnticip_iter(iteration)           "Helper parameter, describes fadeout of price anticipation during iterations per iteration"
@@ -114,14 +114,12 @@ vm_costAdjNash(ttot,all_regi)  "Adjustment costs for deviation from the trade st
 equations
 q80_netXport(ttot,all_regi,all_enty)          "definition of net exports of a trade item (exports-imports)"
 q80_priceAnticipation(ttot,all_regi,all_enty) "price anticipation: relative price change anticipated from the deviation of net exports (and taxes for good) compared to the last iteration"
-q80_budg_intertemp(all_regi)   "interemporal trade balance (Nash mode only)"
+q80_budg_intertemp(all_regi)   "intertemporal trade balance (Nash mode only)"
 q80_costAdjNash(ttot,all_regi) "calculate Nash adjustment costs (of anticipation of the difference in trade pattern, compared to the last iteration), combined for all markets"
 q80_budgetPermRestr(all_regi)  "constrain regional permit budget to given regional emission budget"
 ;
 
 scalars
-*** Convergence criteria: if met, the optimization is stopped. Feel free to adjust these to your needs.
-*** Denote maximum tolerable deviation from market clearance (goods in M$2017/yr, resources in EJ/yr)
 sm_fadeoutPriceAnticip                     "Helper parameter, describes fadeout of price anticipation during iterations"
 s80_fadeoutPriceAnticipStartingPeriod      "Helper parameter, denotes iteration in which price anticipation fadeout starts"
 s80_converged                              "if nash converged, this is 1"
