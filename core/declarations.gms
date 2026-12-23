@@ -117,6 +117,7 @@ p_learnMultGlob(all_te)                              "multiplicative parameter i
 p_learnExpRegi(all_regi,all_te)                      "exponent in learning equation, based on regional investment costs"
 p_learnMultRegi(all_regi,all_te)                     "multiplicative parameter in learning equation, based on regional investment costs"
 pm_cumEff(tall,all_regi,all_in)                      "parameter for spillover externality (aggregated productivity level)"
+pm_fuExtrForeign(ttot,all_regi,all_enty,rlf)         "production (extraction) of primary energy in other regions"
 
 *** early retirement parameters
 pm_regiEarlyRetiRate(ttot,all_regi,all_te)           "regional early retirement rate, maximum allowed annual increase in the share of early retired capacity of a technology for which early retirement is allowed [1/year]"
@@ -285,7 +286,6 @@ vm_costTeCapital(ttot,all_regi,all_te)               "specific (per capacity) te
 *** energy supply and demand variables
 *** primary energy variables
 vm_fuExtr(ttot,all_regi,all_enty,rlf)                "production (extraction) of primary energy fossil fuels, biomass and uranium (before trade)  [TWa, Uranium: Mt Ur]"
-pm_fuExtrForeign(ttot,all_regi,all_enty,rlf)         "production (extraction) of primary energy in other regions"
 
 *** consider renaming vm_prodPe as production varibles should be before trade?
 vm_prodPe(ttot,all_regi,all_enty)                    "primary energy production (after trade but not including PE production for MAC curves, e.g. capturing methane leakage) [TWa, Uranium: Mt Ur]"
