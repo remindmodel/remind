@@ -8,7 +8,7 @@
 
 *' @equations
 
-q80_netXport(t,regi,trade)..
+q80_netXport(t,regi,trade) ..
   v80_netXport(t,regi,trade) =e= vm_Xport(t,regi,trade) - vm_Mport(t,regi,trade);
 
 
@@ -19,7 +19,7 @@ q80_netXport(t,regi,trade)..
 *'  The price anticipation is then (5 - 20) / 100 = -15%
 *'  The regional optimisation will act as if prices were 15% lower than they are in iteration 2, which will reduce its exports.
 *'  Value -15% is multiplied by factor p80_priceAnticipStrength specific to each trade item and by fade-out factor sm_fadeoutPriceAnticip.
-q80_priceAnticipation(t,regi,trade)..
+q80_priceAnticipation(t,regi,trade) ..
   v80_priceAnticipation(t,regi,trade)
   =e=
     sm_fadeoutPriceAnticip
@@ -34,7 +34,7 @@ q80_priceAnticipation(t,regi,trade)..
 *' 2. sum over all timesteps of (timestep duration * net exports in this timestep):
 *'   a) net agricultural exports
 *'   b) difference of net exports compared to previous iteration, adjusted for price anticipation
-q80_budg_intertemp(regi)..
+q80_budg_intertemp(regi) ..
   0 =e=
   pm_nfa_start(regi) * pm_pvp("2005","good") !! net value foreign assets in 2005
 + sum(ttot $ (ttot.val >= 2005),

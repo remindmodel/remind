@@ -12,7 +12,7 @@ hybrid.optfile   = 9;
 if(cm_nash_mode = 1,
   hybrid.solvelink = 0; !! debug mode: regions run in a sequence
 else
-  hybrid.solvelink = 3; !! regopms run in parallel
+  hybrid.solvelink = 3; !! regions run in parallel
 );
 
 loop(all_regi,
@@ -36,8 +36,8 @@ $if "%cm_repeatNonOpt%" == "off"                or p80_repy(all_regi,"modelstat"
     execute_unload "presolve_nash.gdx";
     sm_tmp  = logfile.nr;
     sm_tmp2 = logfile.nd;
-    logfile.nr = 1;
-    logfile.nd = 0;
+    logfile.nr = 1; !! Numeric round format 1: Item is rounded to fit given width and decimals.
+    logfile.nd = 0; !! Number of decimals
     put_utility logfile, "shell" /
       "mv presolve_nash.gdx presolve_nash_" all_regi.tl "_CES-"
       sm_CES_calibration_iteration "_Nash-" iteration.val "_Sol-" sol_itr.val

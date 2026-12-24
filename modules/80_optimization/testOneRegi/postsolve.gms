@@ -10,9 +10,9 @@ o_iterationNumber = iteration.val;
 
 *** feed updated quantities into the next iteration (prices are fixed in testOneRegi)
 loop(trade $ (not tradeSe(trade)),
-  loop(ttot $ (ttot.val >= cm_startyear),
-    pm_Xport0(ttot,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(ttot,regi,trade);
-    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(ttot,regi,trade);
+  loop(t,
+    pm_Xport0(t,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(t,regi,trade);
+    p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(t,regi,trade);
   );
 );
 

@@ -40,57 +40,57 @@ loop(trade $ (not tradeSe(trade)),
 
 *' Intertemporal price correction takes into account the global intertemporal market revenue (instead of volume) defined by
 *'      market revenue = price * duration * yearly market volume (or pm_pvp * pm_ts * p80_regiMarketVolume)
-  p80_intertempSurplusRevenue(trade) = sum(ttot $ (ttot.val >= cm_startyear),
-    pm_pvp(ttot,trade) * pm_ts(ttot) * p80_surplus(ttot,trade,iteration));
-  p80_intertempMarketRevenue(trade) = max(sm_eps, sum((ttot, regi) $ (ttot.val >= 2005),
-    pm_pvp(ttot,trade) * pm_ts(ttot) * p80_regiMarketVolume(ttot,regi,trade)));
+  p80_intertempSurplusRevenue(trade) = sum(t,
+    pm_pvp(t,trade) * pm_ts(t) * p80_surplus(t,trade,iteration));
+  p80_intertempMarketRevenue(trade) = max(sm_eps, sum((t, regi),
+    pm_pvp(t,trade) * pm_ts(t) * p80_regiMarketVolume(t,regi,trade)));
 
   p80_priceCorrect_intertemp(trade,iteration) =
     p80_priceElasticity_intertemp(trade) * p80_intertempSurplusRevenue(trade) / p80_intertempMarketRevenue(trade);
 
 *' Short term price correction takes into account the market surplus volume of a single time step
 *' For permit and primary energy trade, price anticipation impacts the price correction
-  p80_priceCorrect_yearly(ttot,trade,iteration) $ (ttot.val >= 2005) =
-    p80_priceElasticity_yearly(trade) * p80_surplus(ttot,trade,iteration) / p80_globMarketVolume(ttot,trade);
+  p80_priceCorrect_yearly(t,trade,iteration) =
+    p80_priceElasticity_yearly(trade) * p80_surplus(t,trade,iteration) / p80_globMarketVolume(t,trade);
 
-  p80_priceCorrect_yearly(ttot,"perm",iteration) $ (ttot.val >= 2005) = p80_priceCorrect_yearly(ttot,"perm",iteration)
-    * ((1-sm_fadeoutPriceAnticip) + sm_fadeoutPriceAnticip * sqrt(pm_pvp(ttot,"good") / pm_pvp("2100","good"))) 
-    * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(ttot,"good") / pm_pvp("2040","good")));
-  p80_priceCorrect_yearly(ttot,tradePe(trade),iteration) $ (ttot.val >= 2005) = p80_priceCorrect_yearly(ttot,trade,iteration)
-    * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(ttot,trade) / pm_pvp("2050",trade)));
+  p80_priceCorrect_yearly(t,"perm",iteration) = p80_priceCorrect_yearly(t,"perm",iteration)
+    * ((1-sm_fadeoutPriceAnticip) + sm_fadeoutPriceAnticip * sqrt(pm_pvp(t,"good") / pm_pvp("2100","good"))) 
+    * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(t,"good") / pm_pvp("2040","good")));
+  p80_priceCorrect_yearly(t,tradePe(trade),iteration) = p80_priceCorrect_yearly(t,trade,iteration)
+    * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(t,trade) / pm_pvp("2050",trade)));
 );
 
 
 *' Adaptive step size: if the surplus keeps the same sign over several iterations,
 *' increase the yearly price correction by a multiplicative factor to speed up convergence. 
-loop(ttot $ (ttot.val >= 2005),
-  loop(trade $ (tradePe(trade) or sameas(trade,"good")),
-    p80_priceCorrect_stepSize(ttot,trade,iteration) = 1; !! default step size
-    p80_surplusSignCounter(ttot,trade,iteration) = 0; !! initialise counter for how many iterations had the same surplus sign
+if(iteration.val > 2,
+  loop(trade $ (not tradeSe(trade)),
+    p80_priceCorrect_stepSize(t,trade,iteration) = 1; !! default step size
+    p80_surplusSignCounter(t,trade,iteration) = 0; !! initialise counter for how many iterations had the same surplus sign
 
-    if(iteration.val > 2 and abs(p80_surplus(ttot,trade,iteration)) > p80_surplusMaxTolerance(trade), !! if surplus is outside tolerance range
-      if(Sign(p80_surplus(ttot,trade,iteration)) = Sign(p80_surplus(ttot,trade,iteration-1)), !! if deviation is in the same direction as in previous iteration
-        p80_surplusSignCounter(ttot,trade,iteration) = 1 + p80_surplusSignCounter(ttot,trade,iteration-1);
+    loop(t $ (abs(p80_surplus(t,trade,iteration)) > p80_surplusMaxTolerance(trade)), !! if surplus is outside tolerance range
+      if(Sign(p80_surplus(t,trade,iteration)) = Sign(p80_surplus(t,trade,iteration-1)), !! if deviation is in the same direction as in previous iteration
+        p80_surplusSignCounter(t,trade,iteration) = 1 + p80_surplusSignCounter(t,trade,iteration-1);
       );
 
 *** After 10 iterations, if the surplus keeps the same sign, increase the step size of the price correction to speed up convergence
 *** The step size follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
       if(iteration.val > 10,
-        p80_priceCorrect_stepSize(ttot,trade,iteration) = max(1, p80_surplusSignCounter(ttot,trade,iteration) - 3);
+        p80_priceCorrect_stepSize(t,trade,iteration) = max(1, p80_surplusSignCounter(t,trade,iteration) - 3);
       );
     ); !! if surplus is outside tolerance range
   ); !! trade
-); !! ttot
+);
 
 
 *' Prices for the next iterations are obtained from prices of the previous iterations with different corrections.
 *' Yearly correction step size increases if the surplus keeps the same sign over several iterations.
 *' To prevent extremely low prices, new prices are at least 5% of the previous price.
-p80_pvp_iter(ttot,trade,iteration+1) $ (ttot.val >= cm_startyear and not tradeSe(trade)) = 
-    pm_pvp(ttot,trade) * max(0.05,
+p80_pvp_iter(t,trade,iteration+1) $ (not tradeSe(trade)) = 
+    pm_pvp(t,trade) * max(0.05,
         1 
         - p80_priceCorrect_intertemp(trade,iteration) 
-        - p80_priceCorrect_yearly(ttot,trade,iteration) * p80_priceCorrect_stepSize(ttot,trade,iteration));
+        - p80_priceCorrect_yearly(t,trade,iteration) * p80_priceCorrect_stepSize(t,trade,iteration));
 
 ***------------------------------------------------------------------------------
 *' #### Output and monitoring
@@ -144,16 +144,16 @@ display
 ***------------------------------------------------------------------------------
 *** Feed updated prices and quantities into the next iteration (after the diagnostics above, which need the old values)
 ***------------------------------------------------------------------------------
-p80_taxrev0(ttot,regi) $ (ttot.val >= max(2010, cm_startyear) and pm_SolNonInfes(regi) = 1) = vm_taxrev.l(ttot,regi);
+p80_taxrev0(t,regi) $ (t.val >= 2010 and pm_SolNonInfes(regi) = 1) = vm_taxrev.l(t,regi);
 pm_FEPrice_iter(iteration,ttot,regi,enty,sector,emiMkt) = pm_FEPrice(ttot,regi,enty,sector,emiMkt); !! save all FE prices across sectors and markets [tr$2005/TWa]
 
 loop(trade $ (not tradeSe(trade)),
-  loop(ttot $ (ttot.val >= cm_startyear),
-    pm_pvp(ttot,trade) = p80_pvp_iter(ttot,trade,iteration+1);
-    pm_Xport0(ttot,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(ttot,regi,trade);
-    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(ttot,regi,trade);
-    p80_Mport0(ttot,regi,trade) $ (pm_SolNonInfes(regi) = 0) = vm_Mport.l(ttot,regi,trade) * 1.2; !! when infeasible, increase imports by 20% 
-    p80_netXport0(ttot,regi,trade) = pm_Xport0(ttot,regi,trade) - p80_Mport0(ttot,regi,trade);
+  loop(t,
+    pm_pvp(t,trade) = p80_pvp_iter(t,trade,iteration+1);
+    pm_Xport0(t,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(t,regi,trade);
+    p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(t,regi,trade);
+    p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 0) = vm_Mport.l(t,regi,trade) * 1.2; !! when infeasible, increase imports by 20% 
+    p80_netXport0(t,regi,trade) = pm_Xport0(t,regi,trade) - p80_Mport0(t,regi,trade);
   );
   
 *** Track trade, PE production and fuel extraction over iterations to help diagnose convergence problems
@@ -165,9 +165,9 @@ loop(trade $ (not tradeSe(trade)),
   );
 
 *** calculate maximum residual surplus on markets, absolute and relative
-  loop(ttot $ (ttot.val >= cm_startyear),
-    p80_surplusMax_iter(trade,iteration,ttot) =     smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)));
-    p80_surplusMaxRel(trade,iteration,ttot) = 100 * smax(ttot2 $ (ttot2.val >= cm_startyear and ttot2.val <= ttot.val), abs(p80_surplus(ttot2,trade,iteration)) / p80_globMarketVolume(ttot2,trade));
+  loop(t,
+    p80_surplusMax_iter(trade,iteration,t) =     smax(t2 $ (t2.val <= t.val), abs(p80_surplus(t2,trade,iteration)));
+    p80_surplusMaxRel(trade,iteration,t) = 100 * smax(t2 $ (t2.val <= t.val), abs(p80_surplus(t2,trade,iteration)) / p80_globMarketVolume(t2,trade));
   );
   p80_surplusMax2100(trade) = p80_surplusMax_iter(trade,iteration,"2100");
 
