@@ -20,77 +20,73 @@
 *' Yearly price corrections are applied to each time step for market volume deviations.
 
 
-*' Compute market volume for different trade items
 loop(ttot $ (ttot.val >= 2005),
+*' Compute market volume for different trade items
 *** calculation has to match initialisation in nash/preloop
   loop(regi $ (pm_SolNonInfes(regi) = 1), !! only for optimally solved regions, others keep values from last iteration
     p80_regiMarketVolume(ttot,regi,"good")  = vm_cons.l(ttot,regi);
     p80_regiMarketVolume(ttot,regi,tradePe) = (sum(rlf, vm_fuExtr.l(ttot,regi,tradePe,rlf)) + vm_prodPe.l(ttot,regi,tradePe)) / 2;
   );
   p80_regiMarketVolume(ttot,regi,"perm")    = abs(pm_shPerm(ttot,regi) * pm_emicapglob("2050"));  !! has to be positive for normalisation
-  p80_regiMarketVolume(ttot,regi,trade)     = max(sm_eps, p80_regiMarketVolume(ttot,regi,trade)); !! has to be non-zero for normalisation
-  p80_globMarketVolume(ttot,trade)          = sum(regi, p80_regiMarketVolume(ttot,regi,trade));
-);
+  p80_regiMarketVolume(ttot,regi,trade80) = max(sm_eps, p80_regiMarketVolume(ttot,regi,trade80)); !! has to be non-zero for normalisation
+  p80_globMarketVolume(ttot,trade80) = sum(regi, p80_regiMarketVolume(ttot,regi,trade80));
 
-loop(trade $ (not tradeSe(trade)),
 *' Calculate residual surplus on the markets: trade items that are exported but not imported
-  p80_surplus(ttot,trade,iteration) $ (ttot.val >= 2005) =
-      sum(regi $ (pm_SolNonInfes(regi) = 1), v80_netXport.l(ttot,regi,trade))
-    + sum(regi $ (pm_SolNonInfes(regi) = 0), p80_netXport0(ttot,regi,trade)); !! for infeasible regions, use last known optimal value
+  p80_surplus(ttot,trade80,iteration) =
+      sum(regi $ (pm_SolNonInfes(regi) = 1), v80_netXport.l(ttot,regi,trade80))
+    + sum(regi $ (pm_SolNonInfes(regi) = 0), p80_netXport0(ttot,regi,trade80)); !! for infeasible regions, use last known optimal value
+);
 
 *' Intertemporal price correction takes into account the global intertemporal market revenue (instead of volume) defined by
 *'      market revenue = price * duration * yearly market volume (or pm_pvp * pm_ts * p80_regiMarketVolume)
-  p80_intertempSurplusRevenue(trade) = sum(t,
-    pm_pvp(t,trade) * pm_ts(t) * p80_surplus(t,trade,iteration));
-  p80_intertempMarketRevenue(trade) = max(sm_eps, sum((t, regi),
-    pm_pvp(t,trade) * pm_ts(t) * p80_regiMarketVolume(t,regi,trade)));
+p80_intertempSurplusRevenue(trade80) = sum(t,
+  pm_pvp(t,trade80) * pm_ts(t) * p80_surplus(t,trade80,iteration));
+p80_intertempMarketRevenue(trade80) = max(sm_eps, sum((t, regi),
+  pm_pvp(t,trade80) * pm_ts(t) * p80_regiMarketVolume(t,regi,trade80)));
 
-  p80_priceCorrect_intertemp(trade,iteration) =
-    p80_priceElasticity_intertemp(trade) * p80_intertempSurplusRevenue(trade) / p80_intertempMarketRevenue(trade);
+p80_priceCorrect_intertemp(trade80,iteration) =
+  p80_priceElasticity_intertemp(trade80) * p80_intertempSurplusRevenue(trade80) / p80_intertempMarketRevenue(trade80);
 
 *' Short term price correction takes into account the market surplus volume of a single time step
 *' For permit and primary energy trade, price anticipation impacts the price correction
-  p80_priceCorrect_yearly(t,trade,iteration) =
-    p80_priceElasticity_yearly(trade) * p80_surplus(t,trade,iteration) / p80_globMarketVolume(t,trade);
+p80_priceCorrect_yearly(t,trade80,iteration) =
+  p80_priceElasticity_yearly(trade80) * p80_surplus(t,trade80,iteration) / p80_globMarketVolume(t,trade80);
 
-  p80_priceCorrect_yearly(t,"perm",iteration) = p80_priceCorrect_yearly(t,"perm",iteration)
-    * ((1-sm_fadeoutPriceAnticip) + sm_fadeoutPriceAnticip * sqrt(pm_pvp(t,"good") / pm_pvp("2100","good"))) 
-    * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(t,"good") / pm_pvp("2040","good")));
-  p80_priceCorrect_yearly(t,tradePe(trade),iteration) = p80_priceCorrect_yearly(t,trade,iteration)
-    * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(t,trade) / pm_pvp("2050",trade)));
-);
+p80_priceCorrect_yearly(t,"perm",iteration) = p80_priceCorrect_yearly(t,"perm",iteration)
+  * ((1-sm_fadeoutPriceAnticip) + sm_fadeoutPriceAnticip * sqrt(pm_pvp(t,"good") / pm_pvp("2100","good"))) 
+  * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(t,"good") / pm_pvp("2040","good")));
+p80_priceCorrect_yearly(t,tradePe(trade80),iteration) = p80_priceCorrect_yearly(t,trade80,iteration)
+  * (sm_fadeoutPriceAnticip + (1-sm_fadeoutPriceAnticip) * (pm_pvp(t,trade80) / pm_pvp("2050",trade80)));
 
 
 *' Adaptive step size: if the surplus keeps the same sign over several iterations,
 *' increase the yearly price correction by a multiplicative factor to speed up convergence. 
-if(iteration.val > 2,
-  loop(trade $ (not tradeSe(trade)),
-    p80_priceCorrect_stepSize(t,trade,iteration) = 1; !! default step size
-    p80_surplusSignCounter(t,trade,iteration) = 0; !! initialise counter for how many iterations had the same surplus sign
+p80_priceCorrect_stepSize(t,trade80,iteration) = 1; !! default step size
+p80_surplusSignCounter(t,trade80,iteration) = 0; !! initialise counter for how many iterations had the same surplus sign
 
-    loop(t $ (abs(p80_surplus(t,trade,iteration)) > p80_surplusMaxTolerance(trade)), !! if surplus is outside tolerance range
-      if(Sign(p80_surplus(t,trade,iteration)) = Sign(p80_surplus(t,trade,iteration-1)), !! if deviation is in the same direction as in previous iteration
-        p80_surplusSignCounter(t,trade,iteration) = 1 + p80_surplusSignCounter(t,trade,iteration-1);
-      );
+if(iteration.val > 2,
+  loop(t $ (abs(p80_surplus(t,trade80,iteration)) > p80_surplusMaxTolerance(trade80)), !! if surplus is outside tolerance range
+    if(Sign(p80_surplus(t,trade80,iteration)) = Sign(p80_surplus(t,trade80,iteration-1)), !! if deviation is in the same direction as in previous iteration
+      p80_surplusSignCounter(t,trade80,iteration) = 1 + p80_surplusSignCounter(t,trade80,iteration-1);
+    );
 
 *** After 10 iterations, if the surplus keeps the same sign, increase the step size of the price correction to speed up convergence
 *** The step size follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
-      if(iteration.val > 10,
-        p80_priceCorrect_stepSize(t,trade,iteration) = max(1, p80_surplusSignCounter(t,trade,iteration) - 3);
-      );
-    ); !! if surplus is outside tolerance range
-  ); !! trade
+    if(iteration.val > 10,
+      p80_priceCorrect_stepSize(t,trade80,iteration) = max(1, p80_surplusSignCounter(t,trade80,iteration) - 3);
+    );
+  ); !! if surplus is outside tolerance range
 );
 
 
 *' Prices for the next iterations are obtained from prices of the previous iterations with different corrections.
 *' Yearly correction step size increases if the surplus keeps the same sign over several iterations.
 *' To prevent extremely low prices, new prices are at least 5% of the previous price.
-p80_pvp_iter(t,trade,iteration+1) $ (not tradeSe(trade)) = 
-    pm_pvp(t,trade) * max(0.05,
+p80_pvp_iter(t,trade80,iteration+1) = 
+    pm_pvp(t,trade80) * max(0.05,
         1 
-        - p80_priceCorrect_intertemp(trade,iteration) 
-        - p80_priceCorrect_yearly(t,trade,iteration) * p80_priceCorrect_stepSize(t,trade,iteration));
+        - p80_priceCorrect_intertemp(trade80,iteration) 
+        - p80_priceCorrect_yearly(t,trade80,iteration) * p80_priceCorrect_stepSize(t,trade80,iteration));
 
 ***------------------------------------------------------------------------------
 *' #### Output and monitoring
@@ -99,36 +95,34 @@ p80_pvp_iter(t,trade,iteration+1) $ (not tradeSe(trade)) =
 *' calculate both the size of the price change due to the price change anticipation effect in percent
 *' and the deviation of the yearly monetary export/import expenditure due to the price change anticipation effect
 loop(ttot $ (ttot.val >= 2005),
-  loop(trade $ (not tradeSe(trade)),
-    p80_PriceChangePriceAnticipReg(ttot,trade,regi) = 100 * v80_priceAnticipation.l(ttot,regi,trade);
+  p80_PriceChangePriceAnticipReg(ttot,trade80,regi) = 100 * v80_priceAnticipation.l(ttot,regi,trade80);
 
-    p80_DevPriceAnticipReg(ttot,trade,regi) = 
-      v80_netXport.l(ttot,regi,trade) 
-      * pm_pvp(ttot,trade) / pm_pvp(ttot,"good")
-      * p80_PriceChangePriceAnticipReg(ttot,trade,regi);
+  p80_DevPriceAnticipReg(ttot,trade80,regi) = 
+    v80_netXport.l(ttot,regi,trade80) 
+    * pm_pvp(ttot,trade80) / pm_pvp(ttot,"good")
+    * p80_PriceChangePriceAnticipReg(ttot,trade80,regi);
 
-    p80_DevPriceAnticipGlob(ttot,trade) = sum(regi, abs( p80_DevPriceAnticipReg(ttot,trade,regi) ) );  
-  );
-  p80_DevPriceAnticipGlobAll(ttot) = sum(trade $ (not tradeSe(trade)), p80_DevPriceAnticipGlob(ttot,trade));
+  p80_DevPriceAnticipGlob(ttot,trade80) = sum(regi, abs( p80_DevPriceAnticipReg(ttot,trade80,regi) ) );  
+  p80_DevPriceAnticipGlobAll(ttot) = sum(trade80, p80_DevPriceAnticipGlob(ttot,trade80));
 ); !! end of ttot loop
 
 
 *' calculate maximum of p80_DevPriceAnticipGlob
-p80_DevPriceAnticipGlobMax(t,trade) $ (not tradeSe(trade)) = smax(t2 $ (t2.val <= t.val), p80_DevPriceAnticipGlob(t2,trade) );
+p80_DevPriceAnticipGlobMax(t,trade80) = smax(t2 $ (t2.val <= t.val), p80_DevPriceAnticipGlob(t2,trade80) );
 *' calculate maximum of p80_DevPriceAnticipGlobAll
 p80_DevPriceAnticipGlobAllMax(t) = smax(t2 $ (t2.val <= t.val), p80_DevPriceAnticipGlobAll(t2) );
 
-p80_DevPriceAnticipGlobIter(t,trade,iteration) $ (not tradeSe(trade)) = p80_DevPriceAnticipGlob(t,trade);
-p80_DevPriceAnticipGlobMax2100Iter(trade,iteration) $ (not tradeSe(trade)) = p80_DevPriceAnticipGlobMax("2100",trade);
+p80_DevPriceAnticipGlobIter(t,trade80,iteration) = p80_DevPriceAnticipGlob(t,trade80);
+p80_DevPriceAnticipGlobMax2100Iter(trade80,iteration) = p80_DevPriceAnticipGlobMax("2100",trade80);
 p80_DevPriceAnticipGlobAllMax2100Iter(iteration) = p80_DevPriceAnticipGlobAllMax("2100");
 
 
 *' For display of price change p80_PriceChangePriceAnticipReg, round to 0.1% 
-o80_PriceChangePriceAnticipReg(ttot,trade,regi) = round(p80_PriceChangePriceAnticipReg(ttot,trade,regi), 1);
+o80_PriceChangePriceAnticipReg(ttot,trade80,regi) = round(p80_PriceChangePriceAnticipReg(ttot,trade80,regi), 1);
 
 *' determine largest price change in p80_PriceChangePriceAnticipReg
-o80_PriceChangePriceAnticipRegMaxIter("2100",iteration) = smax( (ttot,trade,regi) $ (ttot.val <= 2100) , abs(o80_PriceChangePriceAnticipReg(ttot,trade,regi) ) );
-o80_PriceChangePriceAnticipRegMaxIter("2150",iteration) = smax( (ttot,trade,regi) $ (ttot.val > 2100) ,  abs(o80_PriceChangePriceAnticipReg(ttot,trade,regi) ) );
+o80_PriceChangePriceAnticipRegMaxIter("2100",iteration) = smax( (ttot,trade80,regi) $ (ttot.val <= 2100) , abs(o80_PriceChangePriceAnticipReg(ttot,trade80,regi) ) );
+o80_PriceChangePriceAnticipRegMaxIter("2150",iteration) = smax( (ttot,trade80,regi) $ (ttot.val > 2100) ,  abs(o80_PriceChangePriceAnticipReg(ttot,trade80,regi) ) );
 
 display  
   p80_DevPriceAnticipGlob, 
@@ -147,42 +141,36 @@ display
 p80_taxrev0(t,regi) $ (t.val >= 2010 and pm_SolNonInfes(regi) = 1) = vm_taxrev.l(t,regi);
 pm_FEPrice_iter(iteration,ttot,regi,enty,sector,emiMkt) = pm_FEPrice(ttot,regi,enty,sector,emiMkt); !! save all FE prices across sectors and markets [tr$2005/TWa]
 
-loop(trade $ (not tradeSe(trade)),
-  loop(t,
-    pm_pvp(t,trade) = p80_pvp_iter(t,trade,iteration+1);
-    pm_Xport0(t,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(t,regi,trade);
-    p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(t,regi,trade);
-    p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 0) = vm_Mport.l(t,regi,trade) * 1.2; !! when infeasible, increase imports by 20% 
-    p80_netXport0(t,regi,trade) = pm_Xport0(t,regi,trade) - p80_Mport0(t,regi,trade);
-  );
-  
+pm_pvp(t,trade80) = p80_pvp_iter(t,trade80,iteration+1);
+p80_Xport0(t,regi,trade80) $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(t,regi,trade80);
+p80_Mport0(t,regi,trade80) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(t,regi,trade80);
+p80_Mport0(t,regi,trade80) $ (pm_SolNonInfes(regi) = 0) = vm_Mport.l(t,regi,trade80) * 1.2; !! when infeasible, increase imports by 20% 
+p80_netXport0(t,regi,trade80) = p80_Xport0(t,regi,trade80) - p80_Mport0(t,regi,trade80);
+
 *** Track trade, PE production and fuel extraction over iterations to help diagnose convergence problems
-  loop(ttot $ (ttot.val >= 2005),
-    p80_Mport_iter(ttot,regi,trade,iteration)       = vm_Mport.l(ttot,regi,trade);
-    p80_Xport_iter(ttot,regi,trade,iteration)       = vm_Xport.l(ttot,regi,trade);
-    p80_prodPe_iter(ttot,regi,entyPe,iteration)     = vm_prodPe.l(ttot,regi,entyPe);
-    p80_fuExtr_iter(ttot,regi,entyPe,rlf,iteration) = vm_fuExtr.l(ttot,regi,entyPe,rlf);
-  );
+loop(ttot $ (ttot.val >= 2005),
+  p80_Mport_iter(ttot,regi,trade80,iteration)     = vm_Mport.l(ttot,regi,trade80);
+  p80_Xport_iter(ttot,regi,trade80,iteration)     = vm_Xport.l(ttot,regi,trade80);
+  p80_prodPe_iter(ttot,regi,entyPe,iteration)     = vm_prodPe.l(ttot,regi,entyPe);
+  p80_fuExtr_iter(ttot,regi,entyPe,rlf,iteration) = vm_fuExtr.l(ttot,regi,entyPe,rlf);
+);
 
 *** calculate maximum residual surplus on markets, absolute and relative
-  loop(t,
-    p80_surplusMax_iter(trade,iteration,t) =     smax(t2 $ (t2.val <= t.val), abs(p80_surplus(t2,trade,iteration)));
-    p80_surplusMaxRel(trade,iteration,t) = 100 * smax(t2 $ (t2.val <= t.val), abs(p80_surplus(t2,trade,iteration)) / p80_globMarketVolume(t2,trade));
-  );
-  p80_surplusMax2100(trade) = p80_surplusMax_iter(trade,iteration,"2100");
+p80_surplusMax_iter(trade80,iteration,t) =     smax(t2 $ (t2.val <= t.val), abs(p80_surplus(t2,trade80,iteration)));
+p80_surplusMaxRel(trade80,iteration,t) = 100 * smax(t2 $ (t2.val <= t.val), abs(p80_surplus(t2,trade80,iteration)) / p80_globMarketVolume(t2,trade80));
+p80_surplusMax2100(trade80) = p80_surplusMax_iter(trade80,iteration,"2100");
 
 *** convergence indicators
-  p80_defic_trade(trade) = 1 / pm_pvp("2005","good") *
-    sum(ttot $ (ttot.val >= 2005),
-      pm_ts(ttot) * (
-          abs(p80_surplus(ttot,trade,iteration)) * pm_pvp(ttot,trade)
-        + sum(regi, abs(p80_taxrev0(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade,"good") and ttot.val >= max(2010,cm_startyear) )
-        + sum(regi, abs(vm_costAdjNash.l(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade,"good") and (ttot.val >= 2005) )
-      )
-    );
-);
+p80_defic_trade(trade80) = 1 / pm_pvp("2005","good") *
+  sum(ttot $ (ttot.val >= 2005),
+    pm_ts(ttot) * (
+        abs(p80_surplus(ttot,trade80,iteration)) * pm_pvp(ttot,trade80)
+      + sum(regi, abs(p80_taxrev0(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade80,"good") and ttot.val >= max(2010,cm_startyear) )
+      + sum(regi, abs(vm_costAdjNash.l(ttot,regi)) * pm_pvp(ttot,"good")) $ (sameas(trade80,"good") and (ttot.val >= 2005) )
+    )
+  );
 p80_defic_sum("1") = 1;
-p80_defic_sum(iteration) = sum(trade $ (not tradeSe(trade)), p80_defic_trade(trade)); 
+p80_defic_sum(iteration) = sum(trade80, p80_defic_trade(trade80)); 
 p80_defic_sum_rel(iteration) = 100 * p80_defic_sum(iteration) / (p80_intertempMarketRevenue("good") / pm_pvp("2005","good"));
 
 
@@ -216,39 +204,36 @@ p80_messageFailedMarket(ttot,all_enty) = NO;
 
 
 *' criterion "surplus": did trade converge yet?
-loop(trade $ (not tradeSe(trade)),
-  p80_messageFailedMarket(t,trade) $ (abs(p80_surplus(t,trade,iteration)) > p80_surplusMaxTolerance(trade)) = YES;
-  if(   p80_surplusMax_iter(trade,iteration,"2100") > p80_surplusMaxTolerance(trade)
-     or p80_surplusMax_iter(trade,iteration,"2150") > p80_surplusMaxTolerance(trade) * 10,
-    sm_runConverged = 0;                 
-    p80_messageShow("surplus") = YES;
-  );
+p80_messageFailedMarket(t,trade80) $ (abs(p80_surplus(t,trade80,iteration)) > p80_surplusMaxTolerance(trade80)) = YES;
+loop(trade80 $ (   p80_surplusMax_iter(trade80,iteration,"2100") > p80_surplusMaxTolerance(trade80)
+                or p80_surplusMax_iter(trade80,iteration,"2150") > p80_surplusMaxTolerance(trade80) * 10),
+  sm_runConverged = 0;                 
+  p80_messageShow("surplus") = YES;
 );
 
 
 *' criterion "infes": is any region neither optimal nor intermediate non-optimal? then it is infeasible 
-loop(regi,
-  if(p80_repy(regi,"modelstat") ne 2 and p80_repy(regi,"modelstat") ne 7, !! 2 is optimal, 7 nonopt,            
-    sm_runConverged = 0;
-    p80_messageShow("infes") = YES;
-  );
+loop(regi $ (p80_repy(regi,"modelstat") ne 2 and p80_repy(regi,"modelstat") ne 7), !! 2: optimal, 7: nonopt            
+  sm_runConverged = 0;
+  p80_messageShow("infes") = YES;
+);
 
 
 *' criterion "nonopt": 
 *** The next lines are a workaround for the status 7 problem
 *** If the objective value does not differ too much from the last known optimal solution, accept this solution as if it were optimal
-  p80_convNashObjVal_iter(iteration,regi) = p80_repy(regi,'objval') - p80_repyLastOptim(regi,'objval');
-  if(iteration.val > 1 and p80_repy(regi,"modelstat") = 7 and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance,
-    sm_runConverged = 0;
-    p80_messageShow("nonopt") = YES;
-  );
-); !! loop over regi
+p80_convNashObjVal_iter(iteration,regi) = p80_repy(regi,'objval') - p80_repyLastOptim(regi,'objval');
+loop(regi $ (iteration.val > 1
+             and p80_repy(regi,"modelstat") = 7
+             and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance),
+  sm_runConverged = 0;
+  p80_messageShow("nonopt") = YES;
+);
 
 
-*' criterion: are the anticipation terms sufficiently small? (only for checking, not enforced)
+*' criterion: are the anticipation terms sufficiently small? (only for checking, not an active convergence criterion)
 p80_fadeoutPriceAnticip_iter(iteration) = sm_fadeoutPriceAnticip;
 if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip, 
-  !! sm_runConverged = 0; !! not an active convergence criterion
   p80_messageShow("anticip") = YES;
 );
 
@@ -270,22 +255,15 @@ if(sum(edgeTransportIter $ (edgeTransportIter.val <= iteration.val), 1) < 5
 
 
 *' criterion: did taxes converge? (only checked if cm_TaxConvCheck is 1)
-p80_convNashTaxrev_iter(iteration,t,regi) = 0;
-loop(regi,
-  loop(t,
-    p80_convNashTaxrev_iter(iteration,t,regi) = vm_taxrev.l(t,regi) / vm_cesIO.l(t,regi,"inco");
-    if (cm_TaxConvCheck = 1,
-      if(abs(p80_convNashTaxrev_iter(iteration,t,regi)) > cm_TaxConv_tolerance,
-        sm_runConverged = 0;
-        p80_messageShow("taxconv") = YES;
-      );
-    );
-  );
+p80_convNashTaxrev_iter(iteration,t,regi) = vm_taxrev.l(t,regi) / vm_cesIO.l(t,regi,"inco");
+if(cm_TaxConvCheck = 1 and smax((t,regi), abs(p80_convNashTaxrev_iter(iteration,t,regi))) > cm_TaxConv_tolerance,
+  sm_runConverged = 0;
+  p80_messageShow("taxconv") = YES;
 );
 
 
-*' criterion: Were regional climate targets reached? 
 $ifthen.emiMkt not "%cm_emiMktTarget%" == "off" 
+*' criterion: Were regional climate targets reached? 
 loop((ttot,ttot2,ext_regi,emiMktExt) $ pm_emiMktTarget_dev(ttot,ttot2,ext_regi,emiMktExt),
   if(not(pm_allTargetsConverged(ext_regi) = 1),
     sm_runConverged = 0;
@@ -317,8 +295,8 @@ $endif.targetCheck
 $endif.NDC
 
 
-*' criterion: Were the quantity targets reached by implicit taxes and/or subsidies? 
 $ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"
+*' criterion: Were the quantity targets reached by implicit taxes and/or subsidies? 
 p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) = pm_implicitQttyTarget_dev(ttot,ext_regi,qttyTarget,qttyTargetGroup);
 loop((ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup) $ pm_implicitQttyTarget(ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup),
   if(abs(p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup)) > cm_implicitQttyTarget_tolerance,
@@ -334,8 +312,8 @@ loop((ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup) $ pm_implicit
 $endif.cm_implicitQttyTarget
 
 
-*' criterion: Were FE price targets reached by implicit taxes and/or subsidies?
 $ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
+*' criterion: Were FE price targets reached by implicit taxes and/or subsidies?
 loop((t,regi,entyFe,entySe,sector) $ pm_implicitPriceTarget(t,regi,entyFe,entySe,sector),
   if((pm_implicitPrice_NotConv(regi,sector,entyFe,entySe,t)), 
     sm_runConverged = 0;
@@ -345,8 +323,8 @@ loop((t,regi,entyFe,entySe,sector) $ pm_implicitPriceTarget(t,regi,entyFe,entySe
 $endIf.cm_implicitPriceTarget
 
 
-*' criterion: Were PE price targets reached by implicit taxes and/or subsidies?
 $ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
+*' criterion: Were PE price targets reached by implicit taxes and/or subsidies?
 loop((t,regi,entyPe) $ pm_implicitPePriceTarget(t,regi,entyPe),
   if((pm_implicitPePrice_NotConv(regi,entyPe,t)), 
     sm_runConverged = 0;
@@ -356,8 +334,8 @@ loop((t,regi,entyPe) $ pm_implicitPePriceTarget(t,regi,entyPe),
 $endIf.cm_implicitPePriceTarget
 
 
-*' criterion: global budget target from core/postsolve must be within cm_budgetCO2_absDevTol (default 2Gt) of target value
 $ifthen.carbonprice %carbonprice% == "functionalForm"
+*' criterion: global budget target from core/postsolve must be within cm_budgetCO2_absDevTol (default 2Gt) of target value
 *** positive values of sm_globalBudget_absDev mean that target budget is exceeded
 *** if damages are not internalised, check positive and negative deviation from target budget
 *** if damages are internalised, only check positive deviation from target budget
@@ -393,10 +371,10 @@ loop(regi $ (abs(p80_regionalBudget_absDev_iter(iteration,regi)) > pm_regionalBu
 $endIf.carbonpriceRegi
 
 
+$ifthen.internalizeDamages not "%internalizeDamages%" == "off"
 *' criterion: if damage internalization is on, is damage iteration converged?
 p80_sccConvergenceMaxDeviation_iter(iteration) = pm_sccConvergenceMaxDeviation;
 p80_gmt_conv_iter(iteration) = pm_gmt_conv;
-$ifthen.internalizeDamages not "%internalizeDamages%" == "off"
   if(p80_sccConvergenceMaxDeviation_iter(iteration) > cm_sccConvergence or p80_gmt_conv_iter(iteration) > cm_tempConvergence,
     sm_runConverged = 0;
     p80_messageShow("damage") = YES;

@@ -41,6 +41,7 @@ p80_Xport_iter(ttot,all_regi,all_enty,iteration)          "Exports over iteratio
 p80_prodPe_iter(ttot,all_regi,all_enty,iteration)         "PE production over iterations"
 p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration)     "Fuel extraction over iterations"
 
+p80_Xport0(tall,all_regi,all_enty)           "Exports in last iteration"
 p80_Mport0(tall,all_regi,all_enty)           "Imports in last iteration"
 p80_netXport0(tall,all_regi,all_enty)        "Net exports in last iteration"
 p80_taxrev0(tall,all_regi)                   "vm_taxrev from last iteration"
@@ -86,7 +87,7 @@ p80_eoWeights(all_regi)                      "welfare weights"
 p80_eoMargDiffItr(all_regi,iteration)        "scaled deviation of regional marginals from global average"
 p80_eoEmibudget1RegItr(all_regi,iteration)   "corrected regional permit budgets"
 p80_eoEmibudgetDiffAbs(iteration)            "convergence indicator"
-p80_count                                    "count regions with feasible solution"
+p80_eoEmiMargMax                             "highest weighted marginal of emissions across regions, assigned to infeasible regions"
 
 p80_SolNonOpt(all_regi)                      "solve status"
 
@@ -120,8 +121,8 @@ q80_budgetPermRestr(all_regi)  "constrain regional permit budget to given region
 ;
 
 scalars
-sm_fadeoutPriceAnticip                     "Helper parameter, describes fadeout of price anticipation during iterations"
-s80_fadeoutPriceAnticipStartingPeriod      "Helper parameter, denotes iteration in which price anticipation fadeout starts"
+sm_fadeoutPriceAnticip                     "Helper parameter, describes fadeout of price anticipation during iterations" /1/
+s80_fadeoutPriceAnticipStartingPeriod      "Helper parameter, denotes iteration in which price anticipation fadeout starts" /0/
 s80_runInDebug                             "Is 1 if regions stayed infeasible in nash and start in debug mode automatically following the parallel mode" /0/
 ;
 

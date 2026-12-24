@@ -9,6 +9,7 @@
 parameter
 p80_priceAnticipStrength(all_enty) "Parameter governing price anticipation on commodity markets"
 p80_regiMarketVolume(ttot,all_regi,all_enty) "Regional market volume of a trade item, used for normalisation [amount of trade item]"
+p80_Xport0(tall,all_regi,all_enty) "Exports in last iteration"
 p80_Mport0(tall,all_regi,all_enty) "Imports in last iteration"
 p80_taxrev0(tall,all_regi) "vm_taxrev from last iteration"
 ;

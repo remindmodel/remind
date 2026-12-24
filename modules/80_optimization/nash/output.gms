@@ -33,9 +33,9 @@ file prices_NASH;
 put prices_NASH;
 put '*** File was written by nash module, containing price paths. Nash runs dont depend on it. Copy to 80_optimization/nash/input/prices_NASH.inc in case you experience convergence problems.';
 put /;
-loop(trade$(NOT tradeSe(trade)),
+loop(trade80,
     loop(ttot$(ttot.val >= 2005),
-         put 'p80_pvpFallback("'ttot.te(ttot):0:0'","'trade.tl:0:0'")=' pm_pvp(ttot,trade):12:8, ';'; put /;
+         put 'p80_pvpFallback("'ttot.te(ttot):0:0'","'trade80.tl:0:0'")=' pm_pvp(ttot,trade80):12:8, ';'; put /;
     );
 );
 putclose prices_NASH;
@@ -49,16 +49,16 @@ put 'Scenario',',','Region',',','Year',',','Iteration',',',"Market",",","p80_sur
 put /;
 loop(ttot$(ttot.val >= 2005),
     loop(iteration$(iteration.val <= cm_iteration_max),
-	loop(trade$(NOT tradeSe(trade)),
+	loop(trade80,
 	    put '%c_expname%',",";
 	    put "glob",",";
 	    put ttot.val:0:0,',';
 	    put iteration.val:0:0,',';
-	    put trade.tl,",";
-	    put p80_surplus(ttot,trade,iteration):12:8,",";
-	    put p80_pvp_iter(ttot,trade,iteration):12:8,"," ;
-	    put p80_surplusMax_iter(trade,iteration,ttot):12:8,",";
-	    put p80_surplusMaxRel(trade,iteration,ttot):12:8,",";
+	    put trade80.tl,",";
+	    put p80_surplus(ttot,trade80,iteration):12:8,",";
+	    put p80_pvp_iter(ttot,trade80,iteration):12:8,"," ;
+	    put p80_surplusMax_iter(trade80,iteration,ttot):12:8,",";
+	    put p80_surplusMaxRel(trade80,iteration,ttot):12:8,",";
 	    put /;
 	);
     );

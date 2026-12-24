@@ -37,4 +37,7 @@ convMessage80   "Possible criteria checked to allow convergence"
 /
 ;
 
+set trade80(all_enty) "Trade items handled by nash: all trade items except secondary energy";
+trade80(trade) $ (not tradeSe(trade)) = YES;
+
 *** EOF ./modules/80_optimization/nash/sets.gms

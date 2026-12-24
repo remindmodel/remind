@@ -13,6 +13,5 @@ $Ifi "%phase%" == "datainput" $include "./modules/24_trade/standard/datainput.gm
 $Ifi "%phase%" == "equations" $include "./modules/24_trade/standard/equations.gms"
 $Ifi "%phase%" == "bounds" $include "./modules/24_trade/standard/bounds.gms"
 $Ifi "%phase%" == "presolve" $include "./modules/24_trade/standard/presolve.gms"
-$Ifi "%phase%" == "postsolve" $include "./modules/24_trade/standard/postsolve.gms"
 *######################## R SECTION END (PHASES) ###############################
 *** EOF ./modules/24_trade/standard/realization.gms

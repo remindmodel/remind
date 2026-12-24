@@ -20,26 +20,15 @@ p80_eoMargPermBudg(regi) = 5*(abs(q80_budgetPermRestr.m(regi))) $ (pm_SolNonInfe
 
 display pm_budgetCO2eq;
 
-*** weighting factors to be used in finding efficient permit allocation 
-loop(regi,
-    p80_eoWeights(regi) = 1/max(abs(qm_budget.m("2050",regi)),1E-9);
-);
-***normalize sum to unity
-p80_eoWeights(regi) = p80_eoWeights(regi) / sum(regi2, p80_eoWeights(regi2) );
-
-
+*** weighting factors to be used in finding efficient permit allocation, normalised to a sum of one
+p80_eoWeights(regi) = 1 / max(abs(qm_budget.m("2050",regi)), 1E-9);
+p80_eoWeights(regi) = p80_eoWeights(regi) / sum(regi2, p80_eoWeights(regi2));
 
 p80_eoEmiMarg(regi) = p80_eoWeights(regi) * (p80_eoMargPermBudg(regi) + p80_eoMargEmiCum(regi));
-p80_count=0;
-*** rename, it becomes confusing otherwise 
-p80_count = smax(regi, p80_eoEmiMarg(regi));
-loop(regi,
-*** dealing with infeasibles
-  if ((pm_SolNonInfes(regi) = 0),
-      p80_eoEmiMarg(regi) = p80_count;
-  else p80_eoEmiMarg(regi) = p80_eoEmiMarg(regi);
-  );
-);
+
+*** infeasible regions get the highest marginal of all regions
+p80_eoEmiMargMax = smax(regi, p80_eoEmiMarg(regi));
+p80_eoEmiMarg(regi) $ (pm_SolNonInfes(regi) = 0) = p80_eoEmiMargMax;
 
 p80_eoMargAverage = sum(regi, p80_eoEmiMarg(regi))/card(regi);
 *** dealing with non-optimals

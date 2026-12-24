@@ -6,7 +6,6 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/24_trade/capacity/presolve.gms
 
-pm_Xport0(ttot,regi,tradePe) = vm_Xport.l(ttot,regi,tradePe);
 
 ***-------------------------------------------------------------------------------
 ***                          PREPARING THE TRADE MODEL

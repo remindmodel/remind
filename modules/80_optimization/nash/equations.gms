@@ -8,8 +8,8 @@
 
 *' @equations
 
-q80_netXport(t,regi,trade) ..
-  v80_netXport(t,regi,trade) =e= vm_Xport(t,regi,trade) - vm_Mport(t,regi,trade);
+q80_netXport(t,regi,trade80) ..
+  v80_netXport(t,regi,trade80) =e= vm_Xport(t,regi,trade80) - vm_Mport(t,regi,trade80);
 
 
 *' Price anticipation mechanism: a region anticipates that increasing its own exports compared to previous iteration
@@ -19,14 +19,14 @@ q80_netXport(t,regi,trade) ..
 *'  The price anticipation is then (5 - 20) / 100 = -15%
 *'  The regional optimisation will act as if prices were 15% lower than they are in iteration 2, which will reduce its exports.
 *'  Value -15% is multiplied by factor p80_priceAnticipStrength specific to each trade item and by fade-out factor sm_fadeoutPriceAnticip.
-q80_priceAnticipation(t,regi,trade) ..
-  v80_priceAnticipation(t,regi,trade)
+q80_priceAnticipation(t,regi,trade80) ..
+  v80_priceAnticipation(t,regi,trade80)
   =e=
     sm_fadeoutPriceAnticip
-  * p80_priceAnticipStrength(trade)
-  * (p80_netXport0(t,regi,trade) - v80_netXport(t,regi,trade)
-    - (p80_taxrev0(t,regi) - vm_taxrev(t,regi)) $ (sameas(trade,"good") and t.val > 2005))
-  / (p80_regiMarketVolume(t,regi,trade) + sm_eps);
+  * p80_priceAnticipStrength(trade80)
+  * (p80_netXport0(t,regi,trade80) - v80_netXport(t,regi,trade80)
+    - (p80_taxrev0(t,regi) - vm_taxrev(t,regi)) $ (sameas(trade80,"good") and t.val > 2005))
+  / (p80_regiMarketVolume(t,regi,trade80) + sm_eps);
 
 
 *' The intertemporal trade balance of each region must be zero. Its terms are:
@@ -41,25 +41,25 @@ q80_budg_intertemp(regi) ..
     pm_ts(ttot) !! duration of the timestep (average between previous and next timesteps)
   * ( pm_pvp(ttot,"good") * pm_NXagr(ttot,regi) !! net value agricultural exports
     + vm_capacityTradeBalance(ttot,regi) !! trade balance for 24_trade capacity realisation
-    + sum(trade $ (not tradeSe(trade) and not tradeCap(trade)),
-          v80_netXport(ttot,regi,trade) * pm_pvp(ttot,trade) !! net value of exports
-        * (1 + v80_priceAnticipation(ttot,regi,trade)) !! price anticipation effect
+    + sum(trade80 $ (not tradeCap(trade80)),
+          v80_netXport(ttot,regi,trade80) * pm_pvp(ttot,trade80) !! net value of exports
+        * (1 + v80_priceAnticipation(ttot,regi,trade80)) !! price anticipation effect
       )
     )
   );
 
 *' Quadratic adjustment costs penalising deviations of trade volumes from previous iteration.
 *' This cost directly enters the budget equation to penalise deviations from previous iteration.
-*' Formula: cost = factor * price * (trade balance deviation)́^2 / trade volume
-*'               = factor * revenue deviation * reltive trade deviation
+*' Formula: cost = factor * price * (trade balance deviation)^2 / trade volume
+*'               = factor * revenue deviation * relative trade deviation
 q80_costAdjNash(t,regi) ..
   vm_costAdjNash(t,regi)
   =e=
-  sum(trade $ (not tradeSe(trade)),
-      p80_costAdjNash_factor(trade)
-    * pm_pvp(t,trade)
-    * power(p80_netXport0(t,regi,trade) - v80_netXport(t,regi,trade), 2)
-    / (p80_regiMarketVolume(t,regi,trade) + sm_eps)
+  sum(trade80,
+      p80_costAdjNash_factor(trade80)
+    * pm_pvp(t,trade80)
+    * power(p80_netXport0(t,regi,trade80) - v80_netXport(t,regi,trade80), 2)
+    / (p80_regiMarketVolume(t,regi,trade80) + sm_eps)
   );
 
 *' Constrain regional permit budget to given regional emission budget: permits cannot exceed remaining budget after cm_startyear

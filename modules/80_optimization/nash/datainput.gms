@@ -36,7 +36,9 @@ p80_costAdjNash_factor(tradePe) = 80;
 p80_costAdjNash_factor("good") = 100;
 p80_costAdjNash_factor("perm") = 10;
 
-*' Multiplicator to price anticipation: higher values 
+*' Strength of price anticipation (see equation q80_priceAnticipation):
+*' - when too low, price anticipation is weak and markets may oscillate
+*' - when too high, price anticipation is strong and markets may converge slowly
 p80_priceAnticipStrength(tradePe) = 0.1;
 p80_priceAnticipStrength("good") = 0.1;
 p80_priceAnticipStrength("perm") = 0.2;
@@ -61,8 +63,6 @@ p80_priceElasticity_intertemp("perm") = 0.04;
 
 
 *** --------------- Initialise convergence process parameters ---------------
-s80_fadeoutPriceAnticipStartingPeriod = 0;
-sm_fadeoutPriceAnticip = 1;
 
 *** Negishi weights, not used in Nash
 pm_w(regi) = 1;
@@ -70,13 +70,10 @@ pm_w(regi) = 1;
 *** parameter for spillover externality (aggregated productivity level)
 pm_cumEff(t, regi, in) = 100;
 
-*** auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations
-p80_surplusSignCounter(ttot,trade,iteration) $ (not tradeSe(trade)) = 0;
-
 *** AJS: need to set (any) values for the following variables/parameters so that GAMS imports them from the gdx
 pm_pvp(ttot,trade) $ (ttot.val >= 2005) = NA;
 p80_pvpFallback(ttot,trade) $ (ttot.val >= 2005) = NA;
-pm_Xport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
+p80_Xport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
 p80_Mport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
 vm_Xport.l(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
 vm_Mport.l(ttot,regi,trade) $ (ttot.val >= 2005) = NA;

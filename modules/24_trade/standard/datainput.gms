@@ -7,7 +7,6 @@
 *** SOF ./modules/24_trade/standard/datainput.gms
 
 
-pm_Xport0("2005",regi,peFos) = 0;
 
 *ML* Reintroduction of trade cost for composite good (based on export/import value difference for non-energy goods in GTAP6)
 pm_tradecostgood(regi)        = 0.03;

@@ -23,7 +23,7 @@ Execute_Loadpoint 'input' pm_capCumForeign = pm_capCumForeign;
 loop(ttot $ (ttot.val >= 2005),
   loop(trade $ (not tradeSe(trade)),
 *** initialise trade volumes from gdx, and set missing values to zero
-    pm_Xport0(ttot,regi,trade)  = vm_Xport.l(ttot,regi,trade);
+    p80_Xport0(ttot,regi,trade) = vm_Xport.l(ttot,regi,trade);
     p80_Mport0(ttot,regi,trade) = vm_Mport.l(ttot,regi,trade);
 
     p80_regiMarketVolume(ttot,regi,"good")  = vm_cons.l(ttot,regi);
