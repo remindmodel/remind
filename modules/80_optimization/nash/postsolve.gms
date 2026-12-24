@@ -190,23 +190,22 @@ display s80_fadeoutPriceAnticipStartingPeriod, sm_fadeoutPriceAnticip;
 
 *** reset indicators
 sm_runConverged = 1; !! assume all the criteria are met
-p80_messageShow(convMessage80) = NO;   
-p80_messageFailedMarket(t,all_enty) = NO;
-
+showMessage80(convMessage80) = NO;   
 
 *' criterion "surplus": did trade converge yet?
-p80_messageFailedMarket(t,trade80) $ (abs(p80_surplus(t,trade80,iteration)) > p80_surplusMaxTolerance(trade80)) = YES;
+p80_marketFailed(t,all_enty) = NO;
+p80_marketFailed(t,trade80) $ (abs(p80_surplus(t,trade80,iteration)) > p80_surplusMaxTolerance(trade80)) = YES;
 loop(trade80 $ (   p80_surplusMax_iter(trade80,iteration,"2100") > p80_surplusMaxTolerance(trade80)
                 or p80_surplusMax_iter(trade80,iteration,"2150") > p80_surplusMaxTolerance(trade80) * 10),
   sm_runConverged = 0;                 
-  p80_messageShow("surplus") = YES;
+  showMessage80("surplus") = YES;
 );
 
 
 *' criterion "infes": is any region neither optimal nor intermediate non-optimal? then it is infeasible 
 loop(regi $ (p80_repy(regi,"modelstat") ne 2 and p80_repy(regi,"modelstat") ne 7), !! 2: optimal, 7: nonopt            
   sm_runConverged = 0;
-  p80_messageShow("infes") = YES;
+  showMessage80("infes") = YES;
 );
 
 
@@ -218,14 +217,14 @@ loop(regi $ (iteration.val > 1
              and p80_repy(regi,"modelstat") = 7
              and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance),
   sm_runConverged = 0;
-  p80_messageShow("nonopt") = YES;
+  showMessage80("nonopt") = YES;
 );
 
 
 *' criterion: are the anticipation terms sufficiently small? (only for checking, not an active convergence criterion)
 p80_fadeoutPriceAnticip_iter(iteration) = sm_fadeoutPriceAnticip;
 if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip, 
-  p80_messageShow("anticip") = YES;
+  showMessage80("anticip") = YES;
 );
 
 
@@ -233,7 +232,7 @@ if(sm_fadeoutPriceAnticip > cm_maxFadeOutPriceAnticip,
 *** compare to 1/10th of the cutoff for goods imbalance 
 if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFactor * p80_surplusMaxTolerance("good"),
   sm_runConverged = 0;                
-  p80_messageShow("DevPriceAnticip") = YES;
+  showMessage80("DevPriceAnticip") = YES;
 );
 
 
@@ -241,7 +240,7 @@ if(p80_DevPriceAnticipGlobAllMax2100Iter(iteration) > cm_DevPriceAnticip_tolFact
 if(sum(edgeTransportIter $ (edgeTransportIter.val <= iteration.val), 1) < 5
    or (sm_magpieIter < sm_magpieIterEnd and cm_MAgPIE_Nash = 1),
   sm_runConverged = 0;                
-  p80_messageShow("IterationNumber") = YES;
+  showMessage80("IterationNumber") = YES;
 );
 
 
@@ -249,7 +248,7 @@ if(sum(edgeTransportIter $ (edgeTransportIter.val <= iteration.val), 1) < 5
 p80_convNashTaxrev_iter(iteration,t,regi) = vm_taxrev.l(t,regi) / vm_cesIO.l(t,regi,"inco");
 if(cm_TaxConvCheck = 1 and smax((t,regi), abs(p80_convNashTaxrev_iter(iteration,t,regi))) > cm_TaxConv_tolerance,
   sm_runConverged = 0;
-  p80_messageShow("taxconv") = YES;
+  showMessage80("taxconv") = YES;
 );
 
 
@@ -258,7 +257,7 @@ $ifthen.emiMkt not "%cm_emiMktTarget%" == "off"
 loop((ttot,ttot2,ext_regi,emiMktExt) $ pm_emiMktTarget_dev(ttot,ttot2,ext_regi,emiMktExt),
   if(not(pm_allTargetsConverged(ext_regi) = 1),
     sm_runConverged = 0;
-    p80_messageShow("regiTarget") = YES;
+    showMessage80("regiTarget") = YES;
   );
 );
 $endif.emiMkt
@@ -278,7 +277,7 @@ $if not "%cm_CO2PriceLimit%" == "off"   and pm_CO2PriceLimit(t,regi) > 0
 $if not "%cm_CO2PriceLimit%" == "off"   and pm_taxCO2eq(t,regi) < 0.98 * pm_CO2PriceLimit(t,regi) * sm_DptCO2_2_TDpGtC
   ,
     sm_runConverged = 0;
-    p80_messageShow("NDC") = YES;
+    showMessage80("NDC") = YES;
     pm_NDCTargetNotReached_iter(iteration,t,regi) = 1;
   );
 );
@@ -295,7 +294,7 @@ loop((ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup) $ pm_implicit
         or  (sameas(taxType,"sub") and p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) > 0)),
       if(not(pm_implicitQttyTarget_isLimited(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) = 1), !! no tax update either by reaching target or due to tax changes not affecting quantities  
         sm_runConverged = 0;
-        p80_messageShow("implicitEnergyTarget") = YES;
+        showMessage80("implicitEnergyTarget") = YES;
       );
     );
   );
@@ -308,7 +307,7 @@ $ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
 loop((t,regi,entyFe,entySe,sector) $ pm_implicitPriceTarget(t,regi,entyFe,entySe,sector),
   if((pm_implicitPrice_NotConv(regi,sector,entyFe,entySe,t)), 
     sm_runConverged = 0;
-    p80_messageShow("cm_implicitPriceTarget") = YES;
+    showMessage80("cm_implicitPriceTarget") = YES;
   );
 );  
 $endIf.cm_implicitPriceTarget
@@ -319,7 +318,7 @@ $ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
 loop((t,regi,entyPe) $ pm_implicitPePriceTarget(t,regi,entyPe),
   if((pm_implicitPePrice_NotConv(regi,entyPe,t)), 
     sm_runConverged = 0;
-    p80_messageShow("cm_implicitPePriceTarget") = YES;
+    showMessage80("cm_implicitPePriceTarget") = YES;
   );
 );  
 $endIf.cm_implicitPePriceTarget
@@ -335,14 +334,14 @@ if (
 $if "%internalizeDamages%" == "off"  abs
     (p80_globalBudget_absDev_iter(iteration)) > cm_budgetCO2_absDevTol,
   sm_runConverged = 0;
-  p80_messageShow("globalbudget") = YES;
+  showMessage80("globalbudget") = YES;
 );
 
 
 *** check whether difference in cumulative emissions between both time steps is within sm_peakbudget_diff_tolerance
 if (cm_iterative_target_adj = 9 and abs(sm_peakbudget_diff) > sm_peakbudget_diff_tolerance,
   sm_runConverged = 0;
-  p80_messageShow("peakbudget") = YES;
+  showMessage80("peakbudget") = YES;
 );
 $endIf.carbonprice
 
@@ -356,7 +355,7 @@ p80_regionalBudget_absDev_iter(iteration,regi) = pm_budgetDeviation(regi);
 loop(regi $ (abs(p80_regionalBudget_absDev_iter(iteration,regi)) > pm_regionalBudget_absDevTol(regi)),
   if(p80_regionalBudget_absDev_iter(iteration,regi) >= 0 or pm_taxCO2eq("2100",regi) > 1 * sm_DptCO2_2_TDpGtC,
     sm_runConverged = 0;
-    p80_messageShow("regiBudget") = YES;
+    showMessage80("regiBudget") = YES;
   );
 );  
 $endIf.carbonpriceRegi
@@ -368,7 +367,7 @@ p80_sccConvergenceMaxDeviation_iter(iteration) = pm_sccConvergenceMaxDeviation;
 p80_gmt_conv_iter(iteration) = pm_gmt_conv;
   if(p80_sccConvergenceMaxDeviation_iter(iteration) > cm_sccConvergence or p80_gmt_conv_iter(iteration) > cm_tempConvergence,
     sm_runConverged = 0;
-    p80_messageShow("damage") = YES;
+    showMessage80("damage") = YES;
   );
 $endIf.internalizeDamages
 
@@ -392,123 +391,136 @@ display p80_surplusMaxTolerance, p80_surplusMax2100;
 display p80_defic_trade, p80_defic_sum, p80_defic_sum_rel;
 
 display "Reasons for non-convergence in this iteration (if not yet converged):";
-loop(convMessage80$(p80_messageShow(convMessage80)),
-  if(sameas(convMessage80, "infes"),
-    display "#### 1.) Infeasibilities found in at least some regions in the last iteration. Please check parameter p80_repy for details. ";
-    display "#### Try a different gdx, or re-run the optimization with cm_nash_mode set to debug in order to debug the infes.";
-  );
-  if(sameas(convMessage80, "surplus"),
-    display "#### 2.) Some markets failed to reach a residual surplus below the prescribed threshold. ";
-    display "#### You may try a less stringent convergence target (a lower cm_nash_autoconverge), or a different gdx.";
-    display "#### Find trade convergence indicators above (search for p80_defic_trade) and detailed surpluses below (p80_surplus)";
-    display "#### In the following, the offending markets are indicated by a 1:";
-    option decimals = 0;
-    display p80_messageFailedMarket;
-    option decimals = 3;
-  );	   
-  if(sameas(convMessage80, "nonopt"),
-    display "#### 3.) Found a feasible, but non-optimal solution. This is the infamous status-7 problem: ";
-    display "#### We can't accept this solution, because it is non-optimal, and, in addition, too far away from the last known optimal solution. ";
-    display "#### Just trying a different path_gdx may help.";
-    display "#### Deviation of the objective function from the last optimal solution is too large to be accepted:";
-    o80_repyDeviation(regi) = p80_convNashObjVal_iter(iteration,regi);
-    display o80_repyDeviation;
-  );	 
-  if(sameas(convMessage80, "taxconv"),
-    display "#### 4.) Taxes did not converge in all regions and time steps. Absolute level of tax revenue must be smaller than 0.1 percent of GDP. Check p80_convNashTaxrev_iter below.";
-  );
-  if(sameas(convMessage80, "DevPriceAnticip"),
-    display "#### 5.) The total monetary value of the price anticipation term times the traded amount are larger than the goods imbalance threshold * 0.1";
-    display "#### Check out p80_DevPriceAnticipGlobAllMax2100Iter, which needs to be below 0.1 * the threshold for goods imbalance, p80_surplusMaxTolerance";
-  );
-  if(sameas(convMessage80, "anticip"),
-    display "#### 5b.) only for checking, not anymore a criterion that stops convergence: The fadeout price anticipation terms are not sufficiently small.";
-    display "#### Check out sm_fadeoutPriceAnticip which needs to be below cm_maxFadeOutPriceAnticip.";
-    display sm_fadeoutPriceAnticip, cm_maxFadeOutPriceAnticip;
-  );
-  if(sameas(convMessage80, "globalbudget"),
-    display "#### 6.) A global climate target has not been reached yet.";
-    display "#### check sm_globalBudget_absDev for the deviation from the global target CO2 budget (convergence criterion defined via cm_budgetCO2_absDevTol [default = 2 Gt CO2]), as well as";
-    display "#### pm_taxCO2eq_iter (regional CO2 tax path tracked over iterations [T$/GtC]) and"; 
-    display "#### pm_taxCO2eq_anchor_iterationdiff (difference in global anchor carbon price to the last iteration [T$/GtC]) in diagnostics section below."; 
-    display sm_globalBudget_absDev;
-  );
-$ifthen.carbonprice %carbonprice% == "functionalForm"
-  if(sameas(convMessage80, "peakbudget"),
-    display "#### 6.) PeakBudget not reached: sm_peakbudget_diff is greater than sm_peakbudget_diff_tolerance.";
-    display sm_peakbudget_diff;
-  );
-$endIf.carbonprice
-$ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
-  if(sameas(convMessage80, "regiBudget"),
-    display "#### 7.) A regional budget target has not been reached yet.";
-    display "#### Convergence determined by pm_regionalBudget_absDevTol.";
-    display "#### Also check pm_taxCO2eq_iter (regional CO2 tax paths tracked over iterations [T$/GtC])";
-    display p80_regionalBudget_absDev_iter, pm_factorRescale_taxCO2Regi_Funneled2;
-  );
-$endIf.carbonpriceRegi
-  if(sameas(convMessage80, "IterationNumber"),
-    display "#### 0.) REMIND did not run sufficient iterations (a minimum is required for EDGE-T and MAgPIE to operate)";
-  );
-$ifthen.emiMkt not "%cm_emiMktTarget%" == "off"       
-  if(sameas(convMessage80, "regiTarget"),
-    display "#### 7.) A regional climate target has not been reached yet.";
-    display "#### Check out the pm_emiMktTarget_dev parameter of 47_regipol module.";
-    display "#### For budget targets, the parameter gives the percentage deviation of current emissions in relation to the target value.";
-    display "#### For yearly targets, the parameter gives the current emissions minus the target value in relative terms to the 2005 emissions.";
-    display "#### The deviation must to be less than pm_emiMktTarget_tolerance. By default within 1%, i.e. in between -0.01 and 0.01 of 2005 emissions to reach convergence.";
-    display pm_emiMktTarget_tolerance, pm_emiMktTarget_dev, pm_factorRescaleemiMktCO2Tax, pm_emiMktCurrent, pm_emiMktTarget, pm_emiMktRefYear;
-    display pm_emiMktTarget_dev_iter;
-    display pm_taxemiMkt_iteration;
-  );
-$endif.emiMkt  
-$ifthen.NDC "%carbonprice%" == "NDC"       
-        if(sameas(convMessage80, "NDC"),
-		      display "#### 8) Some regional NDC target has not been reached within the tolerance of cm_NDC_target_DevTol";
-          display "#### Check pm_NDCEmiTargetDeviation, which is the relative deviation of emissions from the target";
-          display pm_NDCEmiTargetDeviation;
-	      );
-$endif.NDC 
-$ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"    
-  if(sameas(convMessage80, "implicitEnergyTarget"),
-    display "#### 10) A quantity target has not been reached yet.";
-    display "#### Check out the pm_implicitQttyTarget_dev parameter of 47_regipol module.";
-    display "#### The relative deviation must to be less than cm_implicitQttyTarget_tolerance, which is 1 percent by default.";
-    display "#### For taxes, this means every value > +0.01, while for subsidies everything < -0.01 is problematic in the following lines.";
-    display cm_implicitQttyTarget_tolerance, pm_implicitQttyTarget_dev;
-  );
-$endif.cm_implicitQttyTarget
-$ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
-  if(sameas(convMessage80, "cm_implicitPriceTarget"),
-    display "#### 11) A price target has not been reached yet.";
-    display "#### Check out below the pm_implicitPrice_NotConv parameter values for non convergence cases.";
-    display "####     Deviations must be lower than 5%.";
-    display "#### The pm_implicitPrice_ignConv stores the cases disconsidered in the convergence check.";
-    display pm_implicitPrice_NotConv, pm_implicitPrice_ignConv;
-  );
-$endIf.cm_implicitPriceTarget
-$ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
-  if(sameas(convMessage80, "cm_implicitPePriceTarget"),
-    display "#### 11) A primary energy price target has not been reached yet.";
-    display "#### Check out below the pm_implicitPePrice_NotConv parameter values for non convergence cases.";
-    display "####     Deviations must be lower than 5%.";
-    display "#### The pm_implicitPePrice_ignConv stores the cases disconsidered in the convergence check.";
-    display pm_implicitPePrice_NotConv, pm_implicitPePrice_ignConv;
-  );
-$endIf.cm_implicitPePriceTarget
-$ifthen.internalizeDamages not "%internalizeDamages%" == "off"
-	if(sameas(convMessage80,"damage"),
-    display "#### 11) The damage iteration did not converge.";
-    display "#### Check out below the values for pm_gmt_conv and pm_sccConvergenceMaxDeviation."
-    display "#### They should be below 0.05."
-    display pm_gmt_conv, pm_sccConvergenceMaxDeviation;
-	);
-$endIf.internalizeDamages
+if(showMessage80("IterationNumber"),
+  display "#### 0.) REMIND did not run sufficient iterations (a minimum is required for EDGE-T and MAgPIE to operate)";
 );
 
-display "See the indicators below to dig deeper on the respective reasons of non-convergence: "
+if(showMessage80("infes"),
+  display "#### 1.) Infeasibilities found in at least some regions in the last iteration. Please check parameter p80_repy for details. ";
+  display "#### Try a different gdx, or re-run the optimization with cm_nash_mode set to debug in order to debug the infes.";
+);
 
-display "Tax convergence indicators:", p80_convNashTaxrev_iter;
+if(showMessage80("surplus"),
+  display "#### 2.) Some markets failed to reach a residual surplus below the prescribed threshold. ";
+  display "#### You may try a less stringent convergence target (a lower cm_nash_autoconverge), or a different gdx.";
+  display "#### Find trade convergence indicators above (search for p80_defic_trade) and detailed surpluses below (p80_surplus)";
+  display "#### In the following, the offending markets are indicated by a 1:";
+  option decimals = 0;
+  display p80_marketFailed;
+  option decimals = 3;
+);	   
+
+if(showMessage80("nonopt"),
+  display "#### 3.) Found a feasible, but non-optimal solution. This is the infamous status-7 problem: ";
+  display "#### We can't accept this solution, because it is non-optimal, and, in addition, too far away from the last known optimal solution. ";
+  display "#### Just trying a different path_gdx may help.";
+  display "#### Deviation of the objective function from the last optimal solution is too large to be accepted:";
+  o80_repyDeviation(regi) = p80_convNashObjVal_iter(iteration,regi);
+  display o80_repyDeviation;
+);	 
+
+if(showMessage80("taxconv"),
+  display "#### 4.) Taxes did not converge in all regions and time steps. Absolute level of tax revenue must be smaller than 0.1 percent of GDP.";
+  display cm_TaxConv_tolerance, p80_convNashTaxrev_iter;
+);
+
+if(showMessage80("DevPriceAnticip"),
+  display "#### 5.) The total monetary value of the price anticipation term times the traded amount are larger than the goods imbalance threshold * 0.1";
+  display "#### Criterion: p80_DevPriceAnticipGlobAllMax2100Iter < cm_DevPriceAnticip_tolFactor * p80_surplusMaxTolerance(goods)";
+  display p80_DevPriceAnticipGlobAllMax2100Iter, cm_DevPriceAnticip_tolFactor, p80_surplusMaxTolerance;
+);
+
+if(showMessage80("anticip"),
+  display "#### 5b.) only for checking, not an active convergence criterion: the fadeout price anticipation terms are not sufficiently small.";
+  display "#### Criterion: sm_fadeoutPriceAnticip < cm_maxFadeOutPriceAnticip";
+  display sm_fadeoutPriceAnticip, cm_maxFadeOutPriceAnticip;
+);
+
+if(showMessage80("globalbudget"),
+  display "#### 6.) A global climate target has not been reached yet.";
+  display "#### check sm_globalBudget_absDev for the deviation from the global target CO2 budget (convergence criterion defined via cm_budgetCO2_absDevTol [default = 2 Gt CO2]), as well as";
+  display "#### pm_taxCO2eq_iter (regional CO2 tax path tracked over iterations [T$/GtC]) and"; 
+  display "#### pm_taxCO2eq_anchor_iterationdiff (difference in global anchor carbon price to the last iteration [T$/GtC]) in diagnostics section below."; 
+  display sm_globalBudget_absDev;
+);
+
+$ifthen.carbonprice %carbonprice% == "functionalForm"
+if(showMessage80("peakbudget"),
+  display "#### 6.) PeakBudget not reached: sm_peakbudget_diff is greater than sm_peakbudget_diff_tolerance.";
+  display sm_peakbudget_diff, sm_peakbudget_diff_tolerance;
+);
+$endIf.carbonprice
+
+$ifthen.carbonpriceRegi %carbonprice% == "functionalFormRegi"
+if(showMessage80("regiBudget"),
+  display "#### 7.) A regional budget target has not been reached yet.";
+  display "#### Convergence determined by pm_regionalBudget_absDevTol.";
+  display "#### Also check pm_taxCO2eq_iter (regional CO2 tax paths tracked over iterations [T$/GtC])";
+  display pm_regionalBudget_absDevTol, p80_regionalBudget_absDev_iter, pm_factorRescale_taxCO2Regi_Funneled2;
+);
+$endIf.carbonpriceRegi
+
+$ifthen.emiMkt not "%cm_emiMktTarget%" == "off"       
+if(showMessage80("regiTarget"),
+  display "#### 7.) A regional climate target has not been reached yet.";
+  display "#### Check out the pm_emiMktTarget_dev parameter of 47_regipol module.";
+  display "#### For budget targets, the parameter gives the percentage deviation of current emissions in relation to the target value.";
+  display "#### For yearly targets, the parameter gives the current emissions minus the target value in relative terms to the 2005 emissions.";
+  display "#### The deviation must to be less than pm_emiMktTarget_tolerance. By default within 1%, i.e. in between -0.01 and 0.01 of 2005 emissions to reach convergence.";
+  display pm_emiMktTarget_tolerance, pm_emiMktTarget_dev, pm_factorRescaleemiMktCO2Tax, pm_emiMktCurrent, pm_emiMktTarget, pm_emiMktRefYear;
+  display pm_emiMktTarget_dev_iter;
+  display pm_taxemiMkt_iteration;
+);
+$endif.emiMkt
+
+$ifthen.NDC "%carbonprice%" == "NDC"       
+if(showMessage80("NDC"),
+  display "#### 8) Some regional NDC target has not been reached within the tolerance of cm_NDC_target_DevTol";
+  display "#### Check pm_NDCEmiTargetDeviation, which is the relative deviation of emissions from the target";
+  display pm_NDCEmiTargetDeviation, cm_NDC_target_DevTol;
+);
+$endif.NDC
+
+$ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"    
+if(showMessage80("implicitEnergyTarget"),
+  display "#### 10) A quantity target has not been reached yet.";
+  display "#### Check out the pm_implicitQttyTarget_dev parameter of 47_regipol module.";
+  display "#### The relative deviation must to be less than cm_implicitQttyTarget_tolerance, which is 1 percent by default.";
+  display "#### For taxes, this means every value > +0.01, while for subsidies everything < -0.01 is problematic in the following lines.";
+  display cm_implicitQttyTarget_tolerance, pm_implicitQttyTarget_dev;
+);
+$endif.cm_implicitQttyTarget
+
+$ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
+if(showMessage80("cm_implicitPriceTarget"),
+  display "#### 11) A price target has not been reached yet.";
+  display "#### Check out below the pm_implicitPrice_NotConv parameter values for non convergence cases.";
+  display "####     Deviations must be lower than 5%.";
+  display "#### The pm_implicitPrice_ignConv stores the cases disconsidered in the convergence check.";
+  display pm_implicitPrice_NotConv, pm_implicitPrice_ignConv;
+);
+$endIf.cm_implicitPriceTarget
+
+$ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
+if(showMessage80("cm_implicitPePriceTarget"),
+  display "#### 11) A primary energy price target has not been reached yet.";
+  display "#### Check out below the pm_implicitPePrice_NotConv parameter values for non convergence cases.";
+  display "####     Deviations must be lower than 5%.";
+  display "#### The pm_implicitPePrice_ignConv stores the cases disconsidered in the convergence check.";
+  display pm_implicitPePrice_NotConv, pm_implicitPePrice_ignConv;
+);
+$endIf.cm_implicitPePriceTarget
+
+$ifthen.internalizeDamages not "%internalizeDamages%" == "off"
+if(showMessage80("damage"),
+  display "#### 11) The damage iteration did not converge.";
+  display "#### Check out below the values for pm_gmt_conv and pm_sccConvergenceMaxDeviation."
+  display "#### They should be below 0.05."
+  display pm_gmt_conv, pm_sccConvergenceMaxDeviation;
+);
+$endIf.internalizeDamages
+
+display "See the indicators below to dig deeper on the respective reasons of non-convergence: "
 
 option decimals = 7;
 display "Detailed trade convergence indicators (residual surplus per market):", p80_surplus;
@@ -556,6 +568,41 @@ if(cm_abortOnConsecFail > 0,
     display "Set nash mode back to parallel after regions got feasible in auto-debug mode.";
   );
 );
+
+
+$ifthen.emiopt %emicapregi% == 'none' 
+***------------------------------------------------------------------------------
+*' #### EMIOPT nash algorithm implementation
+***------------------------------------------------------------------------------
+if(cm_emiscen = 6, !! budget
+*** we iteratively reach the point where these two marginals are equal for each region by adjusting regional permit budgets:
+*** marginal of cumulative emissions and permit budget:
+  p80_eoMargEmiCum(regi) = 5*(abs(qm_co2eqCum.m(regi))) $ (pm_SolNonInfes(regi) = 1);
+  p80_eoMargPermBudg(regi) = 5*(abs(q80_budgetPermRestr.m(regi))) $ (pm_SolNonInfes(regi) = 1);
+  display pm_budgetCO2eq;
+
+*** weighting factors to be used in finding efficient permit allocation, normalised to a sum of one
+  p80_eoWeights(regi) = 1 / max(abs(qm_budget.m("2050",regi)), 1E-9);
+  p80_eoWeights(regi) = p80_eoWeights(regi) / sum(regi2, p80_eoWeights(regi2));
+  p80_eoEmiMarg(regi) = p80_eoWeights(regi) * (p80_eoMargPermBudg(regi) + p80_eoMargEmiCum(regi));
+
+*** infeasible regions get the highest marginal of all regions
+  p80_eoEmiMargMax = smax(regi, p80_eoEmiMarg(regi));
+  p80_eoEmiMarg(regi) $ (pm_SolNonInfes(regi) = 0) = p80_eoEmiMargMax;
+  p80_eoEmiMarg(regi) $ (p80_SolNonOpt(regi)=1 and p80_eoMargEmiCum(regi)=EPS and p80_eoMargPermBudg(regi)=EPS) = p80_eoMargAverage;
+  p80_eoMargAverage = sum(regi, p80_eoEmiMarg(regi))/card(regi);
+  p80_eoMargDiff(regi) = iteration.val**0.8  * 10 *(p80_eoEmiMarg(regi) - p80_eoMargAverage);  
+  p80_eoDeltaEmibudget = min(50, sum(regi2,  pm_budgetCO2eq(regi2) * abs(p80_eoMargDiff(regi2))));
+  pm_budgetCO2eq(regi) = max(0, pm_budgetCO2eq(regi) + p80_eoMargDiff(regi) * p80_eoDeltaEmibudget);
+
+***just reporting:
+  p80_eoEmibudget1RegItr(regi,iteration) = pm_budgetCO2eq(regi);
+  p80_eoMargDiffItr(regi,iteration)  = p80_eoMargDiff(regi);
+  p80_eoEmibudgetDiffAbs(iteration) = sum(regi, abs(p80_eoMargDiff(regi) * p80_eoDeltaEmibudget) );
+  option decimals = 5;    
+  display p80_eoMargEmiCum, p80_eoMargPermBudg, p80_eoEmiMarg, p80_eoMargAverage, p80_eoMargDiff, p80_eoDeltaEmibudget, p80_eoWeights,p80_eoEmibudget1RegItr;
+);
+$endif.emiopt
 
 
 *** EOF ./modules/80_optimization/nash/postsolve.gms

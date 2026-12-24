@@ -26,7 +26,6 @@ $Ifi "%phase%" == "bounds" $include "./modules/80_optimization/nash/bounds.gms"
 $Ifi "%phase%" == "presolve" $include "./modules/80_optimization/nash/presolve.gms"
 $Ifi "%phase%" == "solve" $include "./modules/80_optimization/nash/solve.gms"
 $Ifi "%phase%" == "postsolve" $include "./modules/80_optimization/nash/postsolve.gms"
-$Ifi "%phase%" == "postsolve" $include "./modules/80_optimization/nash/postsolve_emiscen6.gms"
 $Ifi "%phase%" == "output" $include "./modules/80_optimization/nash/output.gms"
 *######################## R SECTION END (PHASES) ###############################
 *** EOF ./modules/80_optimization/nash/realization.gms

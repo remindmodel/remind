@@ -21,7 +21,7 @@ else !! successful convergence
 	display "#### Residual market surpluses in 2100:",  p80_surplusMax2100;
 	display "#### Residual market tolerance:", p80_surplusMaxTolerance;
 );
-display "#### See residual market surplus in 'Trade convergence indicators' above (p80_defic_trade, p80_defic_sum, p80_defic_sum_rel).";
+display "#### See residual market surplus in 'Trade convergence indicators' above (p80_defic_...).";
 display "################################################################################################";
 display "################################################################################################";
 
@@ -31,25 +31,25 @@ display "#######################################################################
 *** Save prices and trade for Nash solution (may serve as start prices and trade volumes in folder 80_optimization/nash/input)
 file prices_NASH;
 put prices_NASH;
-put '*** File was written by nash module, containing price paths. Nash runs dont depend on it. Copy to 80_optimization/nash/input/prices_NASH.inc in case you experience convergence problems.';
+put '*** Price paths written by nash module. Copy to 80_optimization/nash/input/prices_NASH.inc to use as price input fallback.';
 put /;
 loop(trade80,
-    loop(ttot$(ttot.val >= 2005),
-         put 'p80_pvpFallback("'ttot.te(ttot):0:0'","'trade80.tl:0:0'")=' pm_pvp(ttot,trade80):12:8, ';'; put /;
-    );
+  loop(ttot$(ttot.val >= 2005),
+    put 'p80_pvpFallback("'ttot.te(ttot):0:0'","'trade80.tl:0:0'") =' pm_pvp(ttot,trade80):12:8, ';'; put /;
+  );
 );
 putclose prices_NASH;
 
 
 *** Write out debug info on price paths and surpluses for all iterations.
-*** The file is formated in columns as follows: | Experiment title | Region | Year | Iteration | Market | surplus | price |  ..
+*** The file is formated in columns as follows: | Scenario | Region | Year | Iteration | Market | surplus | price |  ..
 file nash_info_convergence / "nash_info_convergence.csv" / ;
 put nash_info_convergence;
 put 'Scenario',',','Region',',','Year',',','Iteration',',',"Market",",","p80_surplus",",","p80_pvp_iter",",","p80_surplusMax_iter",",","p80_surplusMaxRel",",":0 ;
 put /;
 loop(ttot$(ttot.val >= 2005),
-    loop(iteration$(iteration.val <= cm_iteration_max),
-	loop(trade80,
+  loop(iteration$(iteration.val <= cm_iteration_max),
+	  loop(trade80,
 	    put '%c_expname%',",";
 	    put "glob",",";
 	    put ttot.val:0:0,',';
@@ -60,9 +60,9 @@ loop(ttot$(ttot.val >= 2005),
 	    put p80_surplusMax_iter(trade80,iteration,ttot):12:8,",";
 	    put p80_surplusMaxRel(trade80,iteration,ttot):12:8,",";
 	    put /;
-	);
-    );
+  	);
   );
+);
 putclose nash_info_convergence;
 
 *** EOF ./modules/80_optimization/nash/output.gms

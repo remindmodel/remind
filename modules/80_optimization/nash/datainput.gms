@@ -103,4 +103,5 @@ if (cm_emiscen = 6, !! budget
   pm_shPerm("2050",regi) = pm_pop("2050",regi) / sum(regi2, pm_pop("2050",regi2));  
 );
 $endif.emiopt
+
 *** EOF ./modules/80_optimization/nash/datainput.gms

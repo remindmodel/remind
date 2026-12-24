@@ -20,10 +20,10 @@ Execute_Loadpoint 'input' vm_fuExtr.l = vm_fuExtr.l;
 Execute_Loadpoint 'input' vm_prodPe.l = vm_prodPe.l;
 
 loop(ttot $ (ttot.val >= 2005),
-*** in case price paths from the gdx are not valid, fall back to prices read from input/prices_NASH.inc
+*** in case price paths from the gdx are not valid, read fallback prices from input/prices_NASH.inc
   loop(trade80 $ (pm_pvp(ttot,trade80) = NA or pm_pvp(ttot,trade80) < 1e-12 or pm_pvp(ttot,trade80) > 0.1),
     pm_pvp(ttot,trade80) = p80_pvpFallback(ttot,trade80);
-    display 'Nash: Info: Could not load useful initial price from gdx, falling back to the one found in input/prices_NASH.inc. This should not be a problem, the runs can stil converge. ';
+    display 'Nash: Info: Could not load useful initial price from gdx, using fallback prices in input/prices_NASH.inc. The runs may stil converge. ';
   );
 
 *** set missing trade volumes to zero

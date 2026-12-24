@@ -94,7 +94,7 @@ modelSummary <- function(folder = ".", gams_runtime = NULL) {
 
   if (file.exists(file.path(folder, "fulldata.gdx")) && identical(cfg$gms$optimization, "nash") &&
     cfg$action == "ce" && all(c("dplyr", "quitte", "rlang") %in% installed.packages())) {
-    failedmarkets <- quitte::as.quitte(readGDX(gdx = file.path(folder, "fulldata.gdx"), "p80_messageFailedMarket"))
+    failedmarkets <- quitte::as.quitte(readGDX(gdx = file.path(folder, "fulldata.gdx"), "p80_marketFailed"))
     failedmarkets <- droplevels(dplyr::filter(failedmarkets, !!rlang::sym("value") == 1))
     if (nrow(failedmarkets) > 0) {
       message("Failed markets in fulldata.gdx:")

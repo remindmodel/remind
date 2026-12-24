@@ -35,6 +35,8 @@ convMessage80   "Possible criteria checked to allow convergence"
   DevPriceAnticip          "monetary deviation due to price anticipation above tolerance"
   IterationNumber          "minimum number of iterations not reached (needed for coupling with other models)"
 /
+
+showMessage80(convMessage80)  "Criteria not met in the current iteration (dynamic, filled in postsolve, used for display)"
 ;
 
 set trade80(all_enty) "Trade items handled by nash: all trade items except secondary energy";
