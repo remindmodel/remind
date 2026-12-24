@@ -20,29 +20,28 @@ Execute_Loadpoint 'input' vm_fuExtr.l = vm_fuExtr.l;
 Execute_Loadpoint 'input' vm_prodPe.l = vm_prodPe.l;
 
 loop(ttot $ (ttot.val >= 2005),
-  loop(trade80,
 *** in case price paths from the gdx are not valid, fall back to prices read from input/prices_NASH.inc
-    if(pm_pvp(ttot,trade80) = NA or pm_pvp(ttot,trade80) < 1e-12 or pm_pvp(ttot,trade80) > 0.1,
-      pm_pvp(ttot,trade80) = p80_pvpFallback(ttot,trade80);
-      display 'Nash: Info: Could not load useful initial price from gdx, falling back to the one found in input/prices_NASH.inc. This should not be a problem, the runs can stil converge. ';
-    );
+  loop(trade80 $ (pm_pvp(ttot,trade80) = NA or pm_pvp(ttot,trade80) < 1e-12 or pm_pvp(ttot,trade80) > 0.1),
+    pm_pvp(ttot,trade80) = p80_pvpFallback(ttot,trade80);
+    display 'Nash: Info: Could not load useful initial price from gdx, falling back to the one found in input/prices_NASH.inc. This should not be a problem, the runs can stil converge. ';
+  );
 
-*** initialise trade volumes from gdx, and set missing values to zero
-    vm_Xport.l(ttot,regi,trade80) $ (vm_Xport.l(ttot,regi,trade80) = NA) = 0;
-    vm_Mport.l(ttot,regi,trade80) $ (vm_Mport.l(ttot,regi,trade80) = NA) = 0;
-    p80_Xport0(ttot,regi,trade80)  = vm_Xport.l(ttot,regi,trade80);
-    p80_Mport0(ttot,regi,trade80) = vm_Mport.l(ttot,regi,trade80);
-    p80_netXport0(ttot,regi,trade80) = p80_Xport0(ttot,regi,trade80) - p80_Mport0(ttot,regi,trade80);
+*** set missing trade volumes to zero
+  vm_Xport.l(ttot,regi,trade80) $ (vm_Xport.l(ttot,regi,trade80) = NA) = 0;
+  vm_Mport.l(ttot,regi,trade80) $ (vm_Mport.l(ttot,regi,trade80) = NA) = 0;
+);
+
+*** initialise trade volumes and tax revenue of the "last iteration" from gdx
+p80_Xport0(t,regi,trade80) = vm_Xport.l(t,regi,trade80);
+p80_Mport0(t,regi,trade80) = vm_Mport.l(t,regi,trade80);
+p80_netXport0(t,regi,trade80) = p80_Xport0(t,regi,trade80) - p80_Mport0(t,regi,trade80);
+p80_taxrev0(t,regi) = vm_taxrev.l(t,regi);
 
 *** initialise market volume for different trades; has to match calculation in nash/postsolve
-    p80_regiMarketVolume(ttot,regi,"good")  = vm_cons.l(ttot,regi);
-    p80_regiMarketVolume(ttot,regi,"perm")  = abs(pm_shPerm(ttot,regi) * pm_emicapglob("2050"));
-    p80_regiMarketVolume(ttot,regi,tradePe) = (sum(rlf, vm_fuExtr.l(ttot,regi,tradePe,rlf)) + vm_prodPe.l(ttot,regi,tradePe)) / 2;
-    p80_regiMarketVolume(ttot,regi,trade80)   = max(sm_eps, p80_regiMarketVolume(ttot,regi,trade80)); !! ensure market volume is positive
-    
-    p80_taxrev0(ttot,regi) = vm_taxrev.l(ttot,regi);
-  );
-);
+p80_regiMarketVolume(t,regi,"good")  = vm_cons.l(t,regi);
+p80_regiMarketVolume(t,regi,"perm")  = abs(pm_shPerm(t,regi) * pm_emicapglob("2050"));
+p80_regiMarketVolume(t,regi,tradePe) = (sum(rlf, vm_fuExtr.l(t,regi,tradePe,rlf)) + vm_prodPe.l(t,regi,tradePe)) / 2;
+p80_regiMarketVolume(t,regi,trade80) = max(sm_eps, p80_regiMarketVolume(t,regi,trade80)); !! ensure market volume is positive
 
 *** Starting policy runs from permit prices that are all zero does not work; start from 49$/tCo2eq instead
 if(cm_emiscen ne 1 and cm_emiscen ne 9 and smax(t, pm_pvp(t,"perm")) = 0,
