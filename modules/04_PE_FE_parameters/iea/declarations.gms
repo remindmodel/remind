@@ -4,7 +4,7 @@
 *** |  AGPL-3.0, you are granted additional permissions described in the
 *** |  REMIND License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: remind@pik-potsdam.de
-*** SOF ./modules/04_PE_FE_parameters/iea2014/declarations.gms
+*** SOF ./modules/04_PE_FE_parameters/iea/declarations.gms
 
 parameter
 pm_IO_input(all_regi,all_enty,all_enty,all_te)                  "Energy input based on IEA data [TWa]"
@@ -25,4 +25,4 @@ p04_IO_output_beforeFix(ttot,all_regi,all_enty,all_enty,all_te) "Energy output b
 p04_IO_output_beforeFix_Total(ttot,all_regi,all_enty)           "Energy output based on IEA data as read in from input data before correction from FE trajectories summed over SE"
 ;
 
-*** EOF ./modules/04_PE_FE_parameters/iea2014/declarations.gms
+*** EOF ./modules/04_PE_FE_parameters/iea/declarations.gms

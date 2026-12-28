@@ -59,6 +59,10 @@ runClimateEmulatorCmd <- paste(
   "--scenario-batch-size", 1,
   "--probabilistic-file", cfg$probabilisticFile
 )
+# Optional output variables replacing the built-in set, e.g. to add 'Sea Level Rise'
+if (!is.null(cfg$outputVariablesFile)) {
+  runClimateEmulatorCmd <- paste(runClimateEmulatorCmd, "--output-variables-file", cfg$outputVariablesFile)
+}
 
 runTimes <- c(runTimes, "set_up_assessment end" = Sys.time())
 
@@ -146,109 +150,130 @@ runTimes <- c(runTimes, "emulation end" = Sys.time())
 
 runTimes <- c(runTimes, "postprocessing start" = Sys.time())
 # Actual runs done, read the output, already filtering what we need
-# temperatureVarName <- "AR6 climate diagnostics|Surface Temperature (GSAT)|MAGICCv7.5.3|50.0th Percentile"
-temperatureVarName <- "Surface Air Temperature Change"
-mifAllPulsesClimate <- read.quitte(cfg$climateAssessmentFile) %>%
-  filter(variable == temperatureVarName) %>%
-  filter(between(period, 2020, 2300))
+# Compute the impulse response function (IRF) of variable varName per GtCO2 emitted in year tall1, for each year tall
+impulseResponse <- function(climateAssessmentData, varName) {
+  mifAllPulsesClimate <- climateAssessmentData %>%
+    filter(variable == varName) %>%
+    filter(between(period, 2020, 2300))
 
-tirf <- mifAllPulsesClimate %>%
-  select(scenario, period, value) %>%
-  separate(scenario, c("dummy", "size_pulse", "year_pulse"), sep = separatorScen) %>%
-  select(year_pulse, size_pulse, period, value) %>%
-  mutate(
-    year_pulse = as.numeric(year_pulse),
-    size_pulse = as.numeric(size_pulse)
-  ) %>%
-  as.data.frame()
-
-# calculate difference to baseline to get TIRF, normalize to 1 GtCO2eq emission.
-tirf <- tirf %>%
-  group_by(period, year_pulse) %>%
-  summarize(tirf = (value[size_pulse != 0] - value[size_pulse == 0]) / size_pulse[size_pulse != 0] / (44 / 12)) %>%
-  ungroup()
-
-# Extend period back to 2010 to all year_pulses, assuming tirf 0
-tirf <- tirf %>%
-  nest(-year_pulse) %>%
-  mutate(data = map(data, function(x) {
-    rbind(data.frame(
-      period = 2010:2019, tirf = 0
-    ), x) %>%
-      arrange(period)
-  })) %>%
-  unnest()
-
-# Assume tirf has the same shape in year_pulse 2010 as in 2020
-tirf <- rbind(
-    tirf %>%
-      filter(year_pulse == 2020) %>%
-      mutate(year_pulse = year_pulse - 10, period = period - 10),
-    tirf
-  ) %>%
-  filter(period >= 2010)
-
-# NOTE the result for 2150 is just zero, don't know why. work around by assuming the TIRF in 2150 is equal to the one
-# in 2130. From 2150 to 2250, assume the same.
-tirf <- rbind(
-  tirf,
-  tirf %>%
-    filter(year_pulse == 2130) %>%
+  tirf <- mifAllPulsesClimate %>%
+    select(scenario, period, value) %>%
+    separate(scenario, c("dummy", "size_pulse", "year_pulse"), sep = separatorScen) %>%
+    select(year_pulse, size_pulse, period, value) %>%
     mutate(
-      year_pulse = 2250,
-      period = period + 120
-    )
-)
+      year_pulse = as.numeric(year_pulse),
+      size_pulse = as.numeric(size_pulse)
+    ) %>%
+    as.data.frame()
 
-## interpolate for the years we didn't explicitly run a pulse experiment:
-# prepare data by shifting als pulses so that they start at period=0
-tirfInterpolated <- tirf %>%
-  group_by(year_pulse) %>%
-  mutate(period = period - year_pulse)
+  # calculate difference to baseline to get TIRF, normalize to 1 GtCO2eq emission.
+  tirf <- tirf %>%
+    group_by(period, year_pulse) %>%
+    summarize(tirf = (value[size_pulse != 0] - value[size_pulse == 0]) / size_pulse[size_pulse != 0] / (44 / 12)) %>%
+    ungroup()
 
-# only try to interpolate if there is at least two datapoints (not the case for the earliet pulse in the last couple
-# of years :)
-tirfInterpolated <- tirfInterpolated %>%
-  group_by(period) %>%
-  filter(length(tirf) > 1)
+  # Extend period back to 2010 to all year_pulses, assuming tirf 0
+  tirf <- tirf %>%
+    nest(-year_pulse) %>%
+    mutate(data = map(data, function(x) {
+      rbind(data.frame(
+        period = 2010:2019, tirf = 0
+      ), x) %>%
+        arrange(period)
+    })) %>%
+    unnest()
 
-# interpolation:
-oupt <- do.call(rbind, lapply(as.integer(unique(tirfInterpolated$period)), function(p) {
-  dt <- tirfInterpolated %>% filter(period == p)
-  out <- approx(dt$year_pulse, dt$tirf,
-    xout = seq(min(tirfInterpolated$year_pulse), max(tirfInterpolated$year_pulse), 1),
-    method = "linear", yleft = 0, yright = 0, rule = 2:1
+  # Assume tirf has the same shape in year_pulse 2010 as in 2020
+  tirf <- rbind(
+      tirf %>%
+        filter(year_pulse == 2020) %>%
+        mutate(year_pulse = year_pulse - 10, period = period - 10),
+      tirf
+    ) %>%
+    filter(period >= 2010)
+
+  # NOTE the result for 2150 is just zero, don't know why. work around by assuming the TIRF in 2150 is equal to the one
+  # in 2130. From 2150 to 2250, assume the same.
+  tirf <- rbind(
+    tirf,
+    tirf %>%
+      filter(year_pulse == 2130) %>%
+      mutate(
+        year_pulse = 2250,
+        period = period + 120
+      )
   )
-  out <- data.frame(tall1 = out$x, tirf = out$y)
-  out$tall <- p
-  out
-}))
 
-# reverse shift and limit output to until 2250
-oupt <- oupt %>%
-  mutate(tall = tall + tall1) %>%
-  filter(tall <= 2250, tall >= 2005) %>%
-  select(tall, tall1, tirf)
+  ## interpolate for the years we didn't explicitly run a pulse experiment:
+  # prepare data by shifting als pulses so that they start at period=0
+  tirfInterpolated <- tirf %>%
+    group_by(year_pulse) %>%
+    mutate(period = period - year_pulse)
+
+  # only try to interpolate if there is at least two datapoints (not the case for the earliet pulse in the last couple
+  # of years :)
+  tirfInterpolated <- tirfInterpolated %>%
+    group_by(period) %>%
+    filter(length(tirf) > 1)
+
+  # interpolation:
+  oupt <- do.call(rbind, lapply(as.integer(unique(tirfInterpolated$period)), function(p) {
+    dt <- tirfInterpolated %>% filter(period == p)
+    out <- approx(dt$year_pulse, dt$tirf,
+      xout = seq(min(tirfInterpolated$year_pulse), max(tirfInterpolated$year_pulse), 1),
+      method = "linear", yleft = 0, yright = 0, rule = 2:1
+    )
+    out <- data.frame(tall1 = out$x, tirf = out$y)
+    out$tall <- p
+    out
+  }))
+
+  # reverse shift and limit output to until 2250
+  oupt <- oupt %>%
+    mutate(tall = tall + tall1) %>%
+    filter(tall <= 2250, tall >= 2005) %>%
+    select(tall, tall1, tirf)
+  oupt
+}
+
+climateAssessmentData <- read.quitte(cfg$climateAssessmentFile)
+# climate_assessment_output_variables_file_iteration only controls what MAGICC reports. Which variables become impulse
+# responses is fixed here: each one needs a GAMS counterpart used in the SCC. Always computed:
+varmap <- c(
+  "Surface Air Temperature Change" = "pm_temperatureImpulseResponse"
+)
+# Computed only if MAGICC reported them
+optionalVarmap <- c(
+  "Sea Level Rise" = "pm_slrImpulseResponse"
+)
+isReported <- names(optionalVarmap) %in% climateAssessmentData$variable
+varmap <- c(varmap, optionalVarmap[isReported])
+oupt <- map(names(varmap), function(varName) {
+  impulseResponse(climateAssessmentData, varName) %>% mutate(variable = varName)
+}) %>%
+  bind_rows()
 
 runTimes <- c(runTimes, "postprocessing end" = Sys.time())
 runTimes <- c(runTimes, "write_gdx start" = Sys.time())
 
-# write to GDX
+# write to GDX, all impulse responses go into the same file
 oupt %>%
   rename(value = tirf) %>%
-  mutate(variable = "pm_temperatureImpulseResponse") %>%
   write.gdx(
-    "pm_magicc_temperatureImpulseResponse.gdx",
-    varmap  = c("pm_temperatureImpulseResponse" = "pm_temperatureImpulseResponse"),
+    "p15_impulse.gdx",
+    varmap  = varmap,
     dimCols = c("tall", "tall1")
   )
-cat(date(), "climateAssessmentImpulseResponse.R: Wrote results to 'pm_magicc_temperatureImpulseResponse.gdx'\n")
+cat(
+  date(), "climateAssessmentImpulseResponse.R: Wrote", paste(varmap, collapse = ", "),
+  "to 'p15_impulse.gdx'\n"
+)
 runTimes <- c(runTimes, "write_gdx end" = Sys.time())
 
 if (cfg$isArchived) {
   runTimes <- c(runTimes, "archive_data start" = Sys.time())
   dir.create(cfg$archiveDir, showWarnings = FALSE)
-  extras <- c(normalizePath(file.path(outputDir, paste0("pm_magicc_temperatureImpulseResponse.gdx")), mustWork = TRUE))
+  extras <- c(normalizePath(file.path(outputDir, paste0("p15_impulse.gdx")), mustWork = TRUE))
   # Use the run mode as suffix to the tar archive file name, hence the paste0("_", cfg$mode)
   tarfile <- archiveClimateAssessmentData(cfg$climateDir, cfg$archiveDir, paste0("_", cfg$mode), extraFiles = extras)
   cat(

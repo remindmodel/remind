@@ -4,9 +4,9 @@
 *** |  AGPL-3.0, you are granted additional permissions described in the
 *** |  REMIND License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: remind@pik-potsdam.de
-*** SOF ./modules/81_codePerformance/on/postsolve.gms
-Execute_Unload 'fulldata';
+*** SOF ./modules/53_adaptation/off/datainput.gms
 
-*ag* close performance test loop
-);
-*** EOF ./modules/81_codePerformance/on/postsolve.gms
+pm_protectionLevelNonSLR(tall,regi) = 0;
+pm_protectionLevelSLR(tall,regi) = 0;
+
+*** EOF ./modules/53_adaptation/off/datainput.gms

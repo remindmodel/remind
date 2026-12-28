@@ -11,7 +11,7 @@
 *' @description This realization calibrates PE and FE parameters
 
 *###################### R SECTION START (MODULETYPES) ##########################
-$Ifi "%PE_FE_parameters%" == "iea2014" $include "./modules/04_PE_FE_parameters/iea2014/realization.gms"
+$Ifi "%PE_FE_parameters%" == "iea" $include "./modules/04_PE_FE_parameters/iea/realization.gms"
 *###################### R SECTION END (MODULETYPES) ############################
 
 *** EOF ./modules/04_PE_FE_parameters/module.gms

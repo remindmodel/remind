@@ -87,7 +87,7 @@ until card(p80_handle) = 0;
 
 regi(all_regi) = YES;
 
-*** internal nash helper paramter:
+*** internal nash helper parameter:
 pm_SolNonInfes(regi) = 0;
 p80_SolNonOpt(regi)  = 0;
 
