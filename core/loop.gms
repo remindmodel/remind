@@ -33,8 +33,11 @@ execute_loadpoint "input";
 ***-------------------------------------------------------------------
 ***         start iteration loop
 ***-------------------------------------------------------------------
+*** The loop ends after cm_iteration_max iterations, or earlier if sm_runConverged = 1.
+*** Nash sets sm_runConverged at the end of each iteration (80_optimization/nash/postsolve.gms).
+*** Other realisations keep it to zero and always run cm_iteration_max iterations.
 loop(iteration $ (iteration.val <= cm_iteration_max and sm_runConverged = 0),
-  if(iteration.val = cm_iteration_max,
+  if(iteration.val = cm_iteration_max, !! last possible iteration: print solver output
     option solprint = on
   );
 

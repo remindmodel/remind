@@ -181,9 +181,10 @@ display s80_fadeoutPriceAnticipStartingPeriod, sm_fadeoutPriceAnticip;
 
 
 ***------------------------------------------------------------------------------
-*' #### Convergence criteria
+*' #### Convergence criteria (see descriptions in nash/sets.gms)
 ***------------------------------------------------------------------------------
 *** Iterations continue if any of the convergence criteria is unmet
+*** With cm_nash_autoconverge = 0, no criterion is enforced and the run lasts cm_iteration_max iterations.
 *** Each unmet criterion sets sm_runConverged = 0 and is recorded in showMessage80 for display below
 
 sm_runConverged = 1; !! assume all the criteria are met
@@ -268,6 +269,7 @@ $endif.emiMkt
 $ifthen.NDC "%carbonprice%" == "NDC" 
 $ifthen.targetCheck  "%cm_NDC_TargetCheckConv%" == "on"
 *' criterion: Were NDC emissions targets reached?
+activeConvMessage80("NDC") = YES;
 *** pm_NDCEmiTargetDeviation is the difference between actual emissions and target emissions normalized by target emissions. 
 *** A positive (resp. negative) value means that actual emissions are higher (resp. lower) than target.
 *** The convergence criterion is that deviation is at most cm_NDC_target_DevTol. 
@@ -373,10 +375,10 @@ $ifthen.internalizeDamages not "%internalizeDamages%" == "off"
 activeConvMessage80("damage") = YES;
 p80_sccConvergenceMaxDeviation_iter(iteration) = pm_sccConvergenceMaxDeviation;
 p80_gmt_conv_iter(iteration) = pm_gmt_conv;
-  if(p80_sccConvergenceMaxDeviation_iter(iteration) > cm_sccConvergence or p80_gmt_conv_iter(iteration) > cm_tempConvergence,
-    sm_runConverged = 0;
-    showMessage80("damage") = YES;
-  );
+if(p80_sccConvergenceMaxDeviation_iter(iteration) > cm_sccConvergence or p80_gmt_conv_iter(iteration) > cm_tempConvergence,
+  sm_runConverged = 0;
+  showMessage80("damage") = YES;
+);
 $endIf.internalizeDamages
 
 

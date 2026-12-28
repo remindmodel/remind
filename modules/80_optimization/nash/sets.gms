@@ -10,36 +10,39 @@ sets
 solveinfo80	"Nash solution stats provided by solver"
 /
 *** see documentation: https://www.gams.com/latest/docs/UG_GAMSOutput.html#UG_GAMSOutput_ModelStatus
-  solvestat     "solver status (GAMS model attribute)"
-  modelstat     "model status (2: locally optimal, 4: infeasible, 7: intermediate non-optimal)"
-  resusd        "solver time used in seconds"
-  objval        "objective function value"
+  solvestat "solver status (GAMS model attribute)"
+  modelstat "model status (2: locally optimal, 4: infeasible, 7: intermediate non-optimal)"
+  resusd    "solver time used in seconds"
+  objval    "objective function value"
 /
 
-convMessage80   "Possible criteria checked to allow convergence"
+convMessage80   "Possible convergence criteria of the nash algorithm"
 /
+*** Always checked
   infes                    "a region is infeasible (neither optimal nor intermediate non-optimal)"
-  surplus                  "some trade markets have a residual surplus above tolerance"
-  nonopt                   "non-optimal (status 7) solution too far from last optimal solution"
-  taxconv                  "tax revenues not close enough to zero (if cm_TaxConvCheck = 1)"
-  anticip                  "price anticipation fade-out terms not small enough (check only, not enforced)"
-  globalbudget             "global CO2 budget target not reached within cm_budgetCO2_absDevTol"
-  peakbudget               "peak budget difference above sm_peakbudget_diff_tolerance"
-  regiTarget               "regional emission market target not reached"
-  regiBudget               "regional CO2 budget target not reached"
-  NDC                      "regional NDC emission target not reached within cm_NDC_target_DevTol"
-  implicitEnergyTarget     "quantity target via implicit tax/subsidy not reached"
+  surplus                  "residual surplus of trade markets not cleared within tolerance (p80_surplusMaxTolerance)"
+  nonopt                   "objective value of non-optimal (status 7) solution too far below last optimal (cm_nashObjVal_tolerance)"
+  DevPriceAnticip          "monetary deviation due to price anticipation above tolerance (cm_DevPriceAnticip_tolFactor)"
+  IterationNumber          "minimum number of iterations not reached (5 EDGE-T iterations, all MAgPIE iterations if coupled)"
+*** Checked depending on switch configurations
+  taxconv                  "residual tax revenues above tolerance (cm_TaxConv_tolerance)"
+  globalbudget             "global CO2 budget not matching target within tolerance (cm_budgetCO2_absDevTol)"
+  peakbudget               "peak budget not matching target within tolerance (sm_peakbudget_diff_tolerance)"
+  regiTarget               "regional emission market not matching target within tolerance (cm_emiMktTarget_tolerance)"
+  regiBudget               "regional CO2 budget not matching target within tolerance (pm_regionalBudget_absDevTol)"
+  NDC                      "regional emissions not matching NDC target within tolerance (cm_NDC_target_DevTol)"
+  implicitEnergyTarget     "quantity target via implicit tax/subsidy not reached within tolerance (cm_implicitQttyTarget_tolerance)"
   cm_implicitPriceTarget   "final energy price target via implicit tax/subsidy not reached"
   cm_implicitPePriceTarget "primary energy price target via implicit tax/subsidy not reached"
   damage                   "damage iteration (temperature and social cost of carbon) not converged"
-  DevPriceAnticip          "monetary deviation due to price anticipation above tolerance"
-  IterationNumber          "minimum number of iterations not reached (needed for coupling with other models)"
+*** Not preventing convergence (display only)
+  anticip                  "price anticipation factor above tolerance (cm_maxFadeOutPriceAnticip)"
 /
-
-showMessage80(convMessage80) "Criteria not met in the current iteration (dynamic, filled in postsolve, used for display)"
 
 activeConvMessage80(convMessage80) "Criteria checked in this run (switch-specific ones added in postsolve; used by remind2)"
 / infes, surplus, nonopt, DevPriceAnticip, IterationNumber /
+
+showMessage80(convMessage80) "Criteria not met in the current iteration (dynamic, filled in postsolve, used for display)"
 ;
 
 set trade80(all_enty) "Trade items handled by nash: all trade items except secondary energy";
