@@ -14,7 +14,7 @@ if(cm_iterative_target_adj = 5,  !! End-of-century budget
   s45_actualbudgetco2 = sum(t$(t.val eq 2100),pm_actualbudgetco2(t)); 
 else !! Peak budget
   s45_actualbudgetco2 = smax(t$(t.val le cm_peakBudgYr AND t.val le 2100),pm_actualbudgetco2(t));
-  o45_peakBudgYr_Itr(iteration) = cm_peakBudgYr;
+  o45_peakBudgYr_iter(iteration) = cm_peakBudgYr;
 );
                   
 display pm_actualbudgetco2, s45_actualbudgetco2;
@@ -118,9 +118,9 @@ $endIf.taxCO2functionalForm4
 
     !! Compute difference for debugging
     pm_taxCO2eq_anchor_iterationdiff(t) = p45_taxCO2eq_anchor(t) - p45_taxCO2eq_anchor_iter(iteration,t);
-    o45_taxCO2eq_anchor_iterDiff_Itr(iteration) = pm_taxCO2eq_anchor_iterationdiff("2100");
+    o45_taxCO2eq_anchor_iterDiff_iter(iteration) = pm_taxCO2eq_anchor_iterationdiff("2100");
 
-    display p45_taxCO2eq_anchor, pm_taxCO2eq_anchor_iterationdiff, o45_taxCO2eq_anchor_iterDiff_Itr;
+    display p45_taxCO2eq_anchor, pm_taxCO2eq_anchor_iterationdiff, o45_taxCO2eq_anchor_iterDiff_iter;
 
   ); !! if( (o_modelstat ne 2) OR (abs(sm_globalBudget_absDev) le cm_budgetCO2_absDevTol) OR (ord(iteration) = cm_iteration_max), 
 ); !! if((cm_iterative_target_adj eq 5) OR (cm_iterative_target_adj eq 9),
@@ -136,7 +136,7 @@ if(cm_iterative_target_adj eq 9,
   !! calculate how fast emissions are changing around the peaking time to get an idea how close it is possible to get to 0 due to the 5(10) year time steps 	
   o45_change_totCO2emi_peakBudgYr(iteration) = sum(ttot$(ttot.val = cm_peakBudgYr), (o45_totCO2emi_allYrs(ttot-1,iteration) - o45_totCO2emi_allYrs(ttot+1,iteration) )/4 );  !! Only gives a tolerance range, exact value not important. Division by 4 somewhat arbitrary - could be 3 or 5 as well. 
 
-  display cm_peakBudgYr, o45_diff_to_Budg, o45_peakBudgYr_Itr, o45_totCO2emi_allYrs, o45_totCO2emi_peakBudgYr, o45_change_totCO2emi_peakBudgYr;
+  display cm_peakBudgYr, o45_diff_to_Budg, o45_peakBudgYr_iter, o45_totCO2emi_allYrs, o45_totCO2emi_peakBudgYr, o45_change_totCO2emi_peakBudgYr;
 
 
   !!----B1: check if cm_peakBudgYr should be shifted left or right: 
@@ -144,7 +144,7 @@ if(cm_iterative_target_adj eq 9,
     display "close enough to target budget to check timing of peak year";
 	 
 	  !!  check if the target year was just shifted back left after being shifted right before
-	  if ( (iteration.val > 2) AND ( o45_peakBudgYr_Itr(iteration - 1) > o45_peakBudgYr_Itr(iteration) ) AND ( o45_peakBudgYr_Itr(iteration - 2) = o45_peakBudgYr_Itr(iteration) ),
+	  if ( (iteration.val > 2) AND ( o45_peakBudgYr_iter(iteration - 1) > o45_peakBudgYr_iter(iteration) ) AND ( o45_peakBudgYr_iter(iteration - 2) = o45_peakBudgYr_iter(iteration) ),
 	    o45_pkBudgYr_flipflop(iteration) = 1; 
         display "flipflop observed (before loop)";
 	  );
@@ -152,20 +152,20 @@ if(cm_iterative_target_adj eq 9,
     loop(ttot$(ttot.val = cm_peakBudgYr), !! look at the peak timing
       if(  ( (o45_totCO2emi_peakBudgYr(iteration) < -(0.1 + o45_change_totCO2emi_peakBudgYr(iteration)) ) AND (cm_peakBudgYr > 2040) ), !! no peaking time before 2040
         display "shift peakBudgYr left";
-	      o45_peakBudgYr_Itr(iteration+1) =  pm_ttot_val(ttot - 1);                
+	      o45_peakBudgYr_iter(iteration+1) =  pm_ttot_val(ttot - 1);                
         p45_taxCO2eq_anchor(t)$(t.val gt pm_ttot_val(ttot - 1)) = p45_taxCO2eq_anchor_until2150(ttot-1) + (t.val - pm_ttot_val(ttot - 1)) * cm_taxCO2_IncAfterPeakBudgYr * sm_DptCO2_2_TDpGtC;  !! increase by cm_taxCO2_IncAfterPeakBudgYr per year after peakBudgYr
        
 	    elseif (( o45_totCO2emi_peakBudgYr(iteration) > (0.1 + o45_change_totCO2emi_peakBudgYr(iteration)) ) AND (cm_peakBudgYr < 2100)), !! if peaking time would be after 2100, keep 2100 budget year
         if(  (o45_pkBudgYr_flipflop(iteration) eq 1), !! if the target year was just shifted left after being shifted right, and would now be shifted right again
           display "peakBudgYr was left, right, left and is now supposed to be shifted right again -> flipflop, thus go into separate loop";
-          o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration); !! don't shift right again immediately, but go into a different loop:
+          o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration); !! don't shift right again immediately, but go into a different loop:
           o45_delay_increase_peakBudgYear(iteration) = 1;
 	      elseif ( o45_delay_increase_peakBudgYear(iteration) eq 1 ),
 	        display "still in separate loop trying to resolve flip-flop behavior";
-	      	o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration); !! keep current peakBudgYr,
+	      	o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration); !! keep current peakBudgYr,
         else
 	        display "shift peakBudgYr right";
-          o45_peakBudgYr_Itr(iteration+1) =  pm_ttot_val(ttot + 1);  !! ttot+1 is the new peakBudgYr
+          o45_peakBudgYr_iter(iteration+1) =  pm_ttot_val(ttot + 1);  !! ttot+1 is the new peakBudgYr
 	    	  loop(t$(t.val ge pm_ttot_val(ttot + 1)),
             p45_taxCO2eq_anchor(t) = p45_taxCO2eq_anchor_until2150(ttot+1) 
 	    	                    + (t.val - pm_ttot_val(ttot + 1)) * cm_taxCO2_IncAfterPeakBudgYr * sm_DptCO2_2_TDpGtC;  !! increase by cm_taxCO2_IncAfterPeakBudgYr per year 
@@ -173,10 +173,10 @@ if(cm_iterative_target_adj eq 9,
 	      );
       
 	    else   !! don't do anything if the peakBudgYr is already at the corner values (2040, 2100) or if the emissions in the peakBudgYr are close enough to 0 (within the range of +/- o45_change_totCO2emi_peakBudgYr)
-             o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration)
+             o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration)
        );
     );
-    cm_peakBudgYr = o45_peakBudgYr_Itr(iteration+1);
+    cm_peakBudgYr = o45_peakBudgYr_iter(iteration+1);
     display cm_peakBudgYr;
   );       
   p45_taxCO2eq_anchor(ttot)$((ttot.val ge 2005) AND (ttot.val le cm_peakBudgYr)) = p45_taxCO2eq_anchor_until2150(ttot); !! until peakBudgYr, take the contiuous price trajectory
@@ -194,19 +194,19 @@ if(cm_iterative_target_adj eq 9,
           display "price in following year reached original path in previous iteration and is still not enough -> shift peakBudgYr to right";
           o45_delay_increase_peakBudgYear(iteration+1) = 0;  !! probably is not necessary
           o45_reached_until2150pricepath(iteration) = 0;
-          o45_peakBudgYr_Itr(iteration+1) = t2.val;        !! shift PeakBudgYear to the following time step
+          o45_peakBudgYr_iter(iteration+1) = t2.val;        !! shift PeakBudgYear to the following time step
           p45_taxCO2eq_anchor(t2) = p45_taxCO2eq_anchor_until2150(t2) ;  !! set CO2 price in t2 to value in the "continuous path"
     
 	      elseif ( o45_totCO2emi_peakBudgYr(iteration) < (0.1 + o45_change_totCO2emi_peakBudgYr(iteration) ) ), 
           display "New intermediate price in timestep after cm_peakBudgYr is sufficient to stabilize peaking year - go back to normal loop";	
 	        o45_delay_increase_peakBudgYear(iteration+1) = 0;  !! probably is not necessary
           o45_reached_until2150pricepath(iteration) = 0;
-	        o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration);  
+	        o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration);  
 
         else      !! either didn't reach the continued "until2150"-price path in last iteration, or the increase was high enough to get emissions to 0. 
 	           !! in this case, keep PeakBudgYr, and adjust the price in the year after the peakBudgYr to get emissions close to 0,
 	        o45_delay_increase_peakBudgYear(iteration+1) = 1; !! make sure next iteration peakBudgYr is not shifted right again
-	        o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration);
+	        o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration);
           p45_taxCO2eq_anchor(t2) = max(p45_taxCO2eq_anchor(ttot), !! at least as high as the price in the peakBudgYr
                                      p45_taxCO2eq_anchor(t2) * (o45_factorRescale_taxCO2_afterPeakBudgYr(iteration) / p45_factorRescale_taxCO2_Funneled(iteration) ) !! the full path was already rescaled by p45_factorRescale_taxCO2_Funneled, so adjust the second rescaling
                                     );
@@ -223,7 +223,7 @@ if(cm_iterative_target_adj eq 9,
 	      p45_taxCO2eq_anchor(t)$(t.val gt t2.val) = p45_taxCO2eq_anchor(t2) + (t.val - t2.val) * cm_taxCO2_IncAfterPeakBudgYr * sm_DptCO2_2_TDpGtC;  !! increase by cm_taxCO2_IncAfterPeakBudgYr per year
       ); !! loop t2$(t2.val eq pm_ttot_val(ttot+1)),  !! set t2 to the following time step
     );  !! loop ttot$(ttot.val eq cm_peakBudgYr),  !! set ttot to the current peakBudgYr 
-    cm_peakBudgYr = o45_peakBudgYr_Itr(iteration+1);  !! this has to happen outside the loop, otherwise the loop condition might be true twice
+    cm_peakBudgYr = o45_peakBudgYr_iter(iteration+1);  !! this has to happen outside the loop, otherwise the loop condition might be true twice
   ); !! if o45_delay_increase_peakBudgYear(iteration) = 1,   !! if there was a flip-floping in the previous iterations, try to solve this
   s45_peakBudget = smax(ttot$(ttot.val <= 2100), pm_actualbudgetco2(ttot));
   p45_peakBudgYr_check(ttot) = pm_actualbudgetco2(ttot) = s45_peakBudget; !! calculate the peak budget year as the year of maximum cumulative CO2 emissions
@@ -237,7 +237,7 @@ if(cm_iterative_target_adj eq 9,
     display "Peak budget year is not time step of maximum cumulative emissions.";
   );
   display p45_peakBudgYr_check, s45_peakBudgYr_check, cm_peakBudgYr;
-  display p45_taxCO2eq_anchor, p45_taxCO2eq_anchor_until2150, o45_delay_increase_peakBudgYear, o45_reached_until2150pricepath, o45_peakBudgYr_Itr, o45_pkBudgYr_flipflop, cm_peakBudgYr;
+  display p45_taxCO2eq_anchor, p45_taxCO2eq_anchor_until2150, o45_delay_increase_peakBudgYear, o45_reached_until2150pricepath, o45_peakBudgYr_iter, o45_pkBudgYr_flipflop, cm_peakBudgYr;
 );   !! if cm_iterative_target_adj eq 9,
 
 *** --------ALGORITHM for cm_iterative_target_adj eq 7 ----------------------------------------------------------------------------------------
@@ -265,8 +265,8 @@ if(cm_iterative_target_adj eq 7,
 				pm_taxCO2eq_anchor_iterationdiff(t) = p45_taxCO2eq_anchor_iterationdiff_tmp(t);
 				!! after cm_peakBudgYr: adjustment so that emissions become zero: increase/decrease tax in each time step after cm_peakBudgYr by percentage of that year's total CO2 emissions of 2015 emissions
 			);
-      o45_taxCO2eq_anchor_iterDiff_Itr(iteration) = pm_taxCO2eq_anchor_iterationdiff("2100");
-      display o45_taxCO2eq_anchor_iterDiff_Itr;
+      o45_taxCO2eq_anchor_iterDiff_iter(iteration) = pm_taxCO2eq_anchor_iterationdiff("2100");
+      display o45_taxCO2eq_anchor_iterDiff_iter;
 		else
 			if(s45_actualbudgetco2 > 0 or abs(cm_budgetCO2from2020 - s45_actualbudgetco2) < 2, !! if model was not optimal, or if budget already reached, keep tax constant
 			p45_taxCO2eq_anchor(t) = p45_taxCO2eq_anchor(t);
@@ -286,7 +286,7 @@ if(cm_iterative_target_adj eq 7,
     o45_totCO2emi_allYrs(t,iteration) = sum(regi2, vm_emiAll.l(t,regi2,"co2") );
     o45_change_totCO2emi_peakBudgYr(iteration) = sum(ttot$(ttot.val = cm_peakBudgYr), (o45_totCO2emi_allYrs(ttot-1,iteration) - o45_totCO2emi_allYrs(ttot+1,iteration) )/4 );  !! Only gives a tolerance range, exact value not important. Division by 4 somewhat arbitrary - could be 3 or 5 as well. 
 
-    display cm_peakBudgYr, o45_diff_to_Budg, o45_peakBudgYr_Itr, o45_totCO2emi_allYrs, o45_totCO2emi_peakBudgYr, o45_change_totCO2emi_peakBudgYr;
+    display cm_peakBudgYr, o45_diff_to_Budg, o45_peakBudgYr_iter, o45_totCO2emi_allYrs, o45_totCO2emi_peakBudgYr, o45_change_totCO2emi_peakBudgYr;
 
 ***if( sum(t,sum(regi2,vm_emiAll.l(t,regi2,"co2")$(t.val = cm_peakBudgYr))) < -0.1,
 *** cm_peakBudgYr = tt.val(t - 1)$(t.val = cm_peakBudgYr);
@@ -298,25 +298,25 @@ if(cm_iterative_target_adj eq 7,
 ***        if(  ( (o45_totCO2emi_peakBudgYr(iteration) < -(0.1 + o45_change_totCO2emi_peakBudgYr(iteration)) ) AND (cm_peakBudgYr > 2040) ), !! no peaking time before 2040
         if(  ( (o45_totCO2emi_peakBudgYr(iteration) < -(0.1) ) AND (cm_peakBudgYr > 2040) ), !! no peaking time before 2040
         display "shift peakBudgYr left";
-		  o45_peakBudgYr_Itr(iteration+1) =  pm_ttot_val(ttot - 1);                
+		  o45_peakBudgYr_iter(iteration+1) =  pm_ttot_val(ttot - 1);                
 ***          p45_taxCO2eq_anchor(t)$(t.val gt pm_ttot_val(ttot - 1)) = p45_taxCO2eq_anchor_until2150(ttot-1) + (t.val - pm_ttot_val(ttot - 1)) * cm_taxCO2_IncAfterPeakBudgYr * sm_DptCO2_2_TDpGtC;  !! increase by cm_taxCO2_IncAfterPeakBudgYr per year after peakBudgYr
 *** if tax after cm_peakBudgYr is higher than normal increase rate (exceeding a 20% tolerance): shift right
 		elseif( ( sum(regi, sum(t2$(t2.val = pm_ttot_val(ttot+1)),p45_taxCO2eq_anchor(t2))) > sum(regi,sum(t2$(t2.val = pm_ttot_val(ttot+1)),p45_taxCO2eq_anchor_until2150(t2)))*1.2 ) AND (cm_peakBudgYr < 2100) ), !! if peaking time would be after 2100, keep 2100 budget year
-          if(  (iteration.val > 2) AND ( o45_peakBudgYr_Itr(iteration - 1) > o45_peakBudgYr_Itr(iteration) ) AND ( o45_peakBudgYr_Itr(iteration - 2) = o45_peakBudgYr_Itr(iteration) ) , !! if the target year was just shifted left after being shifted right
-            o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration); !! don't shift right again immediately
+          if(  (iteration.val > 2) AND ( o45_peakBudgYr_iter(iteration - 1) > o45_peakBudgYr_iter(iteration) ) AND ( o45_peakBudgYr_iter(iteration - 2) = o45_peakBudgYr_iter(iteration) ) , !! if the target year was just shifted left after being shifted right
+            o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration); !! don't shift right again immediately
           else
 		    display "shift peakBudgYr right";
-            o45_peakBudgYr_Itr(iteration+1) =  pm_ttot_val(ttot + 1);  !! ttot+1 is the new peakBudgYr
+            o45_peakBudgYr_iter(iteration+1) =  pm_ttot_val(ttot + 1);  !! ttot+1 is the new peakBudgYr
 			loop(t$(t.val ge pm_ttot_val(ttot + 1)),
               p45_taxCO2eq_anchor(t) = p45_taxCO2eq_anchor_until2150(t);
             );
 		  );
         
 		else   !! don't do anything if the peakBudgYr is already at the corner values (2040, 2100) or if the emissions in the peakBudgYr are close to 0
-          o45_peakBudgYr_Itr(iteration+1) = o45_peakBudgYr_Itr(iteration)
+          o45_peakBudgYr_iter(iteration+1) = o45_peakBudgYr_iter(iteration)
         );
       );
-      cm_peakBudgYr = o45_peakBudgYr_Itr(iteration+1);
+      cm_peakBudgYr = o45_peakBudgYr_iter(iteration+1);
       display cm_peakBudgYr;
     );
 *** If functionalForm is linear, re-adjust global anchor trajectory to go through the point (cm_taxCO2_historicalYr, cm_taxCO2_historical) 
