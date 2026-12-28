@@ -56,6 +56,24 @@ p80_priceElasticity_intertemp(trade) = 0;
 p80_priceElasticity_intertemp("perm") = 0.04;
 
 
+*** --- optional overrides from config switches (items not listed keep the default values above)
+$ifthen not "%cm_80_costAdj%" == "off"
+parameter p80_costAdj_overwrite(all_enty) / %cm_80_costAdj% /;
+p80_costAdjNash_factor(trade80) $ p80_costAdj_overwrite(trade80) = p80_costAdj_overwrite(trade80);
+$endif
+$ifthen not "%cm_80_anticipStrength%" == "off"
+parameter p80_anticipStrength_overwrite(all_enty) / %cm_80_anticipStrength% /;
+p80_priceAnticipStrength(trade80) $ p80_anticipStrength_overwrite(trade80) = p80_anticipStrength_overwrite(trade80);
+$endif
+$ifthen not "%cm_80_elastYearly%" == "off"
+parameter p80_elastYearly_overwrite(all_enty) / %cm_80_elastYearly% /;
+p80_priceElasticity_yearly(trade80) $ p80_elastYearly_overwrite(trade80) = p80_elastYearly_overwrite(trade80);
+$endif
+$ifthen not "%cm_80_elastIntertemp%" == "off"
+parameter p80_elastIntertemp_overwrite(all_enty) / %cm_80_elastIntertemp% /;
+p80_priceElasticity_intertemp(trade80) $ p80_elastIntertemp_overwrite(trade80) = p80_elastIntertemp_overwrite(trade80);
+$endif
+
 *** --------------- Initialise convergence process parameters ---------------
 
 *** Negishi weights, not used in Nash

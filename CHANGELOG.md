@@ -21,13 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     to switch them off.
     [[#2527](https://github.com/remindmodel/remind/pull/2527)]
 - **45_carbonprice** Refactoring of NDC emissions target calculation and implementation
-  [[#2487](https://github.com/remindmodel/remind/pull/2487)]. The sign of `pm_NDCEmiTargetDeviation` (45_carbonprice/NDC) is now positive if emissions are above the target [[#XXXX](https://github.com/remindmodel/remind/pull/2188)].
+  [[#2487](https://github.com/remindmodel/remind/pull/2487)]. The sign of `pm_NDCEmiTargetDeviation` (45_carbonprice/NDC) is now positive if emissions are above the target [[#2188](https://github.com/remindmodel/remind/pull/2188)].
 - **80_optimization** Refactoring of the nash realisation: reorganised postsolve, renamed parameters (e.g. `p80_etaXp` to
   `p80_priceAnticipStrength`), new set `trade80`, nash loops over `t` instead of `ttot`, convergence tolerances for
   `cm_nash_autoconverge` 2 and 3 derived from option 1, simpler additional price push for persistent surpluses.
   `pm_Xport0`, `pm_capCum0`, `pm_co2eq0`, `s80_bool` and `s80_converged` are removed from the gdx (nash uses `p80_Xport0`,
   `p80_capCum0`, `p80_co2eq0`; convergence is flagged by `sm_runConverged`). `cm_iteration_max` now defaults to 100 and can be used to allow more iterations in nash (`--testOneRegi` and `--quick` still set it to 1).
-  [[#XXXX](https://github.com/remindmodel/remind/pull/2188)]
+  [[#2188](https://github.com/remindmodel/remind/pull/2188)]
 
 ### added
 

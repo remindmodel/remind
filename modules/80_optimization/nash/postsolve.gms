@@ -173,7 +173,7 @@ if(    smax(tradePe, p80_surplusMax_iter(tradePe,iteration,"2150")) < 0.5
 );
 
 if(s80_fadeoutPriceAnticipStartingPeriod > 0,
-  sm_fadeoutPriceAnticip = 0.7 ** (iteration.val - s80_fadeoutPriceAnticipStartingPeriod + 1);
+  sm_fadeoutPriceAnticip = cm_priceAnticip_fadeoutRate ** (iteration.val - s80_fadeoutPriceAnticipStartingPeriod + 1);
 );
 display s80_fadeoutPriceAnticipStartingPeriod, sm_fadeoutPriceAnticip;
 
@@ -214,7 +214,7 @@ loop(regi $ (p80_repy(regi,"modelstat") ne 2 and p80_repy(regi,"modelstat") ne 7
 p80_convNashObjVal_iter(iteration,regi) = p80_repy(regi,'objval') - p80_repyLastOptim(regi,'objval');
 loop(regi $ (iteration.val > 1
              and p80_repy(regi,"modelstat") = 7
-             and p80_convNashObjVal_iter(iteration,regi) < - cm_nashObjVal_tolerance),
+             and p80_convNashObjVal_iter(iteration,regi) < -cm_nashObjVal_tolerance),
   sm_runConverged = 0;
   showMessage80("nonopt") = YES;
 );
