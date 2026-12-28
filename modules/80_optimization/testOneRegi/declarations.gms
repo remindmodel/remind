@@ -11,7 +11,6 @@ p80_priceAnticipStrength(all_enty) "Parameter governing price anticipation on co
 p80_regiMarketVolume(ttot,all_regi,all_enty) "Regional market volume of a trade item, used for normalisation [amount of trade item]"
 p80_Xport0(tall,all_regi,all_enty) "Exports in last iteration"
 p80_Mport0(tall,all_regi,all_enty) "Imports in last iteration"
-p80_taxrev0(tall,all_regi) "vm_taxrev from last iteration"
 ;
 
 positive variable
@@ -20,7 +19,7 @@ vm_costAdjNash(ttot,all_regi) "Adjustment costs for deviation from the trade str
 ;
 
 equations
-q80_budg_intertemp(all_regi) "interemporal trade balance (Nash mode only)"
+q80_budg_intertemp(all_regi) "intertemporal trade balance (Nash mode only)"
 q80_costAdjNash(ttot,all_regi) "calculate Nash adjustment costs; no role in testOneRegi mode"
 ;
 

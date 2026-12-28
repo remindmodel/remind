@@ -40,6 +40,6 @@ showMessage80(convMessage80)  "Criteria not met in the current iteration (dynami
 ;
 
 set trade80(all_enty) "Trade items handled by nash: all trade items except secondary energy";
-trade80(trade) $ (not tradeSe(trade)) = YES;
+trade80(all_enty) = tradePe(all_enty) + tradeMacro(all_enty);
 
 *** EOF ./modules/80_optimization/nash/sets.gms

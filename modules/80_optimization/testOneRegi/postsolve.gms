@@ -9,12 +9,8 @@
 o_iterationNumber = iteration.val;
 
 *** feed updated quantities into the next iteration (prices are fixed in testOneRegi)
-loop(trade $ (not tradeSe(trade)),
-  loop(t,
-    p80_Xport0(t,regi,trade)  $ (pm_SolNonInfes(regi) = 1) = vm_Xport.l(t,regi,trade);
-    p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 1) = vm_Mport.l(t,regi,trade);
-  );
-);
+p80_Xport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 1 and not tradeSe(trade)) = vm_Xport.l(t,regi,trade);
+p80_Mport0(t,regi,trade) $ (pm_SolNonInfes(regi) = 1 and not tradeSe(trade)) = vm_Mport.l(t,regi,trade);
 
 *** Save FE prices in each iteration for easier monitoring
 pm_FEPrice_iter(iteration,t,regi,enty,sector,emiMkt) =

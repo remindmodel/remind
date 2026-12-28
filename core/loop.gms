@@ -52,7 +52,7 @@ $include    "./core/presolve.gms";
 $batinclude "./modules/include.gms" presolve
 
 *** When there is a reference run, input_ref.gdx contains the necessary fixing information (.L, .FX and .M) for t < cm_startyear
-*** Script submit.R creates reference files (levs.gms, fixings.gms, margs.gms) and inludes them in full.gms by replacing the following line
+*** Script submit.R creates reference files (levs.gms, fixings.gms, margs.gms) and includes them in full.gms by replacing the following line
 *** cb20140305readinpositionforfixingfiles
 
 *** Also fix prices, which are not automatically treated by the fixing mechanism above.

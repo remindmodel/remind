@@ -7,7 +7,7 @@
 *** SOF ./modules/80_optimization/nash/realization.gms
 
 *' @description
-*' In Nash mode, regions are optimised independantly (in parallel), and global trade prices are updated between iterations.
+*' In Nash mode, regions are optimised independently (in parallel), and global trade prices are updated between iterations.
 *' Within an iteration, regions trade on energy, goods and permit markets using fixed global prices.
 *' Between iterations, prices are adjusted to ensure equality between global imports and exports (market-clearing condition).
 *' Initial values for trade patterns, prices etc. are taken from path_gdx (input.gdx).

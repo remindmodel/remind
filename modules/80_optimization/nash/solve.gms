@@ -53,9 +53,6 @@ $if "%cm_repeatNonOpt%" == "off"                or p80_repy(all_regi,"modelstat"
     p80_repy_thisSolitr(all_regi,"modelstat") = hybrid.modelstat;
     p80_repy_thisSolitr(all_regi,"resusd")    = hybrid.resusd;
     p80_repy_thisSolitr(all_regi,"objval")    = hybrid.objval;
-    if(p80_repy_thisSolitr(all_regi,"modelstat") = 2,
-      p80_repyLastOptim(all_regi,"objval") = p80_repy_thisSolitr(all_regi,"objval");
-    );
   );
 
   regi(all_regi) = NO;
@@ -70,10 +67,6 @@ repeat
     p80_repy_thisSolitr(all_regi,"resusd")    = hybrid.resusd;
     p80_repy_thisSolitr(all_regi,"objval")    = hybrid.objval;
 
-    if(p80_repy_thisSolitr(all_regi,"modelstat") = 2,
-      p80_repyLastOptim(all_regi,"objval") = p80_repy_thisSolitr(all_regi,"objval");
-    );
-
     display$handledelete(p80_handle(all_regi)) "trouble deleting handles" ;
     p80_handle(all_regi) = 0
   );
@@ -83,9 +76,8 @@ until card(p80_handle) = 0;
 
 regi(all_regi) = YES;
 
-*** internal nash helper paramter:
-pm_SolNonInfes(regi) = 0;
-p80_SolNonOpt(regi)  = 0;
+*** remember the objective value of the last optimal solution of each region (for the status-7 workaround in postsolve)
+p80_repyLastOptim(regi,"objval") $ (p80_repy_thisSolitr(regi,"modelstat") = 2) = p80_repy_thisSolitr(regi,"objval");
 
 putclose foo_msg;  
 *** This putclose makes foo_msg the last "active" put file so that GAMS uses the foo_msg formating (namely F-format, not scientific E-format)
@@ -97,13 +89,11 @@ loop(regi,
   else
     put_utility foo_msg "msg" / "Solitr:" sol_itr.tl:2:0 " " regi.tl:4:0 " not updated. Modstat new " p80_repy_thisSolitr(regi,"modelstat"):2:0 ", old " p80_repy(regi,"modelstat"):2:0 "; Resusd new" p80_repy_thisSolitr(regi,"resusd"):5:0 ", old" p80_repy(regi,"resusd"):5:0 "; Obj new" p80_repy_thisSolitr(regi,"objval"):7:3 ", old" p80_repy(regi,"objval"):7:3 ;
   );
-
-  if(p80_repy(regi,"modelstat") = 2 or p80_repy(regi,"modelstat") = 7,
-    pm_SolNonInfes(regi) = 1;
-  );
-  if(p80_repy(regi,"modelstat") = 7, 
-    p80_SolNonOpt(regi) = 1);
 );
+
+*** internal nash helper parameters: region has a usable solution (optimal or intermediate non-optimal); non-optimal solution (status 7)
+pm_SolNonInfes(regi) = 1 $ (p80_repy(regi,"modelstat") = 2 or p80_repy(regi,"modelstat") = 7);
+p80_SolNonOpt(regi)  = 1 $ (p80_repy(regi,"modelstat") = 7);
 
 *** set o_modelstat to the highest value across all regions
 $ifthen.repeatNonOpt "%cm_repeatNonOpt%" == "off"

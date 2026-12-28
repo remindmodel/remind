@@ -31,9 +31,10 @@ q80_priceAnticipation(t,regi,trade80) ..
 
 *' The intertemporal trade balance of each region must be zero. Its terms are:
 *' 1. foreign assets in 2005
-*' 2. sum over all timesteps of (timestep duration * net exports in this timestep):
+*' 2. sum over all timesteps of (timestep duration * value of trade in this timestep):
 *'   a) net agricultural exports
-*'   b) difference of net exports compared to previous iteration, adjusted for price anticipation
+*'   b) trade balance of the capacity trade realisation
+*'   c) value of net exports of all other trade items, adjusted for the price anticipation (only defined in optimisation years)
 q80_budg_intertemp(regi) ..
   0 =e=
   pm_nfa_start(regi) * pm_pvp("2005","good") !! net value foreign assets in 2005
@@ -43,7 +44,7 @@ q80_budg_intertemp(regi) ..
     + vm_capacityTradeBalance(ttot,regi) !! trade balance for 24_trade capacity realisation
     + sum(trade80 $ (not tradeCap(trade80)),
           v80_netXport(ttot,regi,trade80) * pm_pvp(ttot,trade80) !! net value of exports
-        * (1 + v80_priceAnticipation(ttot,regi,trade80)) !! price anticipation effect
+        * (1 + v80_priceAnticipation(ttot,regi,trade80) $ (ttot.val >= cm_startyear)) !! price anticipation (only from cm_startyear)
       )
     )
   );

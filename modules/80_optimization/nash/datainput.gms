@@ -17,12 +17,9 @@ if(cm_nash_autoconverge > 0,
   p80_surplusMaxTolerance("good") = 0.1;                  !! 0.1 trillion Dollar
   p80_surplusMaxTolerance("perm") = 300 * sm_MtCO2_2_GtC; !! 300 MtCO2eq, converted into internal unit GtC
 
-  loop(trade $ (tradePe(trade) or tradeMacro(trade)),
-*** fine convergence thresholds (cm_nash_autoconverge = 2)
-    p80_surplusMaxTolerance(trade) $ (cm_nash_autoconverge = 2) = 0.2 * p80_surplusMaxTolerance(trade);
-*** coarse convergence thresholds (cm_nash_autoconverge = 3)
-    p80_surplusMaxTolerance(trade) $ (cm_nash_autoconverge = 3) = 2 * p80_surplusMaxTolerance(trade);
-  );
+*** modify convergence thresholds for fine (cm_nash_autoconverge = 2) or coarse (cm_nash_autoconverge = 3) convergence check
+  p80_surplusMaxTolerance(trade80) $ (cm_nash_autoconverge = 2) = 0.2 * p80_surplusMaxTolerance(trade80);
+  p80_surplusMaxTolerance(trade80) $ (cm_nash_autoconverge = 3) =   2 * p80_surplusMaxTolerance(trade80);
 );
 
 
@@ -73,8 +70,6 @@ pm_cumEff(t, regi, in) = 100;
 *** AJS: need to set (any) values for the following variables/parameters so that GAMS imports them from the gdx
 pm_pvp(ttot,trade) $ (ttot.val >= 2005) = NA;
 p80_pvpFallback(ttot,trade) $ (ttot.val >= 2005) = NA;
-p80_Xport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
-p80_Mport0(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
 vm_Xport.l(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
 vm_Mport.l(ttot,regi,trade) $ (ttot.val >= 2005) = NA;
 vm_cons.l(ttot,regi) $ (ttot.val >= 2005) = 0;

@@ -25,13 +25,14 @@ p80_surplus(tall,all_enty,iteration)          "Surplus on commodity market"
 p80_intertempSurplusRevenue(all_enty)         "Aggregated intertemporal value of the surplus [T$2017]"
 p80_intertempMarketRevenue(all_enty)          "Aggregated intertemporal market volume [T$2017]"
 p80_pvpFallback(ttot,all_enty)                "Helper parameter. Price path from input/prices_NASH.inc. Only used if reading prices from gdx fails."
+p80_curracc(ttot,all_regi)                    "Current account: value of net exports in units of the goods price. Not used by nash, saved for use as baseline by negishi (datainput)"
 p80_defic_trade(all_enty)                     "Surplus in monetary terms over all times on commodity markets [T$2017]"
 p80_defic_sum(iteration)                      "Surplus in monetary terms over all times on all commodity markets combined [T$2017] (NOTE: to compare this number with the Negishi defic_sum, divide by around 100)"
 p80_defic_sum_rel(iteration)                  "Surplus monetary value over all times on all commodity markets combined, normalized to consumption [%]"
 
 *** Parameters to track model results over iterations to help diagnose convergence problems
 p80_pvp_iter(ttot,all_enty,iteration)                 "Price on commodity markets per iteration"
-p80_surplusSignCounter(ttot,all_enty,iteration)       "auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations"
+p80_surplusSignCounter(ttot,all_enty,iteration)       "auxiliary parameter to track how long the surplus for an item (ttot, trade80) had the same sign over iterations"
 p80_surplusMax_iter(all_enty,iteration,tall)          "Diagnostics for Nash: Worst residual market surplus until given year, absolute value [TWa, T$, GtC]"
 p80_surplusMax2100(all_enty)                          "Worst residual market surplus until 2100, absolute value [TWa, T$, GtC]"
 p80_surplusMaxRel(all_enty,iteration,tall)            "Diagnostics for Nash: Worst residual market surplus until given year, in per cent."
@@ -73,7 +74,7 @@ p80_DevPriceAnticipGlobAllMax(ttot)                     "Max of p80_DevPriceAnti
 p80_DevPriceAnticipGlobMax2100Iter(all_enty,iteration)  "Track the 2100 value of p80_DevPriceAnticipGlobMax over iterations [T$]"
 p80_DevPriceAnticipGlobAllMax2100Iter(iteration)        "Track the 2100 value of p80_DevPriceAnticipGlobAllMax over iterations [T$]"
 
-p80_SolNonOpt(all_regi) "solve status"
+p80_SolNonOpt(all_regi) "Boolean: 1 if the region has a non-optimal solution (modelstat 7) in the current iteration"
 
 p80_convNashTaxrev_iter(iteration,ttot,all_regi)  "deviation of tax revenue relative to GDP per iteration, thus 0.01 means 1 percent [1]"
 p80_convNashObjVal_iter(iteration,all_regi)       "deviation of objective value to objective value from last iteration per iteration"
