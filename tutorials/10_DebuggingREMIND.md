@@ -157,7 +157,7 @@ If trade is the issue, search with `?p80_marketFailed` to see how the failed mar
 
 If the run was mostly converged in that iteration (which depends on your standards, an example would be `p80_defic_sum_rel` < 0.02), one can set `cm_nash_autoconverge` to `3`, which relaxes the requirements on market clearing further. This should then lead to the restarted run actually converging in that iteration.
 You should not use this setting for production runs.
-You can also run REMIND for more iterations by modifying `cm_iteration_max` in [`80_optimization/nash/datainput.gms`](../modules/80_optimization/nash/datainput.gms) and the set iteration in [`core/sets.gms`](../core/sets.gms), which by default only goes to 200.
+You can also run REMIND for more iterations by increasing `cm_iteration_max` (default 100, see `main.gms`; beyond 200 requires editiong the set `iteration`in [`core/sets.gms`](../core/sets.gms)).
 
 In the output subfolder, you also find a file `nash_info_convergence.csv` which contains the price and surplus information for the relevant markets for all iterations and time-steps:
 - `p80_surplus`, the "surplus on commodity markets"

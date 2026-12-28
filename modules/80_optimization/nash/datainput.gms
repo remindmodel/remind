@@ -8,9 +8,6 @@
 
 
 if(cm_nash_autoconverge > 0,
-  cm_iteration_max = 100; !! set max number of iterations
-
-
 *** --------------- Convergence threshold for trade surplus ---------------
 *** default values (cm_nash_autoconverge = 1)
   p80_surplusMaxTolerance(tradePe) = 1.5 * sm_EJ_2_TWa;   !! 1.5 EJ/yr, converted into internal unit TWa

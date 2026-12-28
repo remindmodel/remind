@@ -58,7 +58,7 @@ p80_priceCorrect_yearly(t,tradePe(trade80),iteration) = p80_priceCorrect_yearly(
 
 
 *' Adaptive step size: if the surplus keeps the same sign over several iterations,
-*' increase the yearly price correction by a multiplicative factor to speed up convergence. 
+*' increase the yearly price correction by a multiplicative factor (between 1 and 16) to speed up convergence. 
 p80_priceCorrect_stepSize(t,trade80,iteration) = 1; !! default step size
 p80_surplusSignCounter(t,trade80,iteration) = 0; !! number of consecutive iterations with surplus outside tolerance and of the same sign
 
@@ -68,9 +68,8 @@ if(iteration.val > 2,
       p80_surplusSignCounter(t,trade80,iteration) = 1 + p80_surplusSignCounter(t,trade80,iteration-1);
     );
 
-*** After 10 iterations, if the surplus keeps the same sign, increase the step size of the price correction to speed up convergence
-*** The step size follows this linear curve: https://www.desmos.com/calculator/xb1uv6ly9h
-    p80_priceCorrect_stepSize(t,trade80,iteration) $ (iteration.val > 10) = max(1, p80_surplusSignCounter(t,trade80,iteration) - 3);
+*** After 10 iterations, if surplus keeps the same sign, increase step size following this bounded linear curve: https://www.desmos.com/calculator/mpoxskvqvj
+    p80_priceCorrect_stepSize(t,trade80,iteration) $ (iteration.val > 10) = min(16, max(1, p80_surplusSignCounter(t,trade80,iteration) - 3));
   );
 );
 
@@ -124,8 +123,6 @@ display
   o80_PriceChangePriceAnticipRegMaxIter
 ; 
 
-*** Current account, read as baseline by the negishi realisation when it starts from a nash gdx
-p80_curracc(ttot,regi) $ (ttot.val >= 2005) = sum(trade80, pm_pvp(ttot,trade80) / max(pm_pvp(ttot,"good"), sm_eps) * (vm_Xport.l(ttot,regi,trade80) - vm_Mport.l(ttot,regi,trade80)));
 
 ***------------------------------------------------------------------------------
 *** Feed updated prices and quantities into the next iteration (after the price-anticipation diagnostics above, which need the old values)

@@ -489,9 +489,9 @@ parameter
 *' *  (2): parallel  - all regions are run in parallel
 *'
 parameter
-  cm_iteration_max          "number of iterations, if optimization is set to negishi or testOneRegi; is overwritten in Nash mode, except if cm_nash_autoconverge is set to 0"
+  cm_iteration_max "Maximum number of iterations. Run may converge earlier when cm_nash_autoconverge > 0."
 ;
-  cm_iteration_max       = 1;     !! def = 1
+  cm_iteration_max = 100;     !! def = 100
 *'
 parameter
   cm_abortOnConsecFail      "number of iterations of consecutive infeasibilities/failures to solve for one region, after which the run automatically switches to serial debug mode"

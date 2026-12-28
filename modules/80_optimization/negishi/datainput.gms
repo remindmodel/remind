@@ -6,6 +6,8 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/80_optimization/negishi/datainput.gms
 
+cm_iteration_max = 1; !! negishi runs a single iteration
+
 pm_pvp(ttot,trade)$(ttot.val ge 2005 AND (NOT tradeSe(trade))) = 1;
 p80_trade(ttot,regi,trade)$(ttot.val ge 2005)       = 0;
 
