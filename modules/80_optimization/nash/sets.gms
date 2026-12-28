@@ -36,7 +36,10 @@ convMessage80   "Possible criteria checked to allow convergence"
   IterationNumber          "minimum number of iterations not reached (needed for coupling with other models)"
 /
 
-showMessage80(convMessage80)  "Criteria not met in the current iteration (dynamic, filled in postsolve, used for display)"
+showMessage80(convMessage80) "Criteria not met in the current iteration (dynamic, filled in postsolve, used for display)"
+
+activeConvMessage80(convMessage80) "Criteria checked in this run (switch-specific ones added in postsolve; used by remind2)"
+/ infes, surplus, nonopt, DevPriceAnticip, IterationNumber /
 ;
 
 set trade80(all_enty) "Trade items handled by nash: all trade items except secondary energy";

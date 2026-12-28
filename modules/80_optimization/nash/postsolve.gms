@@ -244,14 +244,18 @@ if(sum(edgeTransportIter $ (edgeTransportIter.val <= iteration.val), 1) < min(5,
 
 *' criterion: did taxes converge? (only checked if cm_TaxConvCheck is 1)
 p80_convNashTaxrev_iter(iteration,t,regi) = vm_taxrev.l(t,regi) / vm_cesIO.l(t,regi,"inco");
-if(cm_TaxConvCheck = 1 and smax((t,regi), abs(p80_convNashTaxrev_iter(iteration,t,regi))) > cm_TaxConv_tolerance,
-  sm_runConverged = 0;
-  showMessage80("taxconv") = YES;
+if(cm_TaxConvCheck = 1,
+  activeConvMessage80("taxconv") = YES;
+  if(smax((t,regi), abs(p80_convNashTaxrev_iter(iteration,t,regi))) > cm_TaxConv_tolerance,
+    sm_runConverged = 0;
+    showMessage80("taxconv") = YES;
+  );
 );
 
 
-$ifthen.emiMkt not "%cm_emiMktTarget%" == "off" 
+$ifthen.emiMkt not "%cm_emiMktTarget%" == "off"
 *' criterion: Were regional climate targets reached? 
+activeConvMessage80("regiTarget") = YES;
 loop((ttot,ttot2,ext_regi,emiMktExt) $ pm_emiMktTarget_dev(ttot,ttot2,ext_regi,emiMktExt),
   if(not(pm_allTargetsConverged(ext_regi) = 1),
     sm_runConverged = 0;
@@ -285,6 +289,7 @@ $endif.NDC
 
 $ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"
 *' criterion: Were the quantity targets reached by implicit taxes and/or subsidies? 
+activeConvMessage80("implicitEnergyTarget") = YES;
 p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) = pm_implicitQttyTarget_dev(ttot,ext_regi,qttyTarget,qttyTargetGroup);
 loop((ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup) $ pm_implicitQttyTarget(ttot,ext_regi,taxType,targetType,qttyTarget,qttyTargetGroup),
   if(abs(p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup)) > cm_implicitQttyTarget_tolerance,
@@ -302,6 +307,7 @@ $endif.cm_implicitQttyTarget
 
 $ifthen.cm_implicitPriceTarget not "%cm_implicitPriceTarget%" == "off"
 *' criterion: Were FE price targets reached by implicit taxes and/or subsidies?
+activeConvMessage80("cm_implicitPriceTarget") = YES;
 loop((t,regi,entyFe,entySe,sector) $ pm_implicitPriceTarget(t,regi,entyFe,entySe,sector),
   if((pm_implicitPrice_NotConv(regi,sector,entyFe,entySe,t)), 
     sm_runConverged = 0;
@@ -313,6 +319,7 @@ $endIf.cm_implicitPriceTarget
 
 $ifthen.cm_implicitPePriceTarget not "%cm_implicitPePriceTarget%" == "off"
 *' criterion: Were PE price targets reached by implicit taxes and/or subsidies?
+activeConvMessage80("cm_implicitPePriceTarget") = YES;
 loop((t,regi,entyPe) $ pm_implicitPePriceTarget(t,regi,entyPe),
   if((pm_implicitPePrice_NotConv(regi,entyPe,t)), 
     sm_runConverged = 0;
@@ -324,6 +331,8 @@ $endIf.cm_implicitPePriceTarget
 
 $ifthen.carbonprice %carbonprice% == "functionalForm"
 *' criterion: global budget target from core/postsolve must be within cm_budgetCO2_absDevTol (default 2Gt) of target value
+activeConvMessage80("globalbudget") = YES;
+activeConvMessage80("peakbudget") = YES;
 *** positive values of sm_globalBudget_absDev mean that target budget is exceeded
 *** if damages are not internalised, check positive and negative deviation from target budget
 *** if damages are internalised, only check positive deviation from target budget
@@ -361,6 +370,7 @@ $endIf.carbonpriceRegi
 
 $ifthen.internalizeDamages not "%internalizeDamages%" == "off"
 *' criterion: if damage internalization is on, is damage iteration converged?
+activeConvMessage80("damage") = YES;
 p80_sccConvergenceMaxDeviation_iter(iteration) = pm_sccConvergenceMaxDeviation;
 p80_gmt_conv_iter(iteration) = pm_gmt_conv;
   if(p80_sccConvergenceMaxDeviation_iter(iteration) > cm_sccConvergence or p80_gmt_conv_iter(iteration) > cm_tempConvergence,
