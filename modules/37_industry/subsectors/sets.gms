@@ -546,6 +546,22 @@ $ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"
 $endif.cm_subsec_model_steel
   /
 
+routeProdData37   "Steel production routes in the production data f37_steelProductionByRoute"
+  /
+    bof         "Basic oxygen furnaces"
+    eaf_dri     "Electric arc furnaces charged with direct reduced iron"
+    eaf_scrap   "Electric arc furnaces charged with scrap"
+  /
+
+routeProd2tePrc37(routeProdData37,tePrc,opmoPrc)   "Mapping of the steel production routes in the data onto the processes making their final product"
+  /
+$ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"
+    bof       . bof . unheated
+    eaf_dri   . eaf . prim
+    eaf_scrap . eaf . sec
+$endif.cm_subsec_model_steel
+  /
+
 mat2ue(mat,all_in)   "Mapping of materials (final route products) onto the UE ces tree node the model is connected to"
   /
 $ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"

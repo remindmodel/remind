@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### input data/calibration
 
 
+- **37_industry** In the process-based steel model, take the historic production by route from remind-mfa (`f37_steelProductionByRoute.cs4r`).
+  [[#XXXX](https://github.com/remindmodel/remind/pull/XXXX)]
 - **core** Integrate POSTED to eventually replace values from `generisdata_tech.prn`
   [[#2547]([github.com/remindmodel/remind/pull/2547](https://github.com/remindmodel/remind/pull/2547))]
 - **core** New Fgas scenarios, including a new scenario format
