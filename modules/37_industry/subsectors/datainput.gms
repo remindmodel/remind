@@ -158,7 +158,7 @@ pm_energy_limit(out)$(NOT sum(in, ces_eff_target_dyn37(out,in))) = 0.;
 * gain" (e.g. 75 %) between baseline value and thermodynamic limit at a given
 * year (e.g. 2050).
 $ifthen.no_calibration "%CES_parameters%" == "load"   !! CES_parameters
-if (cm_startyear eq 2005,
+if (sm_optimizeHistory,
   execute_loadpoint "input.gdx"     p37_cesIO_baseline = vm_cesIO.l;
 else
   execute_loadpoint "input_ref.gdx" p37_cesIO_baseline = vm_cesIO.l;
@@ -763,7 +763,7 @@ $endif.cm_subsec_model_steel
 pm_specFeDem(tall,all_regi,all_enty,all_te,opmoPrc) = 0.;
 pm_outflowPrcHist(tall,all_regi,all_te,opmoPrc) = 0.;
 p37_matFlowHist(tall,all_regi,mat) = 0.;
-if (cm_startyear eq 2005,
+if (sm_optimizeHistory,
   loop(ttot$(ttot.val ge 2005 AND ttot.val le 2020),
 
     !! 2nd stage tech

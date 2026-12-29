@@ -1000,9 +1000,9 @@ tall    "time index, each year from 1900 to 3000"
 /
 
 ttot(tall)    "time index with spin-up, years between 1900 and 2150 with 5 to 20 years time steps"
-*** This set represents the periods that can be used in REMIND model equations. ttot is a subset of tall and contains only elements defined in tall.
-*** It includes both historical (1900-2000) and modeled years (2005-2150). Time steps are:
-***      5-year intervals from 1990 to 2060,
+*** This set represents the periods that can be used in REMIND model equations.
+*** It includes both spin-up (1900-2000, see tsu) and modeled years (2005-2150). The modeled years up to 2025 are historical, see tHist. Time steps are:
+***      5-year intervals from 1900 to 2060,
 ***     10-year intervals from 2060 to 2110,
 ***     20-year intervals from 2110 to 2150.
 /
@@ -1020,13 +1020,29 @@ t0(tall)    "start of modelling time, not optimization"
 
 t(ttot)     "optimisation time, years between cm_startyear and 2150 with 5 to 20 years time steps",
 *** This set includes only the active modeled years, which are the years from ttot greater than or equal to the model run year defined in cm_startyear.
-*** t is a subset of ttot and contains only elements defined in ttot.
 *** It is a dynamic set:
 ***    Values are calculated dynamically in GAMS, see a few lines below.
 ***    t may not be used in certain operations like declarations or equations including lag terms.
 
 tsu(ttot) "spin up-time before 2005",
-*** This set includes only the historical years of ttot: 1900, 1905, ..., 1995, 2000
+*** This set includes only the spin-up years of ttot: 1900, 1905, ..., 1995, 2000
+*** These years are not optimized. They mainly provide the past that the model needs in 2005, such as the age of existing power plants.
+
+tHist(ttot) "historical model periods"
+*** Historical means that the period is in the past and observed data exists. The years before 2005 are not included, see tsu.
+*** These are regular model years: in a run starting in 2005 they are optimized, but bounds and calibration keep them close to observed data.
+*** Independent of cm_startyear, i.e. unlike t it also contains the periods that are fixed to the reference run.
+*** Use tHist(t) to select only the historical periods that are optimized.
+*** If a dataset does not cover all of these periods, restrict the set where the data is used and state the reason in a comment.
+/
+    2005, 2010, 2015, 2020, 2025
+/
+
+tHistIEA(ttot) "historical model periods covered by the IEA energy balances"
+*** TODO: Extend this set once the balances cover 2025
+/
+    2005, 2010, 2015, 2020
+/
 
 opTimeYr "actual lifetime of a built technology in years"
 *** Must be as large as the maximum lifetime of a technology (which is 5/4 times the average lifetime)
@@ -1041,13 +1057,9 @@ opTime5(opTimeYr) "actual lifetime of a built technology in years - 5 years time
 
 ;
 
-t(ttot) $ (ttot.val ge cm_startyear) = Yes;
-tsu(ttot) $ (ttot.val lt 2005) = Yes;
+t(ttot)   = ttot.val ge cm_startyear;
+tsu(ttot) = ttot.val lt 2005;
 display ttot;
-
-
-
-
 
 ***-----------------------------------------------------------------------------
 ***-----------------------------------------------------------------------------

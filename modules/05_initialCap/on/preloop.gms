@@ -85,7 +85,7 @@ model initialcap2 / q05_eedemini, q05_ccapini /;
 ***---------------------------------------------------------------------------
 
 *** only run intialcap model if startyear is 2005
-if (cm_startyear eq 2005,
+if (sm_optimizeHistory,
 
 ***------------------------------------------------------------------------------
 *** Normalization of historical vintage structure - ESM
@@ -228,7 +228,7 @@ display vm_deltaCap.l;
 
 p05_aux_calccapLowerLimitSwitch(ttot)$(ttot.val < 2010) = 1;
 p05_aux_calccapLowerLimitSwitch(ttot)$(ttot.val > 2005) = 0;
-loop( ttot$( ( ttot.val > 2000 ) AND ( ttot.val < 2030 ) ),
+loop( tHist(ttot),
   pm_aux_capLowerLimit(te,regi,ttot) =
 ***cb early retirement for some fossil technologies
 *RP* assume no ER         (1 - vm_capEarlyReti(ttot,regi,te)) *
