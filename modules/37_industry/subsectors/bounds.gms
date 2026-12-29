@@ -128,7 +128,7 @@ v37_regionalWasteIncinerationCCSshare.up(t,regi) = p37_regionalWasteIncineration
 
 $ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"
 !! fix processes procudction in historic years
-if (cm_startyear eq 2005,
+if (sm_optimizeHistory,
     loop((ttot,regi,tePrc2opmoPrc(tePrc,opmoPrc))$(ttot.val ge 2005 AND ttot.val le 2020),
       vm_outflowPrc.fx(ttot,regi,tePrc,opmoPrc) = pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc);
     );

@@ -590,6 +590,7 @@ sm_globalBudget_absDev       "absolute deviation of global cumulated CO2 emissio
 
 sm_eps                       "small number: 1e-9 "  /1e-9/
 
+sm_optimizeHistory           "Boolean indicating if the run optimizes all historical periods itself, i.e. starts in t0 (1), or if periods before cm_startyear are fixed to a reference run (0)."
 sm_CES_calibration_iteration "current calibration iteration number, loaded from environment variable cm_CES_calibration_iteration"  /0/
 sm_magpieIter                "Count the number of MAgPIE iterations, starting with zero" /0/
 sm_magpieIterEnd             "Number of MAgPIE iterations that have to be performed. Equals the number of elements defined in the set magpieIter"
@@ -597,6 +598,7 @@ sm_updateMagpieData          "Boolean defined in core/presolve indicating if MAg
 ;
 
 sm_magpieIterEnd = card(magpieIter);
+sm_optimizeHistory = sum(t0, cm_startyear eq t0.val);
 
 
 *** calculate further conversion factors for emissions

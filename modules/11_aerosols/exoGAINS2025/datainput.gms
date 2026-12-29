@@ -82,7 +82,7 @@ $offdelim
 ;
 
 
-if (cm_startyear eq 2005,
+if (sm_optimizeHistory,
   Execute_Loadpoint 'input'      p11_cesIO = vm_cesIO.l;
 else
   Execute_Loadpoint 'input_ref'  p11_cesIO = vm_cesIO.l;

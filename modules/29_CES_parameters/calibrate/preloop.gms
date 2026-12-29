@@ -277,35 +277,37 @@ pm_cesdata(t,regi,in_29,"price")$(    (NOT (ord(t) le 1 OR ord(t) eq card(t)))
 *** Further smooth prices from 2005-2020 by calculating a linear fit
 *** price_fit = alpha + beta * t
 *** and then taking the arithmetic mean of the unsmoothed price and the linear fit
+*** (tHistIEA instead of tHist, as the calibrated quantities are projections after 2020)
+*** The last historical period (2020) enters the fit, but its own price is not adjusted
 
 *** compute beta = cov(price,t) / var(t)
 *** (search linear regression for more info)
 p29_beta(regi_dyn29(regi),in_29)$( ppf_29(in_29) )
-  = ( ((2020 - 2000) / 5)
-    * sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ),
+  = ( card(tHistIEA)
+    * sum(tHistIEA(ttot),
         ttot.val
       * pm_cesdata(ttot,regi,in_29,"price")
       )
-    - ( sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ), ttot.val)
-      * sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ),
+    - ( sum(tHistIEA(ttot), ttot.val)
+      * sum(tHistIEA(ttot),
           pm_cesdata(ttot,regi,in_29,"price")
         )
       )
     )
-  / ( ((2020 - 2000) / 5)
-    * sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ), sqr(ttot.val))
-    - sqr(sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ), ttot.val))
+  / ( card(tHistIEA)
+    * sum(tHistIEA(ttot), sqr(ttot.val))
+    - sqr(sum(tHistIEA(ttot), ttot.val))
     );
 
 *** compute alpha = avg(price) - beta * avg(t)
 p29_alpha(regi_dyn29(regi),in_29)$(ppf_29(in_29))
-  = ( sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ),
+  = ( sum(tHistIEA(ttot),
         pm_cesdata(ttot,regi,in_29,"price")
       )
     - p29_beta(regi,in_29)
-    * sum(ttot$( ttot.val ge 2005 AND ttot.val le 2020 ), ttot.val)
+    * sum(tHistIEA(ttot), ttot.val)
     )
-  / ((2020 - 2000) / 5);
+  / card(tHistIEA);
 
 Display p29_alpha, p29_beta;
 
@@ -313,13 +315,13 @@ Display p29_alpha, p29_beta;
 *** for entrp_frgt_lo (energy transport - freight transport - long distance)
 *** pass on to pm_cesdata and ensure the resulting price is positive
 
-loop (ttot$( ttot.val ge 2005 AND ttot.val lt 2020 ),
-  pm_cesdata(ttot,regi_dyn29(regi),"entrp_frgt_lo","price")
+loop (tHistIEA$( NOT tHistIEA.last ),
+  pm_cesdata(tHistIEA,regi_dyn29(regi),"entrp_frgt_lo","price")
   = max(
   1e-4,
-    ( pm_cesdata(ttot,regi,"entrp_frgt_lo","price")
+    ( pm_cesdata(tHistIEA,regi,"entrp_frgt_lo","price")
     + p29_alpha(regi,"entrp_frgt_lo")
-    + p29_beta(regi,"entrp_frgt_lo") * ttot.val
+    + p29_beta(regi,"entrp_frgt_lo") * tHistIEA.val
     )
   / 2
   );
@@ -338,12 +340,12 @@ display "after entrp_frgt_lo smoothening", pm_cesdata;
 
 *** for all other modes
 *** pass on to pm_cesdata and ensure the resulting price is positive
-loop (ttot$( ttot.val ge 2005 AND ttot.val lt 2020),
-  pm_cesdata(ttot,regi_dyn29(regi),in_29,"price")$(ppf_29(in_29) AND (NOT sameas(in_29, "entrp_frgt_lo")))
+loop (tHistIEA$( NOT tHistIEA.last ),
+  pm_cesdata(tHistIEA,regi_dyn29(regi),in_29,"price")$(ppf_29(in_29) AND (NOT sameas(in_29, "entrp_frgt_lo")))
   = max(
     1e-2,
-    ( pm_cesdata(ttot,regi,in_29,"price")
-      + p29_alpha(regi,in_29) + p29_beta(regi,in_29) * ttot.val
+    ( pm_cesdata(tHistIEA,regi,in_29,"price")
+      + p29_alpha(regi,in_29) + p29_beta(regi,in_29) * tHistIEA.val
       )
     / 2
   );

@@ -774,9 +774,12 @@ parameter
   cm_startyear              "first optimized modelling time step [year]"
 ;
   cm_startyear        = 2005;      !! def = 2005 for a baseline  !! regexp = 20[0-9](0|5)
-*' *  (2005): standard for baseline to check if model is well calibrated
-*' *  (2015): standard for all policy runs (eq. to fix2010), NDC, NPi and production baselines, especially if various baselines with varying parameters are explored
-*' *  (....): later start for delay policy runs, eg. 2025 for what used to be delay2020
+*' All periods from cm_startyear on are optimized (cf. set t). Earlier periods are fixed to the results of the reference run,
+*' so that scenarios with the same reference run share the same past.
+*'
+*' *  (t0, i.e, 2005): all periods are optimized and no reference run is needed. Standard for baselines such as NPi.
+*' *  (first non-historical year, i.e., 2030): standard for policy runs, e.g. NDC and carbon budget scenarios: periods until 2025 are fixed to the reference run, usually NPi
+*' *  (....): later start for delayed policy runs, e.g. 2035 or 2040. Any model period after 2005 can be used
 *'
 
 parameter

@@ -58,7 +58,8 @@ te_29_report(all_te)  "set of technologies to report on"
 
 *created in order to avoid xi negative in the latest periods. Should not be necessary with post-2100 reasonable FE pathways
 t_29(ttot)     "time steps considered in the calibration"
-  t_29hist(ttot) "historical periods from 2005 on. Used for setting the efficiencies of FE if calibrated at the UE level"
+*** t_29hist ends in 2015: 2020 already belongs to t_29scen. For all periods with historical energy data use tHistIEA.
+  t_29hist(ttot) "historical periods from 2005 to 2015. Used for setting the efficiencies of FE if calibrated at the UE level"
   t_29hist_last(ttot) "last historical period"
   t_29scen(ttot) "non historical periods in t_29"
   t_29_last(ttot) "last period of the calibration"
