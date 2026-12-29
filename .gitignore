@@ -20,10 +20,10 @@
 # ignore Mac OS files
 .DS_Store
 
-# Ignore everything in "input" folders
-input/
-!input/files
-!/scripts/input/
+# Ignore everything in "input" folders, except the "files" lists
+**/input/*
+!**/input/files
+!/scripts/input/**
 
 # Ignore everything in root "output" folder
 /output/

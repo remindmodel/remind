@@ -557,6 +557,19 @@ $offdelim
 p37_steel_secondary_max_share(t,regi)
   = f37_steel_secondary_max_share(t,regi,"%cm_GDPpopScen%");
 
+* Load historic steel production by route
+Parameter
+  f37_steelProductionByRoute(tall,all_regi,all_demScen,routeProdData37)   "historic crude steel production by route [Gt/yr]"
+  /
+$ondelim
+$include "./modules/37_industry/subsectors/input/f37_steelProductionByRoute.cs4r";
+$offdelim
+  /
+;
+
+p37_steelProductionByRoute(ttot,regi,routeProdData37)
+  = f37_steelProductionByRoute(ttot,regi,"%cm_demScen%",routeProdData37);
+
 Parameter p37_steel_secondary_share(tall,all_regi) "endogenous values to fix rounding issues with p37_steel_secondary_max_share";
 
 p37_steel_secondary_share(t,regi)
@@ -650,6 +663,19 @@ p37_specMatDem("bofscrap","bof","unheated") = sm_eps;                           
 p37_specMatDem("pigiron","bof","unheated")  = 1.03;                                           !! Source: Rough total of scrap and pigiron in JRC-BAT
 $endif.cm_subsec_model_steel
 
+p37_teMatShareHist(mat,all_te,opmoPrc) = 0.;
+$ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"
+!! An intermediate material (one that some process uses) with a single producer was made completely by it
+p37_teMatShareHist(mat,tePrc,opmoPrc)$(    tePrc2matOut(tePrc,opmoPrc,mat)
+                                       AND sum(tePrc2matOut(tePrc2,opmoPrc2,mat), 1) eq 1
+                                       AND sum(tePrc2matIn(tePrc2,opmoPrc2,mat), 1) ) = 1.;
+!! Materials with several producers:
+!!   DRI
+!!     Coal-based DRI (e.g. in India) is booked as natural-gas-based, as REMIND has no coal-based direct reduction
+!!     Also assume that historical H2-based DRI is negligible
+p37_teMatShareHist("driron","idr","ng") = 1.;
+$endif.cm_subsec_model_steel
+
 *** --------------------------------
 
 !!TODO: Think about accounting of integrated plants / casting & rolling
@@ -716,22 +742,6 @@ loop(ppfUePrc(in),
 );
 
 *** --------------------------------
-p37_teMatShareHist(tePrc,opmoPrc,mat) = 0.;
-$ifthen.cm_subsec_model_steel "%cm_subsec_model_steel%" == "processes"
-p37_teMatShareHist("bof","unheated","prsteel") = 1.;
-p37_teMatShareHist("eaf","sec","sesteel") = 1.;
-$endif.cm_subsec_model_steel
-loop(matFin(mat),
-  if(abs(sum((tePrc,opmoPrc),p37_teMatShareHist(tePrc,opmoPrc,mat))-1.) gt sm_eps,
-    display p37_teMatShareHist;
-    abort "p37_teMatShareHist must add to one for each matFin";
-  );
-);
-if(sum((tePrc,opmoPrc,mat)$(not matFin(mat)), p37_teMatShareHist(tePrc,opmoPrc,mat)) gt sm_eps,
-  display p37_teMatShareHist;
-  abort "p37_teMatShareHist must only be non-zero for matFin";
-);
-*** --------------------------------
 s37_shareHistFeDemPenalty = 0.6;
 *** --------------------------------
 
@@ -762,29 +772,21 @@ $endif.cm_subsec_model_steel
 
 pm_specFeDem(tall,all_regi,all_enty,all_te,opmoPrc) = 0.;
 pm_outflowPrcHist(tall,all_regi,all_te,opmoPrc) = 0.;
-p37_matFlowHist(tall,all_regi,mat) = 0.;
 if (cm_startyear eq 2005,
   loop(ttot$(ttot.val ge 2005 AND ttot.val le 2020),
-
-    !! 2nd stage tech
-    loop(mat2ue(mat,in),
-      p37_matFlowHist(ttot,regi,mat) = pm_fedemandInd(ttot,regi,in) / p37_mat2ue(mat,in) * p37_ue_share(mat,in);
-      loop(tePrc2matOut(tePrc,opmoPrc,mat),
-        pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc) = p37_matFlowHist(ttot,regi,mat) * p37_teMatShareHist(tePrc,opmoPrc,mat);
-      );
+    !! the production of the final products is given by the prescribed production data for each route.
+    loop(routeProd2tePrc37(routeProdData37,tePrc,opmoPrc),
+      pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc) = p37_steelProductionByRoute(ttot,regi,routeProdData37);
     );
 
-    !! 1st stage tech
-    !! TODO: simply do this loop several times to fill more than two stages?
-    loop((tePrc1,opmoPrc1,mat)$(
-                    sum((tePrc2,opmoPrc2), tePrc2matIn(tePrc2,opmoPrc2,mat))
-                AND tePrc2matOut(tePrc1,opmoPrc1,mat)),
-      p37_matFlowHist(ttot,regi,mat)
-        = sum((tePrc2matOut(tePrc1,opmoPrc1,mat),
-               tePrc2matIn(tePrc2,opmoPrc2,mat)),
-            !!TODO: enable p37_teMatShareHist here, too (has to be defined, though)
-            p37_specMatDem(mat,tePrc2,opmoPrc2) * pm_outflowPrcHist(ttot,regi,tePrc2,opmoPrc2) );
-      pm_outflowPrcHist(ttot,regi,tePrc1,opmoPrc1) = p37_matFlowHist(ttot,regi,mat);
+    !! the historic producers of an intermediate material produce their share of what the processes
+    !! using it need. Each pass fills one more stage, going backwards from the final products.
+    for (sm_tmp = 1 to card(mat),
+      p37_matDemHist(ttot,regi,mat)
+        = sum(tePrc2matIn(tePrc,opmoPrc,mat),
+            p37_specMatDem(mat,tePrc,opmoPrc) * pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc) );
+      pm_outflowPrcHist(ttot,regi,tePrc,opmoPrc)$( sum(mat, p37_teMatShareHist(mat,tePrc,opmoPrc)) )
+        = sum(mat, p37_teMatShareHist(mat,tePrc,opmoPrc) * p37_matDemHist(ttot,regi,mat));
     );
 
     loop((entyFe,ppfUePrc),
