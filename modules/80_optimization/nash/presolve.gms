@@ -12,7 +12,7 @@
 loop(ttot $ (ttot.val >= 2005),
 *** For feasible regions, store the value of last iteration (infeasible regions keep their last feasible values)
   loop(regi $ (pm_SolNonInfes(regi) = 1),
-    p80_effGr0(ttot,regi,in) = pm_cesdata("2005",regi,in,"eff") * vm_effGr.l(ttot,regi,in);
+    p80_effGr0(ttot,regi,in)        = pm_cesdata("2005",regi,in,"eff") * vm_effGr.l(ttot,regi,in);
     p80_fuExtr0(ttot,regi,enty,rlf) = vm_fuExtr.l(ttot,regi,enty,rlf);
     p80_co2eq0(ttot,regi)           = vm_co2eq.l(ttot,regi);
     p80_capCum0(ttot,regi,teLearn)  = vm_capCum.l(ttot,regi,teLearn);
