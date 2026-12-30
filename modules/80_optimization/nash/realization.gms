@@ -9,7 +9,7 @@
 *' @description
 *' In Nash mode, regions are optimised independently (in parallel), and global trade prices are updated between iterations.
 *' Each iteration follows the same structure:
-*'  - regions optimise their welfare independantly, trading primary energy, goods and permits using fixed global prices
+*'  - regions optimise their welfare independently, trading primary energy, goods and permits using fixed global prices
 *'  - global prices adjust to aim for equality between global imports and exports (market-clearing condition)
 *'  - various convergence criteria are checked: market clearing, regional targets, optimality, sufficient iterations, etc.
 *' Once convergence is reached, the run stops and outputs its final solution.
