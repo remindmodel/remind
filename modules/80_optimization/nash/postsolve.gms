@@ -89,7 +89,7 @@ pm_pvp(t,trade80) =
 
 *' When markets are reasonably cleared, start fading out price anticipation (doing this too early may lead to diverging markets)
 if(s80_fadeoutPriceAnticip_firstIter = 0
-   and smax(trade80, p80_surplusMax_iter(tradePe,iteration,"2150") - p80_surplusMaxTolerance(trade80) * 10) < 0,
+   and smax(trade80, p80_surplusMax_iter(trade80,iteration,"2150") - p80_surplusMaxTolerance(trade80) * 10) < 0,
     s80_fadeoutPriceAnticip_firstIter = iteration.val;
 );
 if(s80_fadeoutPriceAnticip_firstIter > 0,
@@ -252,7 +252,7 @@ $ifthen.NDC "%carbonprice%" == "NDC"
 $ifthen.targetCheck  "%cm_NDC_TargetCheckConv%" == "on"
 *' criterion "NDC": NDC emissions targets are not reached in certain regions
 activeConvMessage80("NDC") = YES;
-*** pm_NDCEmiTargetDeviation is the difference between actual emissions and target emissions normalized by target emissions. 
+*** pm_NDCEmiTargetDeviation is the relative difference between actual emissions and target emissions. 
 *** A positive (resp. negative) value means that actual emissions are higher (resp. lower) than target.
 *** The convergence criterion is that deviation is at most cm_NDC_target_DevTol. 
 *** If CO2 price is at limit (within some 2% tolerance), then the convergence criterion is not applied,
@@ -389,8 +389,8 @@ if(showMessage80("IterationNumber"),
 );
 
 if(showMessage80("infes"),
-  display "#### 1.) Infeasibilities found in at least some regions in the last iteration. Please check parameter p80_repy for details. ";
-  display "#### Try a different gdx, or re-run the optimization with cm_nash_mode set to debug in order to debug the infes.";
+  display "#### 1.) Infeasibilities found in at least some regions. Check parameter p80_repy above for details. ";
+  display "#### Starting from a different gdx may solve the problem. Otherwise, you may use a debug run (cm_nash_mode=1).";
 );
 
 if(showMessage80("surplus"),

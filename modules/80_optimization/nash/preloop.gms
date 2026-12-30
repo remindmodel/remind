@@ -22,7 +22,7 @@ Execute_Loadpoint 'input' vm_prodPe.l = vm_prodPe.l;
 
 *** Replace invalid input_gdx prices by fallback prices from input/prices_NASH.inc
 $include "./modules/80_optimization/nash/input/prices_NASH.inc";
-loop(trade80 $ (pm_pvp(ttot,trade80) = NA or pm_pvp(ttot,trade80) < 1e-12 or pm_pvp(ttot,trade80) > 0.1),
+loop((ttot,trade80) $ (pm_pvp(ttot,trade80) = NA or pm_pvp(ttot,trade80) < 1e-12 or pm_pvp(ttot,trade80) > 0.1),
   pm_pvp(ttot,trade80) = p80_pvpFallback(ttot,trade80);
   display 'Nash: Info: input_gdx contains invalid prices, using fallback prices in input/prices_NASH.inc. The runs may stil converge. ';
 );
@@ -61,8 +61,8 @@ p80_regiMarketVolume(t,regi,trade80) = max(sm_eps, p80_regiMarketVolume(t,regi,t
 display p80_Xport0, p80_Mport0, p80_regiMarketVolume;
 
 
-*** EMIOPT
 $ifthen.emiopt %emicapregi% == 'none' 
+*** EMIOPT
 if(cm_emiscen = 6,
   pm_budgetCO2eq(regi) = pm_shPerm("2050",regi) * sm_budgetCO2eqGlob;
   display pm_shPerm, sm_budgetCO2eqGlob, pm_budgetCO2eq;
