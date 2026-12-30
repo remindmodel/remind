@@ -25,7 +25,7 @@ else !! successful convergence
 	display "#### Residual market surpluses in 2100:",  p80_surplusMax2100;
 	display "#### Residual market tolerance:", p80_surplusMaxTolerance;
 );
-display "#### See residual market surplus in 'Trade convergence indicators' above (p80_defic_...).";
+display "#### See residual market surplus in 'Trade convergence indicators' above (p80_intertempMarketResidual).";
 display "################################################################################################";
 display "################################################################################################";
 
@@ -49,7 +49,7 @@ putclose prices_NASH;
 *** The file is formated in columns as follows: | Scenario | Region | Year | Iteration | Market | surplus | price |  ..
 file nash_info_convergence / "nash_info_convergence.csv" / ;
 put nash_info_convergence;
-put 'Scenario',',','Region',',','Year',',','Iteration',',',"Market",",","p80_surplus",",","p80_pvp_iter",",","p80_surplusMax_iter",",","p80_surplusMaxRel",",":0 ;
+put 'Scenario',',','Region',',','Year',',','Iteration',',',"Market",",","p80_surplus",",","p80_pvp_iter",",","p80_surplusMax_iter",",":0 ;
 put /;
 loop(ttot $ (ttot.val >= 2005),
   loop(iteration $ (iteration.val <= o_iterationNumber),
@@ -62,7 +62,6 @@ loop(ttot $ (ttot.val >= 2005),
 	    put p80_surplus(ttot,trade80,iteration):12:8,",";
 	    put p80_pvp_iter(ttot,trade80,iteration):12:8,"," ;
 	    put p80_surplusMax_iter(trade80,iteration,ttot):12:8,",";
-	    put p80_surplusMaxRel(trade80,iteration,ttot):12:8,",";
 	    put /;
   	);
   );

@@ -77,7 +77,7 @@ until card(p80_handle) = 0;
 regi(all_regi) = YES;
 
 *** remember the objective value of the last optimal solution of each region (for the status-7 workaround in postsolve)
-p80_repyLastOptim(regi,"objval") $ (p80_repy_thisSolitr(regi,"modelstat") = 2) = p80_repy_thisSolitr(regi,"objval");
+p80_nashObjVal_lastOptim(regi) $ (p80_repy_thisSolitr(regi,"modelstat") = 2) = p80_repy_thisSolitr(regi,"objval");
 
 putclose foo_msg;  
 *** This putclose makes foo_msg the last "active" put file so that GAMS uses the foo_msg formating (namely F-format, not scientific E-format)
@@ -91,7 +91,7 @@ loop(regi,
   );
 );
 
-*** internal nash helper parameters: region has a usable solution (optimal or intermediate non-optimal); non-optimal solution (status 7)
+*** Record whether a region has a usable solution (optimal or intermediate non-optimal) and a non-optimal solution (status 7)
 pm_SolNonInfes(regi) = 1 $ (p80_repy(regi,"modelstat") = 2 or p80_repy(regi,"modelstat") = 7);
 p80_SolNonOpt(regi)  = 1 $ (p80_repy(regi,"modelstat") = 7);
 
@@ -115,10 +115,7 @@ loop((regi,solveinfo80) $ p80_repy_thisSolitr(regi,solveinfo80),
 
 put_utility "msg" / "Solve overview: The following are the results for iteration " iteration.tl:3:0  " , sol_itr " sol_itr.tl:3:0 ;
 display o_modelstat;
-display p80_repy;
-display p80_repy_thisSolitr;
-display p80_repy_iteration;
-display p80_repy_nashitr_solitr;
+display p80_repy, p80_repy_thisSolitr, p80_repy_iteration, p80_repy_nashitr_solitr;
 
 
 *** EOF ./modules/80_optimization/nash/solve.gms
