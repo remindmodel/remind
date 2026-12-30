@@ -8,8 +8,8 @@
 
 *' @equations
 
-q80_netXport(ttot,regi,trade80) $ (ttot.val >= 2005) ..
-  v80_netXport(ttot,regi,trade80) =e= vm_Xport(ttot,regi,trade80) - vm_Mport(ttot,regi,trade80);
+q80_netXport(t,regi,trade80) ..
+  v80_netXport(t,regi,trade80) =e= vm_Xport(t,regi,trade80) - vm_Mport(t,regi,trade80);
 
 
 *' Price anticipation mechanism: a region anticipates that increasing its own exports compared to previous iteration
