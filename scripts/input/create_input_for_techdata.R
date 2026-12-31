@@ -35,7 +35,7 @@ configPostedVersion <- function(remindPath = ".") {
 runUv <- function(args, remindPath) {
   if (! nzchar(Sys.which("uv"))) {
     stop("uv was not found on your PATH, it is needed to run REMIND and its POSTED integration. Options:\n\n",
-         "  1: Install uv (<https://docs.astral.sh/uv/get-started/installation/> and restart your shell.\n\n    or\n\n",
+         "  1: Install uv (<https://docs.astral.sh/uv/getting-started/installation> and restart your shell.\n\n    or\n\n",
          "  2: Use the piam-apptainer, which already contains it.\n\n")
   }
   processx::run("uv", args, wd = remindPath, error_on_status = FALSE)
