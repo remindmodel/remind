@@ -7,19 +7,27 @@
 *** SOF ./modules/80_optimization/nash/realization.gms
 
 *' @description
-*' Unlike in Negishi-mode, each region forms its own optimization problem in Nash mode.
-*' Regions trade on goods and resource markets, but market-clearing conditions are not part of the optimization itself.
-*' Instead, the Nash-algorithm iteratively computes solutions for all regions including their trade patterns, and adjusts prices such that the surplus on global markets vanishes.
-*' Initial values for trade patterns, prices etc. are taken from the gdx (input.gdx).
+*' In Nash mode, regions are optimised independently (in parallel), and global trade prices are updated between iterations.
+*' Each iteration follows the same structure:
+*'  - regions optimise their welfare independently, trading primary energy, goods and permits using fixed global prices
+*'  - global prices adjust to aim for equality between global imports and exports (market-clearing condition)
+*'  - various convergence criteria are checked: market clearing, regional targets, optimality, sufficient iterations, etc.
+*' Once convergence is reached, the run stops and outputs its final solution.
 *'
-*' Potential benefits of a Nash-solution are a massive reduction in run-time (convergence within a few hours), and more flexibility in treating inter-regional externalities.
-*' Learning-by-doing technologies (learnte) are included by default and cause an inter-regional spill-over. This causes a welfare difference between the solution in Nash- and Negishi-mode.
-*' In Nash-mode, a subsidy on the investment cost of learning technologies can be used to internalize this spill-over externality. This subsidy is implemented in the module 22_subsidizeLearning.
+*' Initial values for trade patterns, prices etc. are taken from path_gdx (input.gdx), or from input/prices_NASH.inc as a fallback.
 *'
-*' Without internalizing the learning-by-doing spill-over due to the global learning curve, Nash and Negishi solution differ. This is the case in the default setting of the corresponding module:
-*' cfg$gms$subsidizeLearning <- "off"
-*' In Nash-mode, the subsidy internalizing this externality can be calculated.
-*' When activated by cfg$gms$subsidizeLearning <- "globallyOptimal" the Nash solution should be equivalent to the Negishi solution.
+*' Price update: if a certain trade has a positive surplus, it means that the global price is too high and should be reduced.
+*'   Price corrections apply for each time step (yearly) and for the entire time horizon (intertemporal); they are
+*'   proportional to the market surplus and an elasticity parameter.
+*'
+*' Stabilisation mechanisms: two mechanisms dampen the price corrections to avoid large variations or oscillations between
+*'   iterations (see equations.gms). Quadratic adjustment costs penalise regions for deviating from their trade patterns of the
+*'   previous iteration. Price anticipation makes regions underestimate the price changes so that their trade response is smoother.
+*'   Both mechanisms fade out over iterations when trade patterns stabilise.
+*'
+*' Inter-regional spill-over: for learning-by-doing technologies (teLearn), every region benefits from the learning
+*'   achieved in other regions. To internalise this externality, the module 22_subsidizeLearning implements a subsidy
+*'   on the investment cost of learning technologies.
 
 *####################### R SECTION START (PHASES) ##############################
 $Ifi "%phase%" == "sets" $include "./modules/80_optimization/nash/sets.gms"

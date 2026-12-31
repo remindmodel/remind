@@ -481,9 +481,9 @@ parameter
 *' *  (2): parallel  - all regions are run in parallel
 *'
 parameter
-  cm_iteration_max          "number of iterations, if optimization is set to negishi or testOneRegi; is overwritten in Nash mode, except if cm_nash_autoconverge is set to 0"
+  cm_iteration_max "Maximum number of iterations. Run may converge earlier when cm_nash_autoconverge > 0."
 ;
-  cm_iteration_max       = 1;     !! def = 1
+  cm_iteration_max = 100;     !! def = 100
 *'
 parameter
   cm_abortOnConsecFail      "number of iterations of consecutive infeasibilities/failures to solve for one region, after which the run automatically switches to serial debug mode"
@@ -513,9 +513,9 @@ parameter
 ;
   cm_nash_autoconverge   = 1;     !! def = 1  !! regexp = [0-3]
 *' * (0): manually set number of iterations by adjusting cm_iteration_max
-*' * (1): run until solution is sufficiently converged  - coarse tolerances, quick solution.  ! do not use in production runs !
-*' * (2): run until solution is sufficiently converged  - fine tolerances, for production runs.
-*' * (3): run until solution is sufficiently converged using very relaxed targets  - very coarse tolerances, two times higher than option 1. ! do not use in production runs !
+*' * (1): run until solution is sufficiently converged: default tolerance, for quick solution, not recommended in production runs.
+*' * (2): run until solution is sufficiently converged: fine tolerance (0.2x option 1), for production runs.
+*' * (3): run until solution is sufficiently converged: coarse tolerance (2x option 1), do not use in production runs!
 *'
 
 parameter
@@ -1276,6 +1276,11 @@ parameter
   cm_DevPriceAnticip_tolFactor = 0.1;  !! def = 0.1, i.e. price-anticipation deviations until 2100 must be below 10% of the goods imbalance threshold
 *'
 parameter
+  cm_priceAnticip_fadeoutRate "nash: decay base of the price anticipation fade-out per iteration, once markets are roughly cleared (between 0 and 1, lower means faster fade-out)."
+;
+  cm_priceAnticip_fadeoutRate = 0.7;  !! def = 0.7  !! regexp = 0.[0-9]+
+*'
+parameter
   cm_flex_tax                 "switch for enabling flexibility tax"
 ;
   cm_flex_tax = 1;  !! def = 1  !! regexp = 0|1
@@ -1918,6 +1923,20 @@ $setglobal cm_adj_seed_multiplier  off
 *** A note on adjustment cost changes: A common practice of changing the adjustment cost parameterization is by using the same factor to
 *** increase the adjustment cost coefficent and to decrease the adjustment cost seed value at the same time.
 $setglobal cm_adj_coeff_multiplier  off
+
+*** cm_80_elastYearly "nash: replace the yearly price adjustment elasticity p80_priceElasticity_yearly for the listed trade items."
+***   def <- "off" = use default values. Or list of items with values (ex. "peoil 0.4, good 0.35"). Use eps for zero.
+$setglobal cm_80_elastYearly  off
+*** cm_80_elastIntertemp "nash: replace the intertemporal price adjustment elasticity p80_priceElasticity_intertemp for the listed trade items."
+***   def <- "off" = use default values. Or list of items with values (ex. "perm 0.02"). Use eps for zero.
+$setglobal cm_80_elastIntertemp  off
+*** cm_80_costAdj "nash: replace the adjustment cost factor p80_costAdjNash_factor for the listed trade items."
+***   def <- "off" = use default values. Or list of items with values (ex. "good 200, pecoal 100"). Use eps for zero.
+$setglobal cm_80_costAdj  off
+*** cm_80_anticipStrength "nash: replace the price anticipation strength p80_priceAnticipStrength for the listed trade items."
+***   def <- "off" = use default values. Or list of items with values (ex. "good eps, peoil 0.05"). Use eps for zero (switches anticipation off).
+$setglobal cm_80_anticipStrength  off
+
 *** cm_inco0Factor "change investment costs. [factor]."
 *' *  (off): no scale-factor, use default investment costs (inco0) values
 *' *  (any value ge 0) list of techs with respective factor to change inco0 value by a multiplication factor. (e.g. "ccsinjeon 0.5,bioigccc 0.66)

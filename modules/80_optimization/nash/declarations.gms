@@ -6,139 +6,126 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/80_optimization/nash/declarations.gms
 
-parameter
-*LB* parameters for ajustments within one iteration. These cause price anticipation
-p80_etaXp(all_enty)                         "Parameter governing price anticipation on commodity markets"
+*** Note on units of trade items: TWa for primary energy (uranium: Mt Ur), T$ for good, GtC for permits
 
-
-*LB* parameters for ajustments between different iterations
-p80_etaLT(all_enty)                         "long term price ajustment elasticity "
-p80_etaST(all_enty)                         "short term price ajustment elasticity"
-
-*AJS*  adjustment costs between iterations
-p80_etaAdj(all_enty)                        "Adjustment costs for changes of trade pattern between iterations"
-
-***prices
-p80_pvp_itr(ttot,all_enty,iteration)        "Price on commodity markets per iteration",
-p80_pvpFallback(ttot,all_enty)              "Helper parameter. Price path from input/prices_NASH.inc. Only used if reading prices from gdx fails.",
-
-p80_normalizeLT(all_enty)                   "Aggregated intertemporal  market volume",
-p80_normalize0(ttot,all_regi,all_enty)      "Normalization parameter for market volume"
-
-***parameter containing the respective level values from last iteration (the first set of values taken from gdx in the first iteration, respectively)
-p80_Mport0(tall,all_regi,all_enty)          "Imports in last iteration"
-p80_surplus(tall,all_enty,iteration)        "Surplus on commodity market",
-p80_defic_trade(all_enty)                   "Surplus in monetary terms over all times on commodity markets [trillion US$2017]",
-p80_defic_sum(iteration)                    "Surplus in monetary terms over all times on all commodity markets combined [trillion US$2017] (NOTE: to compare this number with the Negishi defic_sum, divide by around 100)",
-p80_defic_sum_rel(iteration)                "Surplus monetary value over all times on all commodity markets combined, normalized to consumption [%]",
-
-*LB* diagnostic parameters
-p80_etaLT_correct(all_enty,iteration)       "long term price correction factor in percent"
-p80_etaST_correct(tall,all_enty,iteration)  "short term price correction factor in percent"
-
-*** RP parameters to track model results over iterations to help diagnose convergence problems
-*** Trade
-p80_Mport_iter(ttot,all_regi,all_enty,iteration)          "Imports over iterations"
-p80_Xport_iter(ttot,all_regi,all_enty,iteration)          "Exports over iterations"
-p80_prodPe_iter(ttot,all_regi,all_enty,iteration)         "PE production over iterations"
-p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration)     "Fuel extraction over iterations"
-
-
-
-p80_etaST_correct_safecopy(tall,all_enty,iteration)       "auxiliary parameter to remember short term price correction factor in percent, before new convergence adjustments"
-o80_counter_iteration_trade_ttot(ttot,all_enty,iteration) "auxiliary parameter to display in which iteration and for which item (ttot, trade) additional convergence measures were taken"
-o80_trackSurplusSign(ttot,all_enty,iteration)             "auxiliary parameter to track how long the surplus for an item (ttot, trade) had the same sign over iterations"
-o80_SurplusOverTolerance(ttot,all_enty,iteration)         "auxiliary parameter to track in which iterations which item surpassed the tolerance (positive/negative)"
-
-
-p80_surplusMax_iter(all_enty,iteration,tall)    "Diagnostics for Nash: Worst residual market surplus until given year, absolute value. [TWa, trillion Dollar, GtC]"
-p80_surplusMax2100(all_enty)               "Worst residual market surplus until 2100, absolute value. [TWa, trillion Dollar, GtC]"
-p80_surplusMaxRel(all_enty,iteration,tall) "Diagnostics for Nash: Worst residual market surplus until given year, in per cent."
-p80_surplusMaxTolerance(all_enty)          "maximum tolerable residual value of absolute market surplus in 2100."
-
-p80_taxrev0(tall,all_regi)                 "vm_taxrev from last iteration"
-p80_taxrev_agg(tall,iteration)             "vm_taxrev globally from last iteration"
-
-
-p80_handle(all_regi)                       "parallel mode handle parameter"
-p80_repy(all_regi,solveinfo80)             "summary report from solver "
-p80_repy_iteration(all_regi,solveinfo80,iteration) "summary report from solver in iteration"
-p80_repyLastOptim(all_regi,solveinfo80)    "p80_repy from last iteration"
-p80_repy_thisSolitr(all_regi,solveinfo80)    "p80_repy from the current solitr - only shows results for regions that were run in this solItr"
-p80_repy_nashitr_solitr(all_regi,solveinfo80,iteration,sol_itr)   "summary report from solver in nash iteration and solver iteration"
-p80_messageFailedMarket(tall,all_enty)     "nash display helper"
-p80_messageShow(convMessage80)             "nash display helper"
-p80_trackConsecFail(all_regi)              "Parameter to keep track of consecutive solve failures of regions in Nash mode."
-
-p80_curracc(ttot,all_regi)                 "current account"
-
-p80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "Price change of a trade good due to the price anticipation effect. [Percent]"
-o80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "only for display: Price change of a trade good due to price anticipation. If nothing is displayed, all values are <0.1%. [Percent, rounded to 0.1%]"
-o80_PriceChangePriceAnticipRegMaxIter(ttot,iteration)   "only for display: Largest absolute value of o80_PriceChangePriceAnticipReg until 2100/2150, tracked over iteration. [Percent, rounded to 0.1%]"
-p80_DevPriceAnticipReg(ttot,all_enty,all_regi)          "Deviation of the yearly monetary export/import expenditure due to price change anticipation effect. [trillion Dollar]"
-p80_DevPriceAnticipGlob(ttot,all_enty)                  "Global sum of p80_DevPriceAnticipReg. [trillion Dollar]"
-p80_DevPriceAnticipGlobIter(ttot,all_enty,iteration)    "Track p80_DevPriceAnticipGlob over iterations. [trillion Dollar]"
-p80_DevPriceAnticipGlobAll(ttot)                        "p80_DevPriceAnticipGlob summed over all trade goods. [trillion Dollar]"
-p80_DevPriceAnticipGlobMax(ttot,all_enty)               "Max of p80_DevPriceAnticipGlob until the given year. [trillion Dollar]"
-p80_DevPriceAnticipGlobAllMax(ttot)                     "Max of p80_DevPriceAnticipGlobAll until the given year. [trillion Dollar]"
-p80_DevPriceAnticipGlobMax2100Iter(all_enty,iteration)  "Track the 2100 value of p80_DevPriceAnticipGlobMax over iterations. [trillion Dollar]"
-p80_DevPriceAnticipGlobAllMax2100Iter(iteration)        "Track the 2100 value of p80_DevPriceAnticipGlobAllMax over iterations. [trillion Dollar]"
-
-*EMIOPT relevant
-p80_eoMargPermBudg(all_regi)               "marginal of permit budget restriction"
-p80_eoMargEmiCum(all_regi)                 "marginal of cumulative emissions"
-
-p80_eoMargAverage                          "global average of marginals from nash budget equation"
-p80_eoMargDiff(all_regi)                   "scaled deviation of regional marginals from global average"
-p80_eoDeltaEmibudget                       "total change in permit budget"
-p80_eoEmiMarg(all_regi)                    "weighted marginal utility of emissions"
-p80_eoWeights(all_regi)                    "welfare weights"
-
-p80_eoMargDiffItr(all_regi,iteration)      "scaled deviation of regional marginals from global average"
-p80_eoEmibudget1RegItr(all_regi,iteration) "corrected regional permit budgets"
-p80_eoEmibudgetDiffAbs(iteration)          "convergence indicator"
-p80_count                                  "count regions with feasible solution"
-
-p80_SolNonOpt(all_regi)                    "solve status"
-
-pm_fuExtrForeign(ttot,all_regi,all_enty,rlf) "foreign fuel extraction"
-
-p80_convNashTaxrev_iter(iteration,ttot,all_regi) "deviation of tax revenue relative to GDP per iteration, thus 0.01 means 1 percent [1]"
-p80_convNashObjVal_iter(iteration,all_regi)          "deviation of objective value to objective value from last iteration per iteration"
-p80_fadeoutPriceAnticip_iter(iteration)           "Helper parameter, describes fadeout of price anticipation during iterations per iteration"
-$ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"
-p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup)      "deviation of current iteration quantity target from target per iteration - relative for total targets, absolute (= share points) for share targets"
-$endif.cm_implicitQttyTarget
-p80_globalBudget_absDev_iter(iteration)           "absolute deviation of global cumulated CO2 emissions budget from target budget"
-p80_regionalBudget_absDev_iter(iteration,all_regi) "absolute deviation of regional cumulated CO2 emissions target budgets"
-p80_sccConvergenceMaxDeviation_iter(iteration)    "max deviation of SCC from last iteration per iteration [percent]"
-p80_gmt_conv_iter(iteration)                      "global mean temperature convergence per iteration"
+scalars
+sm_fadeoutPriceAnticip            "Value of price anticipation fadeout (between 0 and 1)" /1/
+s80_fadeoutPriceAnticip_firstIter "Iteration in which price anticipation fadeout starts" /0/
+s80_runInDebug                    "Boolean: 1 if regions stayed infeasible in nash and debug mode started automatically after the parallel mode" /0/
 ;
 
-positive variable
-*AJS* Adjustment costs for Nash trade algorithm.  Only non-zero in the Nash_test realization of 80_optimization module.
-vm_costAdjNash(ttot,all_regi)               "Adjustment costs for deviation from the trade structure of the last iteration."
+parameters
+*** Algorithm settings
+p80_surplusMaxTolerance(all_enty)             "Maximum tolerable absolute residual market surplus in 2100 [TWa, T$, GtC]"
+p80_costAdjNash_factor(all_enty)              "Strength of adjustment costs that limit trade patterns between iterations"
+p80_priceAnticipStrength(all_enty)            "Strength of price anticipation that makes a region dampen its reaction to price changes between iterations"
+p80_priceElasticity_yearly(all_enty)          "Yearly price adjustment elasticity"
+p80_priceElasticity_intertemp(all_enty)       "Intertemporal price adjustment elasticity"
+
+*** Values of the last iteration, used in the next iteration
+p80_Xport0(tall,all_regi,all_enty)            "Exports (vm_Xport) [TWa, T$, GtC]"
+p80_Mport0(tall,all_regi,all_enty)            "Imports (vm_Mport) [TWa, T$, GtC]"
+p80_netXport0(tall,all_regi,all_enty)         "Net exports (v80_netXport) [TWa, T$, GtC]"
+p80_taxrev0(tall,all_regi)                    "Tax revenue (vm_taxrev) [T$]"
+p80_fuExtr0(ttot,all_regi,all_enty,rlf)       "Fuel extraction (vm_fuExtr) [TWa, uranium: Mt Ur]"
+p80_co2eq0(ttot,all_regi)                     "Total greenhouse gas emissions (vm_co2eq) [GtCeq]"
+p80_capCum0(ttot,all_regi,all_te)             "Cumulated capacity of learning technologies (vm_capCum) [TW or GtC/yr]"
+
+*** Market volumes and surpluses
+p80_regiMarketVolume(ttot,all_regi,all_enty)   "Regional market volume of a trade item [TWa, T$, GtC]"
+p80_globMarketVolume(ttot,all_enty)            "Global market volume of a trade item [TWa, T$, GtC]"
+p80_surplus(tall,all_enty,iteration)           "Global market surplus of a trade item (total exports minus total imports) [TWa, T$, GtC]"
+p80_intertempSurplusRevenue(all_enty)          "Intertemporal value of the global market surplus [T$]"
+p80_intertempMarketRevenue(all_enty)           "Intertemporal value of the global market volume [T$]"
+p80_intertempMarketResidual(all_enty)          "Intertemporal absolute sum of the global market surplus [T$]"
+p80_intertempMarketResidual_percent(iteration) "p80_intertempMarketResidual of all markets, normalised to consumption [%]"
+p80_marketFailed(tall,all_enty)                "Boolean: 1 if the market surplus is beyond tolerance in the current iteration"
+
+*** Price correction between iterations
+p80_pvpFallback(ttot,all_enty)                     "Fallback price path from input/prices_NASH.inc, only used if reading prices from gdx fails [T$/TWa, uranium: T$/Mt Ur, perm: T$/GtC]"
+p80_priceCorrect_intertemp(all_enty,iteration)     "Intertemporal price correction factor"
+p80_priceCorrect_yearly(tall,all_enty,iteration)   "Yearly price correction factor"
+p80_priceCorrect_stepSize(tall,all_enty,iteration) "Multiplier of the yearly price correction factor when the surplus keeps its sign over several iterations"
+p80_surplusSignCounter(ttot,all_enty,iteration)    "Number of consecutive iterations in which the surplus had the same sign"
+
+*** Price anticipation diagnostics
+p80_fadeoutPriceAnticip_iter(iteration)                 "Fadeout of price anticipation (sm_fadeoutPriceAnticip) per iteration (between 0 and 1)"
+p80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "Price change of a trade item due to price anticipation [%]"
+o80_PriceChangePriceAnticipReg(ttot,all_enty,all_regi)  "Price change due to price anticipation, rounded to 0.1% (empty if all values are below 0.1%) [%]"
+o80_PriceChangePriceAnticipRegMaxIter(ttot,iteration)   "Largest absolute value of o80_PriceChangePriceAnticipReg until 2100/2150 per iteration, rounded to 0.1% [%]"
+p80_DevPriceAnticipReg(ttot,all_enty,all_regi)          "Deviation of the yearly export/import expenditure due to price anticipation [T$]"
+p80_DevPriceAnticipGlob(ttot,all_enty)                  "Global sum of p80_DevPriceAnticipReg [T$]"
+p80_DevPriceAnticipGlobIter(ttot,all_enty,iteration)    "p80_DevPriceAnticipGlob per iteration [T$]"
+p80_DevPriceAnticipGlobAll(ttot)                        "p80_DevPriceAnticipGlob summed over all trade items [T$]"
+p80_DevPriceAnticipGlobMax(ttot,all_enty)               "Maximum of p80_DevPriceAnticipGlob until the given year [T$]"
+p80_DevPriceAnticipGlobAllMax(ttot)                     "Maximum of p80_DevPriceAnticipGlobAll until the given year [T$]"
+p80_DevPriceAnticipGlobMax2100Iter(all_enty,iteration)  "Value in 2100 of p80_DevPriceAnticipGlobMax per iteration [T$]"
+p80_DevPriceAnticipGlobAllMax2100Iter(iteration)        "Value in 2100 of p80_DevPriceAnticipGlobAllMax per iteration [T$]"
+
+*** Model results tracked over iterations
+p80_pvp_iter(ttot,all_enty,iteration)                 "Price on commodity markets (pm_pvp) [T$/TWa, uranium: T$/Mt Ur, perm: T$/GtC]"
+p80_Mport_iter(ttot,all_regi,all_enty,iteration)      "Imports (vm_Mport) [TWa, T$, GtC]"
+p80_Xport_iter(ttot,all_regi,all_enty,iteration)      "Exports (vm_Xport) [TWa, T$, GtC]"
+p80_prodPe_iter(ttot,all_regi,all_enty,iteration)     "Primary energy production (vm_prodPe) [TWa, uranium: Mt Ur]"
+p80_fuExtr_iter(ttot,all_regi,all_enty,rlf,iteration) "Fuel extraction (vm_fuExtr) [TWa, uranium: Mt Ur]"
+
+*** Convergence indicators per iteration
+p80_surplusMax_iter(all_enty,iteration,tall)          "Largest absolute residual market surplus until the given year [TWa, T$, GtC]"
+p80_surplusMax2100(all_enty)                          "Largest absolute residual market surplus until 2100 [TWa, T$, GtC]"
+p80_convNashTaxrev_iter(iteration,ttot,all_regi)      "Deviation of tax revenue from the last iteration, relative to GDP (0.01 = 1%) [1]"
+p80_convNashObjVal_iter(iteration,all_regi)           "Deviation of the objective value from the last iteration with an optimum"
+p80_globalBudget_absDev_iter(iteration)               "Absolute deviation of the global cumulated CO2 emissions budget from the target budget"
+p80_regionalBudget_absDev_iter(iteration,all_regi)    "Absolute deviation of the regional cumulated CO2 emissions budgets from the target budgets"
+p80_sccConvergenceMaxDeviation_iter(iteration)        "Maximum deviation of the SCC from the last iteration [%]"
+p80_gmt_conv_iter(iteration)                          "Convergence indicator of the global mean temperature"
+$ifthen.cm_implicitQttyTarget not "%cm_implicitQttyTarget%" == "off"
+p80_implicitQttyTarget_dev_iter(iteration,ttot,ext_regi,qttyTarget,qttyTargetGroup) "Deviation of the quantity target from its target, relative for total targets and absolute (share points) for share targets"
+$endif.cm_implicitQttyTarget
+
+*** Solver status and run control
+p80_handle(all_regi)                                              "Handle of the parallel solve"
+p80_repy(all_regi,solveinfo80)                                    "Solver summary report"
+p80_repy_iteration(all_regi,solveinfo80,iteration)                "Solver summary report (p80_repy) per Nash iteration"
+p80_repy_nashitr_solitr(all_regi,solveinfo80,iteration,sol_itr)   "Solver summary report (p80_repy) per Nash iteration and solver iteration"
+p80_repy_thisSolitr(all_regi,solveinfo80)                         "Solver summary report of the current solver iteration, only for regions solved in it"
+p80_nashObjVal_lastOptim(all_regi)                                "Objective value (p80_repy objval) of the last iteration with an optimum"
+o80_repyDeviation(all_regi)                                       "Display only: deviation of the objective value from the last optimal solution"
+p80_SolNonOpt(all_regi)                                           "Boolean: 1 if the region has a non-optimal solution (modelstat 7) in the current iteration"
+p80_trackConsecFail(all_regi)                                     "Number of consecutive solve failures of the region"
+
+$ifthen.emiopt %emicapregi% == "none"
+*** EMIOPT: iterative adjustment of regional permit budgets (only declared if emicapregi = none)
+p80_eoMargPermBudg(all_regi)                  "Marginal of the permit budget restriction"
+p80_eoMargEmiCum(all_regi)                    "Marginal of the cumulated emissions"
+p80_eoWeights(all_regi)                       "Welfare weights, normalised to a sum of one"
+p80_eoEmiMarg(all_regi)                       "Weighted marginal utility of emissions"
+p80_eoEmiMargMax                              "Highest weighted marginal of emissions across regions, assigned to infeasible regions"
+p80_eoMargAverage                             "Global average of the weighted marginals"
+p80_eoMargDiff(all_regi)                      "Scaled deviation of the regional marginals from the global average"
+p80_eoDeltaEmibudget                          "Total change in permit budget"
+p80_eoMargDiffItr(all_regi,iteration)         "Scaled deviation of the regional marginals from the global average, per iteration"
+p80_eoEmibudget1RegItr(all_regi,iteration)    "Corrected regional permit budgets, per iteration"
+p80_eoEmibudgetDiffAbs(iteration)             "Convergence indicator: absolute change of the regional permit budgets"
+$endif.emiopt
+;
+
+variables
+v80_netXport(ttot,all_regi,all_enty)          "Net exports of a trade item (exports minus imports) [TWa, T$, GtC]"
+v80_priceAnticipation(ttot,all_regi,all_enty) "Relative price change anticipated by a region due to its own change of net exports since the last iteration [1]"
+;
+
+positive variables
+vm_costAdjNash(ttot,all_regi)                 "Adjustment costs for deviation from the trade structure of the last iteration (only non-zero in nash)"
 ;
 
 equations
-q80_budg_intertemp(all_regi)               "interemporal trade balance (Nash mode only)"
-q80_costAdjNash(ttot,all_regi)             "calculate Nash adjustment costs (of anticipation of the difference in trade pattern, compared to the last iteration), combined for all markets"
-q80_budgetPermRestr(all_regi)              "constraints regional permit budget to given regional emission budget";
-
-scalars
-***convergence criteria. if met, the optimization is stopped. Feel free to adjust these to your needs. Denote maximum tolerable deviation from market clearance.(the one for goods is given in  million US$2017/yr, the resources in EJ/yr)
-sm_fadeoutPriceAnticip                     "Helper parameter, describes fadeout of price anticipation during iterations"
-s80_fadeoutPriceAnticipStartingPeriod      "Helper parameter, denotes iteration in which price anticipation fadeout starts"
-s80_dummy                                  "dummy scalar"
-s80_before                                 "value of time step befor current interpolation time step"
-s80_after                                  "value of time step after current interpolation time step"
-s80_numberIterations                       "display helper"
-s80_bool                                   "helper"
-s80_converged                              "if nash converged, this is 1"
-s80_runInDebug                             "Is 1 if regions stayed infeasible in nash and start in debug mode automatically following the parallel mode" /0/
+q80_netXport(ttot,all_regi,all_enty)          "Definition of net exports of a trade item (exports minus imports)"
+q80_priceAnticipation(ttot,all_regi,all_enty) "Price anticipation: relative price change anticipated from the deviation of net exports (and taxes for good) compared to the last iteration"
+q80_costAdjNash(ttot,all_regi)                "Nash adjustment costs of the anticipation of the difference in trade pattern compared to the last iteration, combined for all markets"
+q80_budg_intertemp(all_regi)                  "Intertemporal trade balance (Nash mode only)"
+q80_budgetPermRestr(all_regi)                 "Constrain regional permit budget to given regional emission budget"
 ;
 
-*' defining specific output formats:
 option   p80_DevPriceAnticipGlobAll:3:0:1;
 option   p80_DevPriceAnticipGlobAllMax:3:0:1;
 option   o80_PriceChangePriceAnticipReg:1:2:1;

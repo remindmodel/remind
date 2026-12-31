@@ -7,22 +7,20 @@
 *** SOF ./modules/80_optimization/testOneRegi/declarations.gms
 
 parameter
-p80_pvpFallback(ttot,all_enty)                      "Helper parameter. Price path from input/prices_NASH.inc. Only used if reading prices from gdx fails.",
-p80_etaXp(all_enty)                                 "Parameter governing price anticipation on commodity markets",
-p80_taxrev0(tall,all_regi)                          "???"
-p80_Mport0(tall,all_regi,all_enty)                  "Imports in last iteration"
-p80_normalize0(ttot,all_regi,all_enty)              "Normalization parameter for market volume"
-pm_fuExtrForeign(ttot,all_regi,all_enty,rlf)        "foreign fuel extraction"
+p80_priceAnticipStrength(all_enty) "Parameter governing price anticipation on commodity markets"
+p80_regiMarketVolume(ttot,all_regi,all_enty) "Regional market volume of a trade item, used for normalisation [amount of trade item]"
+p80_Xport0(tall,all_regi,all_enty) "Exports in last iteration"
+p80_Mport0(tall,all_regi,all_enty) "Imports in last iteration"
 ;
 
 positive variable
-*AJS* Adjustment costs for Nash trade algorithm.  Only non-zero in the Nash_test realization of 80_optimization module.
-vm_costAdjNash(ttot,all_regi)               "Adjustment costs for deviation from the trade structure of the last iteration." 
+*** adjustment costs for Nash trade algorithm (only non-zero in the nash realization of 80_optimization module)
+vm_costAdjNash(ttot,all_regi) "Adjustment costs for deviation from the trade structure of the last iteration." 
 ;
 
 equations
-q80_budg_intertemp(all_regi)                        "interemporal trade balance (Nash mode only)"
-q80_costAdjNash(ttot,all_regi)                      "plays a dummy role for now, allowing fixing to Nash GDX files"
+q80_budg_intertemp(all_regi) "intertemporal trade balance (Nash mode only)"
+q80_costAdjNash(ttot,all_regi) "calculate Nash adjustment costs; no role in testOneRegi mode"
 ;
 
 *** EOF ./modules/80_optimization/testOneRegi/declarations.gms

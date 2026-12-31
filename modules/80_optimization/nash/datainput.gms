@@ -5,108 +5,83 @@
 *** |  REMIND License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/80_optimization/nash/datainput.gms
-pm_w(regi) = 1;
 
-o80_trackSurplusSign(ttot,trade,iteration)$(NOT tradeSe(trade)) = 0;
 
-*MLB 20140109* initialization of climate externality is sensitive
-pm_co2eqForeign(t, regi) = (1 - pm_shPerm(t,regi)) * pm_emicapglob(t);
+*** --------------- Convergence threshold for trade surplus ---------------
+*** Choose the tolerance level with cm_nash_autoconverge: default (1), fine (2), coarse (3)
+if(cm_nash_autoconverge > 0,
+  p80_surplusMaxTolerance(tradePe) = 1.5 * sm_EJ_2_TWa;   !! 1.5 EJ, converted into internal unit TWa
+  p80_surplusMaxTolerance("good") = 0.1;                  !! 0.1 T$
+  p80_surplusMaxTolerance("perm") = 300 * sm_MtCO2_2_GtC; !! 300 MtCO2eq, converted into internal unit GtC
 
-***convergence mode
-if(cm_nash_autoconverge gt 0,
-
-*** set max number of iterations
-cm_iteration_max = 100;
-
- if(cm_nash_autoconverge eq 1,
-***convergences thresholds - coarse 
-  p80_surplusMaxTolerance(tradePe) = 1.5 * sm_EJ_2_TWa;          !! convert EJ/yr into internal unit TWa
-  p80_surplusMaxTolerance("good") = 100/1000;                  !! in internal unit, trillion Dollar
-  p80_surplusMaxTolerance("perm") = 300 * 12/44 / 1000;                !! convert MtCO2eq into internal unit GtC
-   );
- if(cm_nash_autoconverge eq 2,
-***convergences thresholds - fine 
-  p80_surplusMaxTolerance(tradePe) = 0.3 * sm_EJ_2_TWa;          !! convert EJ/yr into internal unit TWa
-  p80_surplusMaxTolerance("good") = 20/1000;                  !! in internal unit, trillion Dollar
-  p80_surplusMaxTolerance("perm") = 70 * 12/44 / 1000 ;                !! convert MtCO2eq into internal unit GtC
-   );
- if(cm_nash_autoconverge eq 3,
-***convergences thresholds - very coarse 
-  p80_surplusMaxTolerance(tradePe) = 2* 1.5 * sm_EJ_2_TWa;          !! convert EJ/yr into internal unit TWa
-  p80_surplusMaxTolerance("good") = 2* 100/1000;                  !! in internal unit, trillion Dollar
-  p80_surplusMaxTolerance("perm") = 3* 300 * 12/44 / 1000;                !! convert MtCO2eq into internal unit GtC
-   );
+  p80_surplusMaxTolerance(trade80) $ (cm_nash_autoconverge = 2) = 0.2 * p80_surplusMaxTolerance(trade80);
+  p80_surplusMaxTolerance(trade80) $ (cm_nash_autoconverge = 3) =   2 * p80_surplusMaxTolerance(trade80);
 );
-    
 
-*Nash adjustment costs. Involves a trade-off: If set too low, markets jump far away from clearance. Set too high, changes in trade patten over iterations are very slow, convergence takes many many iterations. Default value around 150
-p80_etaAdj(tradePe) = 80; 
-p80_etaAdj("good") = 100;
-p80_etaAdj("perm") = 10;
 
-*LB* parameter for nash price algorithm within the optimization. 
-p80_etaXp(tradePe) = 0.1;
-p80_etaXp("good") = 0.1;
-p80_etaXp("perm") = 0.2;
+*** --------------- Technical parameters for Nash price algorithm ---------------
 
-*LB* parameter for Nash price algorithm between different iterations
-p80_etaLT(trade) = 0;
-p80_etaLT("perm") = 0.04;
+*' Nash adjustment costs: multiplicator to penalise trade patterns deviations from the last iteration.
+*' Involves a trade-off (default value around 100):
+*' - when too low, markets are unstable across iterations and cannot clear
+*' - when too high, changes in trade patten over iterations are very slow and convergence takes longer
+p80_costAdjNash_factor(trade80) = 100;
+p80_costAdjNash_factor("perm") = 10;
 
-***These parameters are pretty sensitive. If market surpluses diverge, try higher values (up to 1). If surpluses oscillate, try lower values. 
-p80_etaST(tradePe) = 0.3;
-p80_etaST("good") = 0.25;
-p80_etaST("perm") = 0.8;
 
-$ifi %banking% == "banking"  p80_etaST("perm") = 0.2;      !! in banking mode, the permit market reacts more sensitively.
-$ifi %emicapregi% == "budget"  p80_etaST("perm") = 0.25;      !! in budget mode, the permit market reacts more sensitively.
+*' Strength of price anticipation (see equation q80_priceAnticipation):
+*' - when too low, price anticipation is weak and markets may oscillate
+*' - when too high, price anticipation is strong and markets may converge slowly
+p80_priceAnticipStrength(trade80) = 0.1;
+p80_priceAnticipStrength("perm") = 0.2;
 
-*AJS* bio market seems to like this:
-p80_etaST("pebiolc") = 0.8;
-***peur market is more sensitive, so choose lower etaST
-p80_etaST("peur") = 0.2;
 
-s80_converged = 0;
+*' Price adjustment factor between iterations (value between zero and one):
+*' - when too low, market surplus may diverge
+*' - when too high, market surplus may oscillate
 
-***initialize some convergence process parameters
-s80_fadeoutPriceAnticipStartingPeriod = 0;
-sm_fadeoutPriceAnticip = 1;
-*AJS*technical stuff. We want GAMS to import values for the following variables/parameters from the gdx, it would not do that unless you set them a (any) value beforehand.
-pm_pvp(ttot,trade)$(ttot.val ge 2005) = NA;
-p80_pvpFallback(ttot,trade)$(ttot.val ge 2005) = NA;
-pm_Xport0(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-p80_Mport0(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-vm_Xport.l(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-vm_Mport.l(ttot,regi,trade)$(ttot.val ge 2005) = NA;
-vm_cons.l(ttot,regi)$(ttot.val ge 2005) = 0;
-vm_emiTe.l(ttot,regi,"CO2")$(ttot.val ge 2005) = NA;  
-vm_fuExtr.l(ttot,regi,tradePe,rlf)$(ttot.val ge 2005) = 0;
-vm_prodPe.l(ttot,regi,tradePe)$(ttot.val ge 2005) = 0;    
-vm_taxrev.l(ttot,regi)$(ttot.val gt 2005) = 0;
-vm_co2eq.l(ttot,regi) = 0;
-vm_emiAll.l(ttot,regi,enty) = 0;
+p80_priceElasticity_yearly(trade80) = 0.3;
+p80_priceElasticity_yearly("perm") = 0.8;
+
+p80_priceElasticity_intertemp(trade80) = 0;
+p80_priceElasticity_intertemp("perm") = 0.04;
+
+
+*** Optional switches to override defaults (items not listed keep the default values above)
+$ifthen not "%cm_80_costAdj%" == "off"
+parameter p80_costAdj_overwrite(all_enty) / %cm_80_costAdj% /;
+p80_costAdjNash_factor(trade80) $ p80_costAdj_overwrite(trade80) = p80_costAdj_overwrite(trade80);
+$endif
+$ifthen not "%cm_80_anticipStrength%" == "off"
+parameter p80_anticipStrength_overwrite(all_enty) / %cm_80_anticipStrength% /;
+p80_priceAnticipStrength(trade80) $ p80_anticipStrength_overwrite(trade80) = p80_anticipStrength_overwrite(trade80);
+$endif
+$ifthen not "%cm_80_elastYearly%" == "off"
+parameter p80_elastYearly_overwrite(all_enty) / %cm_80_elastYearly% /;
+p80_priceElasticity_yearly(trade80) $ p80_elastYearly_overwrite(trade80) = p80_elastYearly_overwrite(trade80);
+$endif
+$ifthen not "%cm_80_elastIntertemp%" == "off"
+parameter p80_elastIntertemp_overwrite(all_enty) / %cm_80_elastIntertemp% /;
+p80_priceElasticity_intertemp(trade80) $ p80_elastIntertemp_overwrite(trade80) = p80_elastIntertemp_overwrite(trade80);
+$endif
+
+
+*** --------------- Initialise parameters ---------------
+pm_w(regi) = 1; !! Negishi weights, not used in Nash
 p80_repy(all_regi,solveinfo80) = 0;
 p80_repy_iteration(all_regi,solveinfo80,iteration) = 0;
-p80_repy_nashitr_solitr(all_regi,solveinfo80,iteration,sol_itr) = 0;
-pm_capCumForeign(ttot,regi,teLearn)$(ttot.val ge 2005)=0;
-qm_co2eqCum.m(regi) = 0;
-q80_budgetPermRestr.m(regi) = 0;
+p80_nashObjVal_lastOptim(regi) = NA;
 
-***read in price paths as fallback option
-***p80_pvpFallback(ttot,trade) = 0;
-$include "./modules/80_optimization/nash/input/prices_NASH.inc";
 
-***EMIOPT------------------------------------------------------------------------------
-if ( cm_emiscen eq 6,
 $ifthen.emiopt %emicapregi% == "none"
-*AJS* initialize
+if (cm_emiscen = 6, !! budget
   p80_eoMargEmiCum(regi) = 0;
   p80_eoMargPermBudg(regi) = 0;
-*** ML 20150609 * initialization of permit budget shares (emiopt version, no permit trade)
-*** convergence sensitive to initial allocation
-*** ML 20161808 * If you change pm_shPerm, ensure that sum(regi, pm_shPerm) = 1; otherwise, a mismatch between global 
+*** ML 20150609: initialisation of permit budget shares (emiopt version, no permit trade), convergence sensitive to initial allocation
+*** ML 20161808: If you change pm_shPerm, ensure that sum(regi, pm_shPerm) = 1; otherwise, a mismatch between global 
 *** and regional budgets will likely disturb results in runs with iterative adjustment
-   pm_shPerm("2050",regi) = pm_pop("2050",regi)/ sum(regi2, pm_pop("2050",regi2) );  
-$endif.emiopt
+  pm_shPerm("2050",regi) = pm_pop("2050",regi) / sum(regi2, pm_pop("2050",regi2));  
 );
+$endif.emiopt
+
 *** EOF ./modules/80_optimization/nash/datainput.gms

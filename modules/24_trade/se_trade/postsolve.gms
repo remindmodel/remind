@@ -6,7 +6,6 @@
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/24_trade/se_trade/postsolve.gms
 
-pm_Xport0(ttot,regi,tradePe) = vm_Xport.l(ttot,regi,tradePe);
 
 display vm_Mport.l, vm_Mport.lo, vm_Mport.up;
 

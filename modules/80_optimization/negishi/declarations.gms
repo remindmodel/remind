@@ -19,7 +19,6 @@ p80_tradeVolume(tall,all_regi,all_enty)  "Trade volume"
 p80_curracc(ttot,all_regi)               "current account"
 p80_nfa(tall,all_regi)                   "net foreign assets"
 p80_currentaccount_bau(tall,all_regi)    "baseline current account path"
-pm_fuExtrForeign(ttot,all_regi,all_enty,rlf) "foreign fuel extraction"
 ;
 
 positive variable

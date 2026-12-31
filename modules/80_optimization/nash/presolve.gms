@@ -5,18 +5,28 @@
 *** |  REMIND License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/80_optimization/nash/presolve.gms
-*MLB* 12062013* update of learning externality
-*MLB 20130920* update of spillover eternality
-*ML+LB 20140107* update of climate externality (carbon market)
-*LB* 20140506 update of climate externality (link to the climate module)
-*AJS* TODO: this is non-optimal: in summing over regi2, we'd like to keep the last known optimal value. To achieve that, param0 should not be overwritten in core/presolve.gms - we'd have to make p80_repynoninfes an interface.
-pm_capCumForeign(ttot,regi,teLearn)$((ttot.val ge 2005) and (pm_SolNonInfes(regi) eq 1) ) = sum(regi2$((NOT sameas(regi,regi2))), pm_capCum0(ttot,regi2,teLearn));
-pm_capCumForeign(ttot,regi,teLearn)$((ttot.val ge 2025) and (pm_SolNonInfes(regi) eq 1) and (cm_LearningSpillover eq 0)) = sum(regi2$((NOT sameas(regi,regi2))), pm_capCum0("2020",regi2,teLearn));
-* if cm_LearningSpillover is 0, the foreign capacity in technology learning is fixed to the level of 2020. This simulates a world of protectionism with noch no further foreign technology learning spillover.
 
-pm_co2eqForeign(ttot,regi)$((ttot.val ge 2005) and (pm_SolNonInfes(regi) eq 1)) = sum(regi2$((NOT sameas(regi,regi2))), pm_co2eq0(ttot,regi2)); !! does this interfere with the initialization in datainput?
+*** The optimisation of a region requires information about other regions for certain model mechanisms
+*** (spillover externality, global emissions, global fuel extraction, technological learning).
+*** This calculation uses the fixed values of the previous iteration or the last feasible solution.  
+loop(ttot $ (ttot.val >= 2005),
+*** For feasible regions, store the value of last iteration (infeasible regions keep their last feasible values)
+  loop(regi $ (pm_SolNonInfes(regi) = 1),
+    p80_fuExtr0(ttot,regi,enty,rlf) = vm_fuExtr.l(ttot,regi,enty,rlf);
+    p80_co2eq0(ttot,regi)           = vm_co2eq.l(ttot,regi);
+    p80_capCum0(ttot,regi,teLearn)  = vm_capCum.l(ttot,regi,teLearn);
+  );
 
-pm_fuExtrForeign(ttot,regi,enty,rlf)$((ttot.val ge 2005) and (pm_SolNonInfes(regi) eq 1)) = sum(regi2$((NOT sameas(regi,regi2))), vm_fuExtr.l(ttot,regi2,enty,rlf));
+*** Compute sum of foreign variables needed for regional optimisation
+  pm_co2eqForeign(ttot,regi)           = sum(regi2 $ (not sameas(regi,regi2)), p80_co2eq0(ttot,regi2));
+  pm_fuExtrForeign(ttot,regi,enty,rlf) = sum(regi2 $ (not sameas(regi,regi2)), p80_fuExtr0(ttot,regi2,enty,rlf));
+  pm_capCumForeign(ttot,regi,teLearn)  = sum(regi2 $ (not sameas(regi,regi2)), p80_capCum0(ttot,regi2,teLearn));
+);
 
-display pm_capCumForeign, pm_co2eqForeign;
+*** If cm_LearningSpillover is 0, the foreign capacity in technology learning is fixed to the level of 2025.
+*** This simulates a world of protectionism with no further foreign technology learning spillover.
+pm_capCumForeign(ttot,regi,teLearn) $ (ttot.val > 2025 and cm_LearningSpillover = 0)
+  = sum(regi2 $ (not sameas(regi,regi2)), p80_capCum0("2025",regi2,teLearn));
+
+display pm_co2eqForeign, pm_fuExtrForeign, pm_capCumForeign;
 *** EOF ./modules/80_optimization/nash/presolve.gms

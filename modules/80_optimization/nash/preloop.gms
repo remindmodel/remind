@@ -5,97 +5,67 @@
 *** |  REMIND License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: remind@pik-potsdam.de
 *** SOF ./modules/80_optimization/nash/preloop.gms
-*MLB/AG* for Nash algorithm read initial price data from gdx
-  Execute_Loadpoint 'input' pm_pvp      = pm_pvp;
-  Execute_Loadpoint 'input' vm_Xport.l  = vm_Xport.l;
-  Execute_Loadpoint 'input' vm_Mport.l  = vm_Mport.l;
-  Execute_Loadpoint 'input' vm_cons.l   = vm_cons.l;
-  Execute_Loadpoint 'input' vm_taxrev.l = vm_taxrev.l;
-  Execute_Loadpoint 'input' vm_fuExtr.l = vm_fuExtr.l;
-  Execute_Loadpoint 'input' vm_prodPe.l = vm_prodPe.l;
 
-*** assign fake values for p80_repyLastOptim which gets initialised in the loop
-p80_repyLastOptim(regi,solveinfo80) = NA;
+***------------------------------------------------------------------------------
+*** Use input_gdx to initialise prices, trade volumes, etc.
+***------------------------------------------------------------------------------
+
+Execute_Loadpoint 'input' vm_Xport.l  = vm_Xport.l;
+Execute_Loadpoint 'input' vm_Mport.l  = vm_Mport.l;
+Execute_Loadpoint 'input' vm_cons.l   = vm_cons.l;
+Execute_Loadpoint 'input' vm_taxrev.l = vm_taxrev.l;
+Execute_Loadpoint 'input' vm_fuExtr.l = vm_fuExtr.l;
+Execute_Loadpoint 'input' vm_prodPe.l = vm_prodPe.l;
 
 
-*AJS* initialize starting points for prices, trade volumes etc. from gdx.
-***in order to read parameters like p80_priceXXX from a gdx, instead of only variables , we have to explicitly instruct gams to do so in the execute_loadpoint command in core/preloop.gms.
-***the price paths are the trickiest part. Try to find p80_priceXXX prices in the gdx fist, if that fails, fallback to price path read from input/prices_NASH.inc
-loop(ttot$(ttot.val ge 2005),
-    loop(trade$(NOT tradeSe(trade)),
-        if((pm_pvp(ttot,trade) eq NA) OR (pm_pvp(ttot,trade) lt 1E-12) OR (pm_pvp(ttot,trade) gt 0.1) ,
-***in case we have not been able to read price paths from the gdx, or these price are zero (or eps),  fall back to price paths in file input/prices_NASH.inc:
-            pm_pvp(ttot,trade) = p80_pvpFallback(ttot,trade);
-            display 'Nash: Info: Could not load useful initial price from gdx, falling back to the one found in input/prices_NASH.inc. This should not be a problem, the runs can stil converge. ';
-         );
-***in case pm_pvp is not found in gdx:
-        if(pm_pvp(ttot,trade) eq NA,
-        pm_pvp(ttot,trade) = 0;
-         );
-        loop(regi,	    
-         pm_Xport0(ttot,regi,trade)  = vm_Xport.l(ttot,regi,trade);
-         p80_Mport0(ttot,regi,trade) = vm_Mport.l(ttot,regi,trade);
-       
-***in case xport/mport is not found in gdx:
-        if(pm_Xport0(ttot,regi,trade) eq NA,
-        pm_Xport0(ttot,regi,trade) = 0;
-        vm_Xport.L(ttot,regi,trade) = 0;
-             );
-        if(p80_Mport0(ttot,regi,trade) eq NA,
-        p80_Mport0(ttot,regi,trade) = 0;
-        vm_Mport.L(ttot,regi,trade) = 0;
-             );
-        p80_normalize0(ttot,regi,"good")   = vm_cons.l(ttot,regi);
-***        p80_normalize0(ttot,regi,"perm") = vm_cons.l(ttot,regi);  
-                    p80_normalize0(ttot,regi,"perm")$(ttot.val ge 2005) = max(abs(pm_shPerm(ttot,regi) * pm_emicapglob(ttot)) , 1E-6);
-        p80_normalize0(ttot,regi,tradePe) = 0.5 * (sum(rlf, vm_fuExtr.l(ttot,regi,tradePe,rlf)) + vm_prodPe.l(ttot,regi,tradePe));
+*** --------------- Ensure initial prices are coherent ---------------
 
-p80_taxrev0(ttot,regi) = vm_taxrev.l(ttot,regi);
-
-           );
-      );
+*** Replace invalid input_gdx prices by fallback prices from input/prices_NASH.inc
+$include "./modules/80_optimization/nash/input/prices_NASH.inc";
+loop((ttot,trade80) $ (pm_pvp(ttot,trade80) = NA or pm_pvp(ttot,trade80) < 1e-12 or pm_pvp(ttot,trade80) > 0.1),
+  pm_pvp(ttot,trade80) = p80_pvpFallback(ttot,trade80);
+  display 'Nash: Info: input_gdx contains invalid prices, using fallback prices in input/prices_NASH.inc. The runs may stil converge. ';
 );
 
-loop(regi,
-    loop(tradePe,
-if(p80_Mport0("2005",regi,tradePe) eq NA, p80_Mport0("2005",regi,tradePe) = 0);
-););
+*** Primary energies with price exactly zero fall back to previous period
+pm_pvp(ttot,tradePe) $ (ttot.val > 2005 and pm_pvp(ttot,tradePe) = 0) = pm_pvp(ttot-1,tradePe);
 
-*AJS* starting policy runs from permit prices that are all zero doesnot work. start from 49$ price path instead
-if((cm_emiscen ne 1) and (cm_emiscen ne 9) and (smax(t,pm_pvp(t,"perm"))) eq 0,
- loop(ttot$(ttot.val ge 2005),
-***this is a 49$/tCo2eq in 2020 trajectory ([T$/GtC]. To get $/tCO2, multiply with 272: 0.18 T$/GtC = 48.96 $/tCO2):     
-	pm_pvp(ttot,"perm") = 0.18*1.05**(ttot.val-2020) * pm_pvp(ttot,"good");
- );
- pm_pvp("2005","perm")=0;
+*** Set permit prices to 50$/tCO2eq in 2025 (relative to the price of goods) on an exponential growth of 5%/yr 
+if(cm_emiscen = 1 or cm_emiscen = 9,
+  pm_pvp(t,"perm") = 0;
+elseif(smax(t, pm_pvp(t,"perm")) = 0),
+  pm_pvp(t,"perm") = 50 * sm_DptCO2_2_TDpGtC * 1.05**(t.val - 2025) * pm_pvp(t,"good");
 );
 
-if((cm_emiscen eq 1) or (cm_emiscen eq 9), !! if there is no period trade, set the price to zero.
-    pm_pvp(ttot,"perm")=0;
-);
+display pm_pvp;
 
 
-p80_pvp_itr(ttot,trade,"1")$(NOT tradeSe(trade)) = pm_pvp(ttot,trade);
+*** --------------- Ensure initial trade volumes and taxes are coherent ---------------
 
-*AJS* Take care of resource prices that were imported as zero (as seen for 2150, peur), as they cause problems in the covergence process. Default to last periods price:
-loop(tradePe,
-    loop(ttot$(NOT sameas(ttot,'2005')),
-      if(p80_pvp_itr(ttot,tradePe,"1") eq 0,
-          p80_pvp_itr(ttot,tradePe,"1") = p80_pvp_itr(ttot-1,tradePe,"1")$(NOT sameas(ttot,'2005'));
-          );
-    );
-);
+*** Set missing trade volumes to zero
+vm_Xport.l(ttot,regi,trade80) $ (ttot.val >= 2005 and vm_Xport.l(ttot,regi,trade80) = NA) = 0;
+vm_Mport.l(ttot,regi,trade80) $ (ttot.val >= 2005 and vm_Mport.l(ttot,regi,trade80) = NA) = 0;
 
-***debug display
-display pm_pvp,p80_normalize0;
-display pm_Xport0,p80_Mport0;
-display p80_surplusMaxTolerance;
+*** Initialise trade volumes and tax revenue of the "last iteration" from input_gdx
+p80_Xport0(t,regi,trade80) = vm_Xport.l(t,regi,trade80);
+p80_Mport0(t,regi,trade80) = vm_Mport.l(t,regi,trade80);
+p80_netXport0(t,regi,trade80) = p80_Xport0(t,regi,trade80) - p80_Mport0(t,regi,trade80);
+p80_taxrev0(t,regi) = vm_taxrev.l(t,regi);
 
-*EMIOPT
+*** Initialise market volume for different trades; has to match calculation in nash/postsolve
+p80_regiMarketVolume(t,regi,"good")  = vm_cons.l(t,regi);
+p80_regiMarketVolume(t,regi,"perm")  = abs(pm_shPerm(t,regi) * pm_emicapglob("2050"));
+p80_regiMarketVolume(t,regi,tradePe) = (sum(rlf, vm_fuExtr.l(t,regi,tradePe,rlf)) + vm_prodPe.l(t,regi,tradePe)) / 2;
+p80_regiMarketVolume(t,regi,trade80) = max(sm_eps, p80_regiMarketVolume(t,regi,trade80)); !! ensure market volume is positive
+
+display p80_Xport0, p80_Mport0, p80_regiMarketVolume;
+
+
 $ifthen.emiopt %emicapregi% == 'none' 
-if(cm_emiscen eq 6,
-pm_budgetCO2eq(regi) = pm_shPerm("2050",regi) * sm_budgetCO2eqGlob;
-display pm_shPerm, sm_budgetCO2eqGlob, pm_budgetCO2eq;
+*** EMIOPT
+if(cm_emiscen = 6,
+  pm_budgetCO2eq(regi) = pm_shPerm("2050",regi) * sm_budgetCO2eqGlob;
+  display pm_shPerm, sm_budgetCO2eqGlob, pm_budgetCO2eq;
 );
 $endif.emiopt
 

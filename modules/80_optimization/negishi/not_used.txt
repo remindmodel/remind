@@ -19,8 +19,6 @@ cm_tempConvergence,		           switch,      not needed
 pm_sccConvergenceMaxDeviation,	   parameter,   ???
 pm_gmt_conv,			           parameter,   ???
 pm_budgetCO2eq,                    parameter,   ???
-pm_capCum0,                        parameter,   ???
-pm_co2eq0,                         parameter,   ???
 pm_emicapglob,                     parameter,   ???
 pm_emiMktCurrent,                  input,       ??
 pm_emiMktRefYear,                  parameter,   ???
@@ -42,7 +40,6 @@ pm_implicitQttyTarget,             parameter,   ???
 pm_nfa_start,                      input,       questionnaire
 pm_shPerm,                         parameter,   ???
 pm_taxemiMkt_iteration,            input,       ??
-pm_Xport0,                         parameter,   ???
 qm_co2eqCum,                      equation,    ???
 sm_budgetCO2eqGlob,                parameter,   ???
 sm_EJ_2_TWa,                       scalar,      ???
@@ -67,10 +64,10 @@ pm_allTargetsConverged,            parameter,   only relevant for nash
 pm_taxCO2eq_anchor_iterationdiff,input,no iterative target adjustment
 pm_taxCO2eq_iter,input,added by codeCheck
 cm_budgetCO2_absDevTol,input,added by codeCheck
-cm_peakBudgYr,input,not needed
 sm_peakbudget_diff_tolerance,input,not needed
 cm_iterative_target_adj,input,not needed
 sm_peakbudget_diff,input,not needed
+sm_MtCO2_2_GtC,input,not needed
 cm_NDC_target_DevTol,input,added by codeCheck
 pm_NDCEmiTargetDeviation,input,not used
 sm_DptCO2_2_TDpGtC,input,added by codeCheck
@@ -86,3 +83,5 @@ cm_nashObjVal_tolerance,input,not needed
 cm_DevPriceAnticip_tolFactor,input,not needed
 pm_NDCTargetNotReached_iter,input,unique to NDC
 pm_CO2PriceLimit,input,not used outside of NDC
+sm_runConverged,input,set only by nash (used in core/loop.gms)
+vm_capCum,input,not needed
