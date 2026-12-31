@@ -339,6 +339,7 @@ if(c_ccsinjecratescen = 0,
 );
 
 *' Bounds on maximum annual carbon storage by region
+*'
 *' Upper limits on regional annual injection rates are calculated as percentage of total storage potential  
 *' DK 20100929: default value (pm_ccsinjecrate= 0.5%) is consistent with Interview Gerling (BGR)
 *' (http://www.iz-klima.de/aktuelles/archiv/news-2010/mai/news-05052010-2/): 
@@ -349,15 +350,15 @@ if(c_ccsinjecratescen > 0,
   vm_co2CCS.up(t,regi,"cco2","ico2","ccsinjeoff","1") = pm_dataccs(regi,"quan","ccsinjeoff") * pm_ccsinjecrate(regi);
 
 *' Near-term limits derived from CCUS project announcements
-*' Lower limit for 2020-2030 is capacities of all projects that are operational (2020-2030) from project data base
-*' Upper limit for 2025 and 2030 additionally includes all projects under construction and 30% 
-*' (default, or changed by c_fracRealfromAnnouncedCCScap2030) of announced/planned projects from project data base
-*' See also corresponding code in input validation data preparation in mrremind/R/calcProjectPipeline.R.
-*' In nash-mode regions cannot easily share ressources, therefore CCS potentials are redistributed in Europe in data preprocessing in mrremind:
-*' Potential of EU27 regions is pooled and redistributed according to GDP (Only upper limit for 2030)
-*' Norway and UK announced to store CO2 for EU27 countries. So 50% of Norway and UK potential in 2030 is attributed to EU27-Pool
-*' Furthermore we restrict 2035 capacities to a maximum of 2.5 times 2030 capacities, assuming an optimistic 20 percent annual growth.
-*' Regions without project announcements (IND, REF) are assigned an upper limit of 10 Mt storage per year in 2035.
+*'
+*' * Lower limit for 2020-2030 is capacities of all projects that are operational (2020-2030) from project data base
+*' * Upper limit for 2025 and 2030 additionally includes all projects under construction and 30% (default, or changed by c_fracRealfromAnnouncedCCScap2030) of announced/planned projects from project data base
+*' * See also corresponding code in input validation data preparation in mrremind/R/calcProjectPipeline.R.
+*' * In nash-mode regions cannot easily share ressources, therefore CCS potentials are redistributed in Europe in data preprocessing in mrremind:
+*'   * Potential of EU27 regions is pooled and redistributed according to GDP (Only upper limit for 2030)
+*'   * Norway and UK announced to store CO2 for EU27 countries. So 50% of Norway and UK potential in 2030 is attributed to EU27-Pool
+*'   * Furthermore, we restrict 2035 capacities to a maximum of 2.5 times 2030 capacities, assuming an optimistic 20 percent annual growth.
+*'   * Regions without project announcements (IND, REF) are assigned an upper limit of 10 Mt storage per year in 2035.
   if(not cm_emiscen = 1, !! cm_emiscen 1 = BAU
     vm_co2CCS.lo(t,regi,"cco2","ico2","ccsinjeon","1") $ (t.val <= 2030) = sm_MtCO2_2_GtC * p_boundCapCCS(t,regi,"operational") $ (t.val <= 2030);
     vm_co2CCS.up(t,regi,"cco2","ico2","ccsinjeon","1") $ (t.val <= 2030) = sm_MtCO2_2_GtC * (
@@ -519,10 +520,11 @@ vm_emiMac.fx(t,regi,"bc") = 0;
 vm_emiMac.fx(t,regi,"oc") = 0;
 
 
-*** ==================================================================
-*' #### Other bounds 
-*** ==================================================================
 *' @stop
+
+*** ==================================================================
+*** Other bounds 
+*** ==================================================================
 
 *** completely switching off technologies that are not used in the current version of REMIND, although their parameters are declared
 loop(all_te $ (

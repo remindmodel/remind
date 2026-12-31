@@ -27,7 +27,6 @@ p80_Xport0(tall,all_regi,all_enty)            "Exports (vm_Xport) [TWa, T$, GtC]
 p80_Mport0(tall,all_regi,all_enty)            "Imports (vm_Mport) [TWa, T$, GtC]"
 p80_netXport0(tall,all_regi,all_enty)         "Net exports (v80_netXport) [TWa, T$, GtC]"
 p80_taxrev0(tall,all_regi)                    "Tax revenue (vm_taxrev) [T$]"
-p80_effGr0(ttot,all_regi,all_in)              "Efficiency (cesdata eff times vm_effGr), used for the spillover externality [1]"
 p80_fuExtr0(ttot,all_regi,all_enty,rlf)       "Fuel extraction (vm_fuExtr) [TWa, uranium: Mt Ur]"
 p80_co2eq0(ttot,all_regi)                     "Total greenhouse gas emissions (vm_co2eq) [GtCeq]"
 p80_capCum0(ttot,all_regi,all_te)             "Cumulated capacity of learning technologies (vm_capCum) [TW or GtC/yr]"

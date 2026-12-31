@@ -109,6 +109,13 @@ prepare <- function() {
     create_input_for_50_damage_exogenous(as.character(cfg$files2export$start["input_damage.gdx"]))
   }
 
+  # Create input file with exogenous adaptation costs from another run
+  if((cfg$gms$cm_adaCostExogenous == "on") && (!is.na(cfg$files2export$start["input_adaptationCosts.gdx"]))){
+    cat("\nRun scripts/input/create_input_for_53_adaptation_costs.R to create input file with exogenous adaptation costs from another run.\n")
+    source("scripts/input/create_input_for_53_adaptation_costs.R")
+    create_input_for_53_adaptation_costs(as.character(cfg$files2export$start["input_adaptationCosts.gdx"]))
+  }
+
   # Update module paths in GAMS code
   update_modules_embedding()
 
@@ -148,6 +155,11 @@ prepare <- function() {
   ############ download and distribute input data ########
   # check whether the regional resolution and input data revision are outdated and update data if needed
   cfg <- updateInputData(cfg, remindPath = ".")
+
+  # archive the resolved Python environment f_techdata.csv was built from in
+  # the run folder, like renv.lock does for the R environment
+  file.copy("scripts/input/techdata/uv.lock",
+            file.path(cfg$results_folder, "techdata-uv.lock"), overwrite = TRUE)
 
   ############ update information ########################
   # update_info, which regional resolution and input data revision in tmpModelFile

@@ -7,11 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### input data/calibration
 
+
+- **core** Integrate POSTED to eventually replace values from `generisdata_tech.prn`
+  [[#2547]([github.com/remindmodel/remind/pull/2547](https://github.com/remindmodel/remind/pull/2547))]
 - **core** New Fgas scenarios, including a new scenario format
   [[#2506]([github.com/remindmodel/remind/pull/2506](https://github.com/remindmodel/remind/pull/2506))]
+- **core** Remove no longer needed harmonization between industry FE demands and IEA Energy balances
+  [[#2556]([github.com/remindmodel/remind/pull/2556](https://github.com/remindmodel/remind/pull/2556))]
 
 ### changed
 
+- **15_climate** `magicc7_ar6`: global mean temperature is now calibrated to 1.09 K over 2011-2020 (was 0.97 K over 2006-2015).
+  This shifts `pm_globalMeanTemperature` for all damage realizations, `16_downscaleTemperature` and `45_carbonprice/temperatureNotToExceed`
+  [[#2553](https://github.com/remindmodel/remind/pull/2553)]
+- **50_damages** `pm_damage` is now a loss share instead of a GDP factor in all realizations; the macro budget uses `vm_damageFactorAdapt` from the new module `53_adaptation`.
+  Old gdx files with `damages=exogenous` still contain factors
+  [[#2553](https://github.com/remindmodel/remind/pull/2553)]
+- **51_internalizeDamages** `cm_SCCstartyear` defaults to `-1` instead of 2030; `ACCREUitr` resolves `-1` to `cm_startyear`
+  [[#2553](https://github.com/remindmodel/remind/pull/2553)]
 - **scripts** Make export script xlsx_IIASA.R execute in slurm instead of on the current node.
     [[#2500](https://github.com/remindmodel/remind/pull/2526)]
 - **scripts** Move results of most comparison scripts to output folder.
@@ -28,9 +41,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `pm_Xport0`, `pm_capCum0`, `pm_co2eq0`, `s80_bool` and `s80_converged` are removed from the gdx (nash uses `p80_Xport0`,
   `p80_capCum0`, `p80_co2eq0`; convergence is flagged by `sm_runConverged`). `cm_iteration_max` now defaults to 100 and can be used to allow more iterations in nash (`--testOneRegi` and `--quick` still set it to 1).
   [[#2188](https://github.com/remindmodel/remind/pull/2188)]
-
+- **04_PE_FE_parameters** Rename realization from iea2014 to iea
+  [[#2561](https://github.com/remindmodel/remind/pull/2561)]
 ### added
 
+- **50_damages, 51_internalizeDamages, 53_adaptation** ACCREU damages: new realizations `50_damages/ACCREU` (non-SLR, SLR, labor benefit and mortality damages),
+  `51_internalizeDamages/ACCREUitr` and the new module `53_adaptation` (`off`, `ACCREU`) with switches `adaptation`, `cm_SLR`, `cm_mortality`, `cm_adaCostExogenous`, `cm_adaLim`,
+  `cm_SCCies`, `cm_SCCprtp` and `path_gdx_adaptationCosts`. The ACCREU coefficient files are not part of the input data yet and have to be provided manually
+  [[#2553](https://github.com/remindmodel/remind/pull/2553)]
+- **15_climate** `magicc7_ar6`: with `cm_SLR = on`, sea level rise and its impulse response are taken from MAGICC during the iterations.
+  This needs `cfg$climate_assessment_output_variables_file_iteration` pointing to a file that includes `Sea Level Rise`,
+  and an SLR-capable MAGICC binary
+  [[#2553](https://github.com/remindmodel/remind/pull/2553)]
 - **tests** Add smoke test for Python climate assessment environment
     [[2532]](https://github.com/remindmodel/remind/pull/2532)
 - **scripts** Introduce new optional argument to compare scenario scripts ``validationConfig`` to enable plotting validation thresholds from piamValidation directly
@@ -42,12 +64,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### removed
 
+- **20_growth** Delete realization `spillover`
+  [[#2536](https://github.com/remindmodel/remind/pull/2536)]
 - **scripts** Drop the `gdxrrw`/`gdx` R dependency from REMIND scripts; GDX writes now use `gamstransfer`-based `quitte::write.gdx`
   [[#2485](https://github.com/remindmodel/remind/pull/2485)]
 - **core** Remove switch cm_techcosts
   [[#2507](https://github.com/remindmodel/remind/pull/2507)]
 - **37_industry** Remove unused switch cm_steel_secondary_max_share_scenario
   [[#2533](https://github.com/remindmodel/remind/pull/2533)]
+- **81_codePerformance** Remove no longer used module
+  [[#2561](https://github.com/remindmodel/remind/pull/2561)]
 
 ### fixed
 

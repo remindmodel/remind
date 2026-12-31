@@ -19,7 +19,6 @@ cm_tempConvergence,		           switch,      not needed
 pm_sccConvergenceMaxDeviation,	   parameter,   ???
 pm_gmt_conv,			           parameter,   ???
 pm_budgetCO2eq,                    parameter,   ???
-pm_cesdata,                        parameter,   ???
 pm_emicapglob,                     parameter,   ???
 pm_emiMktCurrent,                  input,       ??
 pm_emiMktRefYear,                  parameter,   ???
@@ -53,7 +52,6 @@ sm_tmp,                            scalar,      not needed
 vm_capacityTradeBalance,           variable,    not implemented yet
 vm_cesIO,                          variable,    ???
 vm_co2eq,                          variable,    ???
-vm_effGr,                          variable,    ??
 vm_emiAll,                         variable,    ??
 vm_emiTe,                          variable,    ??
 vm_fuExtr,                         variable,    ??
